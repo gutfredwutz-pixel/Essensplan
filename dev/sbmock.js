@@ -1,7 +1,7 @@
 (()=>{const rows=new Map();const chans=[];let hhs={};
 function q(table){let filters=[],op='select',payload=null,single=false;
  const api={select(){return api},eq(k,v){filters.push([k,v]);return api},maybeSingle(){single=true;return api},
- upsert(r){op='upsert';payload=r;return api},delete(){op='delete';return api},
+ upsert(r){op='upsert';const srt=x=>Array.isArray(x)?x.map(srt):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort((a,b)=>a.length-b.length||(a<b?-1:1)).map(k=>[k,srt(x[k])])):x;payload={...r,data:srt(r.data)};return api},delete(){op='delete';return api},
  then(res,rej){try{res(run())}catch(e){rej(e)}}};
  function match(r){return filters.every(([k,v])=>r[k]===v)}
  function run(){ if(op==='upsert'){const k=payload.household+'|'+payload.coll+'|'+payload.id;const ex=rows.has(k);rows.set(k,payload);chans.forEach(c=>c({eventType:ex?'UPDATE':'INSERT',new:payload}));return {error:null}}

@@ -460,7 +460,9 @@ function openDiary(name, ds, back) {
   const saveLbl = h('span', { class: 'dysave' });
   // Schutz vor Datenverlust: vor jedem Speichern den Stand in der Datenbank holen und alles,
   // was dort steht und hier nicht bekannt war (anderes Gerät, App noch nicht fertig geladen), behalten
-  const key = x => JSON.stringify(x);
+  // Schlüssel unabhängig von der Reihenfolge der Angaben (die Datenbank sortiert sie um)
+  const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, canon(x[k])])) : x;
+  const key = x => JSON.stringify(canon(x));
   let base = new Set(e.foods.map(key)), basePlans = { ...e.plans }, baseText = e.text || '';
   const mergeServer = srv => {
     if (!srv) return false; let got = false;
