@@ -458,14 +458,34 @@ function openDiary(name, ds, back) {
   // Speichert sich von selbst: nach jeder Änderung kurz warten, dann in die Datenbank
   let saveT = 0, saving = Promise.resolve(), dirty = false;
   const saveLbl = h('span', { class: 'dysave' });
+  // Schutz vor Datenverlust: vor jedem Speichern den Stand in der Datenbank holen und alles,
+  // was dort steht und hier nicht bekannt war (anderes Gerät, App noch nicht fertig geladen), behalten
+  const key = x => JSON.stringify(x);
+  let base = new Set(e.foods.map(key)), basePlans = { ...e.plans }, baseText = e.text || '';
+  const mergeServer = srv => {
+    if (!srv) return false; let got = false;
+    const have = new Set(e.foods.map(key));
+    for (const f of srv.foods || []) { const k = key(f); if (!base.has(k) && !have.has(k)) { e.foods.push(f); have.add(k); got = true; } }
+    for (const [pid, v] of Object.entries(srv.plans || {})) if (!(pid in basePlans) && !(pid in e.plans)) { e.plans[pid] = v; got = true; }
+    const st = srv.text || ''; if (st && st !== baseText && !(e.text || '').includes(st)) { e.text = st + (e.text ? '\n' + e.text.replace(baseText, '').trim() : ''); got = true; }
+    base = new Set((srv.foods || []).map(key).concat([...base])); basePlans = { ...(srv.plans || {}), ...basePlans }; baseText = st || baseText;
+    return got;
+  };
   const persist = (now) => {
     dirty = true; clearTimeout(saveT);
     const run = () => { saveT = 0; if (!dirty) return saving; dirty = false; saveLbl.textContent = 'Speichert …';
-      const copy = JSON.parse(JSON.stringify(e));
-      saving = saving.then(() => db.collection('diary').doc(id).set(copy)).then(() => { diary[id] = copy; saveLbl.textContent = 'Gespeichert'; }, err => { console.error(err); dirty = true; saveLbl.textContent = 'Nicht gespeichert, keine Verbindung'; });
+      saving = saving.then(async () => {
+        const ref = db.collection('diary').doc(id);
+        const srv = (await ref.get()).data();
+        if (mergeServer(srv)) { drawPlans(); drawList(); drawSum(); }
+        const copy = JSON.parse(JSON.stringify(e));
+        await ref.set(copy); diary[id] = copy; base = new Set(copy.foods.map(key)); basePlans = { ...copy.plans }; baseText = copy.text || '';
+      }).then(() => { saveLbl.textContent = 'Gespeichert'; }, err => { console.error(err); dirty = true; saveLbl.textContent = 'Nicht gespeichert, keine Verbindung'; });
       return saving; };
     if (now) return run(); saveT = setTimeout(run, 500); return saving;
   };
+  // Beim Öffnen frisch aus der Datenbank holen, falls die App noch nicht alles geladen hat
+  db.collection('diary').doc(id).get().then(r => { if (mergeServer(r.data())) { diary[id] = JSON.parse(JSON.stringify(e)); drawPlans(); drawList(); drawSum(); } }).catch(() => { });
   const txt = h('textarea', { class: 'dyin', rows: '1', placeholder: 'Oder hier eintippen', enterkeyhint: 'done' }); txt.value = '';
   const grow = () => { txt.style.height = 'auto'; txt.style.height = txt.scrollHeight + 'px'; };
   const stTxt = h('span', { class: 'dyst' }); const stBtn = h('button', { class: 'dygo hidden', type: 'button' });
@@ -610,7 +630,7 @@ function openDiary(name, ds, back) {
   const addMine = f => { e.foods.unshift(f); drawList(); changed(); setStatus(`Eingetragen: ${f.name}, ${f.amt}`); };
   drawPlans(); drawList(); drawSum();
   // Beim Schließen oder Tag wechseln: Aufnahme beenden, Getipptes auswerten, alles speichern
-  const flush = () => { stopRec(); evalText(); clearTimeout(saveT); queue.then(() => persist(true)); };
+  const flush = () => { stopRec(); evalText(); const pend = !!saveT; clearTimeout(saveT); saveT = 0; queue.then(() => { if (pend || dirty) return persist(true); }); };
   const go = n => { flush(); openDiary(name, ymd(addDays(dt, n)), back); };
   openSheet('Was hast du gegessen?', [h('div', { class: 'dy' },
     h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => go(-1) }, ic('chevron-left')), h('div', { text: dlabel }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => go(1) }, ic('chevron-right'))),

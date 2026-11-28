@@ -91,3 +91,23 @@ alter table public.docs replica identity full;
 do $$ begin
   alter publication supabase_realtime add table public.docs;
 exception when duplicate_object then null; end $$;
+
+-- Sicherung: alte Fassungen jedes Eintrags 60 Tage aufheben (nur Datenbank, App kommt nicht dran)
+create table if not exists public.docs_history (
+  hid bigserial primary key,
+  household uuid, coll text, id text, data jsonb,
+  op text, saved_at timestamptz default now()
+);
+alter table public.docs_history enable row level security;
+create index if not exists docs_history_key on public.docs_history (household, coll, id, saved_at desc);
+create or replace function public.docs_keep_old() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' or old.data is distinct from new.data then
+    insert into docs_history(household, coll, id, data, op) values (old.household, old.coll, old.id, old.data, tg_op);
+  end if;
+  delete from docs_history where saved_at < now() - interval '60 days' and random() < 0.01;
+  return coalesce(new, old);
+end $$;
+revoke all on function public.docs_keep_old() from public, anon, authenticated;
+drop trigger if exists docs_keep_old on public.docs;
+create trigger docs_keep_old before update or delete on public.docs for each row execute function public.docs_keep_old();
