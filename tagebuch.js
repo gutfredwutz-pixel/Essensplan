@@ -342,7 +342,7 @@ function aiVec(x) { const v = new Array(NV).fill(0); [['kcal', 0], ['protein', 1
 // Ein Lebensmittel aus der KI-Antwort einem Datenbank-Eintrag zuordnen:
 // Kandidaten aus genauer Beschreibung, Name und allgemeineren Suchwörtern; passt die Kalorienzahl nicht zur Schätzung der KI,
 // wird der ähnlichste Eintrag genommen und die Hauptwerte durch die Schätzung ersetzt; gibt es gar nichts, gilt die Schätzung.
-function aiFood(x, g) {
+function aiFood(x, g, tol = 0.3) {
   const name = cap(String(x.name || '').trim()), amt = x.label || `${g} g`;
   const local = parseFoods(`${g} g ${x.name}`, false);
   if (local.length === 1 && /eigenes produkt/i.test(local[0].src || '')) { local[0].amt = amt; local[0].gr = g; return local; }
@@ -360,7 +360,7 @@ function aiFood(x, g) {
   let best = null, bs = -9;
   for (const c of seen.values()) { const s = c.t - 0.8 * Math.min(1, dk(c)); if (s > bs) { bs = s; best = c; } }
   const out = { name, amt, gr: g, portion: g, piece: g, check: x.sicher === false };
-  if (best && best.t >= 0.8 && dk(best) <= 0.3) return [{ ...out, v: best.v, src: best.nm }];
+  if (best && best.t >= 0.8 && dk(best) <= tol) return [{ ...out, v: best.v, src: best.nm }];
   if (best && best.t >= 0.5 && est) { const v = best.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${best.nm}, Werte angepasst` }]; }
   if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
   if (local.length) { if (local.length === 1) { local[0].amt = amt; local[0].gr = g; } return local; }
@@ -447,6 +447,9 @@ function regrams(f) {
   else if (num != null) f.gr = Math.round(num * fb.piece);
 }
 
+// Live-Diktat des Geräts nur für diese Sitzung abschalten, wenn es verweigert wird (früher dauerhaft, dann kam der Text nur noch stückweise)
+const kcalAt = (v, g) => v && g ? Math.round(v[0] * g / 100) : 0;
+let LIVE_OFF = false; try { if (LS.get('ep_livesr') === 'off') LS.set('ep_livesr', ''); } catch (x) { }
 function openDiary(name, ds, back) {
   const id = name + '_' + ds; const old = diary[id];
   const e = old ? JSON.parse(JSON.stringify(old)) : { person: name, date: ds, text: '', foods: [], plans: {} };
@@ -507,7 +510,7 @@ function openDiary(name, ds, back) {
       h('div', { class: 'seg wide sm' }, ...[[0, '0'], [0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, '1'], [1.5, '1½']].map(([v, t]) => h('button', { class: Math.abs((e.plans[p.id] ?? 1) - v) < 0.01 ? 'on' : '', onclick: () => { e.plans[p.id] = v; drawPlans(); changed(); } }, t)))))] : []));
   };
   // Lebensmittel genauer wählen: Suche mit dem Namen vorausgefüllt, Treffer ersetzt die Werte
-  const fixFood = f => { const g = { name: f.name }; pickProduct(g, () => { if (g.product) { f.v = g.product.v; f.src = g.product.name; f.unknown = false; f.check = false; if (!f.gr) { f.gr = 100; f.amt = '100 g'; } } drawList(); changed(); }); };
+  const fixFood = f => { const g = { name: f.name }; pickProduct(g, () => { if (g.product) { f.v = g.product.v; f.src = g.product.name; f.unknown = false; f.check = false; delete f.q; if (!f.gr) { f.gr = 100; f.amt = '100 g'; } } drawQ(); drawList(); changed(); }); };
   const drawList = () => {
     listBox.className = e.foods.length ? 'dygrp' : 'hidden'; listBox.replaceChildren(...(e.foods.length ? [h('h3', { text: 'Gegessen' })] : []), ...e.foods.map((f, k) => {
       const a = h('input', { class: 'dyamt', value: f.amt || '', placeholder: f.gr ? `${fmtInt(f.gr)} g` : 'Menge', enterkeyhint: 'done' });
@@ -521,10 +524,77 @@ function openDiary(name, ds, back) {
       const fix = () => fixFood(f);
       return h('div', { class: 'dyrow' + (f.unknown ? ' unk' : '') },
         h('div', { class: 'dytop' }, h('span', { class: 'dyname', text: f.name }), kc),
-        h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: f.unknown ? 'Nicht gefunden, tippen zum Suchen' : f.check ? `${f.src}. Sorte unklar, tippen zum Auswählen` : f.src === 'BLS' ? 'Lebensmittel-Datenbank, tippen zum Ändern' : f.src }),
+        h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: f.unknown ? 'Nicht gefunden, tippen zum Suchen' : f.src === 'BLS' ? 'Lebensmittel-Datenbank, tippen zum Ändern' : f.src }),
         f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } drawList(); changed(); }),
         h('div', { class: 'dyamtrow' }, a, grT, h('button', { class: 'dydel', 'aria-label': 'Entfernen', onclick: () => { e.foods.splice(k, 1); drawList(); changed(); } }, ic('trash'))));
     }));
+  };
+  // ---- Rückfragen wie im Chat: eine nach der anderen, antippen, eintippen oder per Mikrofon beantworten ----
+  const qBox = h('div', { class: 'dyq hidden' });
+  const qIn = h('textarea', { class: 'dyqin', rows: '1', placeholder: 'Antworten …', enterkeyhint: 'send' });
+  const qGrow = () => { qIn.style.height = 'auto'; qIn.style.height = qIn.scrollHeight + 'px'; };
+  const qMic = h('button', { class: 'dyqmic', type: 'button', 'aria-label': 'Antwort sprechen' }, ic('microphone'));
+  qIn.addEventListener('input', qGrow);
+  qIn.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); answerQ(); } });
+  const pendingQ = () => e.foods.find(f => f.q);
+  const drawQ = () => {
+    const f = pendingQ(), n = e.foods.filter(x => x.q).length;
+    if (!f) { qBox.className = 'dyq hidden'; qBox.replaceChildren(); return; }
+    const q = f.q;
+    qBox.className = 'dyq';
+    qBox.replaceChildren(
+      h('div', { class: 'dyqhead' }, h('span', { text: `${f.name}, ${f.amt || (f.gr ? fmtInt(f.gr) + ' g' : '')}`.replace(/, $/, '') }), n > 1 ? h('span', { text: `danach noch ${n - 1}` }) : null),
+      h('div', { class: 'dyqt', text: q.text }),
+      h('div', { class: 'ln' },
+        ...(q.opts || []).map(o => lrow({ class: 'lr tap', onclick: () => pickOpt(f, o) }, h('span', { class: 'tx' }, h('span', { text: o.label }), h('span', { class: 'desc', text: `${fmtInt(o.v[0])} kcal je 100 g${o.gr ? `, ${fmtInt(o.gr)} g` : ''}` })), h('span', { class: 'n', text: `${fmtInt(kcalAt(o.v, o.gr || f.gr))} kcal` }))),
+        lrow({ class: 'lr tap', onclick: () => fixFood(f) }, h('span', { class: 'tx', text: 'Suchen' }), h('span', { class: 'chev', text: '›' })),
+        lrow({ class: 'lr tap', onclick: () => { if (f.unknown) e.foods.splice(e.foods.indexOf(f), 1); else { delete f.q; f.check = false; } drawQ(); drawList(); changed(); } }, h('span', { class: 'tx', text: f.unknown ? 'Weglassen' : 'Passt so' }))),
+      h('div', { class: 'dyqline' }, qIn, qMic));
+  };
+  const pickOpt = (f, o) => { f.v = o.v; f.src = o.src; if (o.gr) { f.gr = o.gr; f.amt = `${fmtInt(o.gr)} g`; } f.unknown = false; f.check = false; delete f.q; drawQ(); drawList(); changed(); setStatus(`Übernommen: ${o.label}`); };
+  // Antwort in eigenen Worten: die KI rechnet den Eintrag neu (auch Bratfett); ohne KI zählt eine Zahl als Gramm
+  const answerQ = async () => {
+    const f = pendingQ(), ans = qIn.value.trim(); if (!f || !ans) return; qIn.value = ''; qGrow();
+    setStatus('Rechne deine Antwort ein …');
+    const grp = e.foods.filter(x => x === f || (f.gid && x.gid === f.gid));
+    let repl = null;
+    if (typeof aiCall === 'function' && aiState !== false) {
+      await loadBls().catch(() => { });
+      const ctx = `Rückfrage zu einem Eintrag. Bisherige Zeilen: ${grp.map(x => `${x.name}, ${fmtInt(x.gr || 0)} g (${x.src || 'unbekannt'})`).join('; ')}. Frage: ${f.q.text}` + (myFoods.length ? '\n' + myFoodsContext() : '');
+      const d = await aiCall('diary', { text: 'Antwort: ' + ans, context: ctx }).catch(() => null);
+      if (d && (d.foods || []).length) repl = buildFoods(d.foods);
+    }
+    if (!repl) {
+      const m = ans.match(/(\d+(?:[.,]\d+)?)/);
+      if (m && !/[a-zäöüß]{4,}/i.test(ans.replace(/gramm|etwa|ungefähr|ca/ig, ''))) { f.gr = Math.round(parseFloat(m[1].replace(',', '.'))); f.amt = `${fmtInt(f.gr)} g`; delete f.q; }
+      else { const fs = parseFoods(ans.toLowerCase()); if (fs.length && !fs[0].unknown) repl = fs; }
+    }
+    if (repl) { const i = Math.max(0, e.foods.indexOf(grp[0])); e.foods = e.foods.filter(x => !grp.includes(x)); e.foods.splice(i, 0, ...repl); }
+    else if (f.q) { setStatus('Das habe ich nicht verstanden. Wähl oben etwas aus oder such es.'); return; }
+    drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`);
+  };
+  // KI-Zeilen in Einträge umwandeln: Datenbank-Zuordnung, Gruppe (Bratfett gehört zum Gericht), Rückfrage mit Auswahl
+  const buildFoods = xs => {
+    const out = [], gidOf = {};
+    for (const x of xs) {
+      const g = Math.max(1, Math.round(+x.grams || 100)), gid = Math.random().toString(36).slice(2, 9), fs = aiFood(x, g);
+      fs.forEach(f => { f.gid = gid; f.check = false; });
+      if (fs.length === 1) { const q = makeQ(x, fs[0]); if (q) fs[0].q = q; }
+      gidOf[norm(x.name || '')] = gid; out.push(...fs.map(f => [f, x]));
+    }
+    for (const [f, x] of out) if (x.zu && gidOf[norm(x.zu)]) f.gid = gidOf[norm(x.zu)];
+    return out.map(([f]) => f);
+  };
+  const makeQ = (x, f) => {
+    if (!x.frage) return null;
+    const opts = (x.optionen || []).filter(o => o && o.label).map(o => {
+      const gr = o.grams ? Math.max(1, Math.round(+o.grams)) : null; let v = f.v, src = f.src;
+      if (o.bls || o.kcal != null) { const m = aiFood({ name: x.name, bls: o.bls || x.bls, alt: x.alt, kcal: o.kcal != null ? o.kcal : x.kcal, protein: o.protein != null ? o.protein : x.protein, fat: o.fat != null ? o.fat : x.fat, carbs: o.carbs != null ? o.carbs : x.carbs }, gr || f.gr, 0.1)[0]; if (m && m.v) { v = m.v; src = m.src; } }
+      return { label: o.label, v, src, gr };
+    }).filter(o => o.v);
+    // Nur fragen, wenn es bei der gegessenen Menge mehr als 30 kcal ausmacht (Jakob)
+    if (opts.length >= 2) { const ks = opts.map(o => kcalAt(o.v, o.gr || f.gr)); if (Math.max(...ks) - Math.min(...ks) <= 30) return null; }
+    return { text: x.frage, opts };
   };
   // Auswerten nacheinander, nie doppelt gleichzeitig
   let queue = Promise.resolve();
@@ -541,17 +611,14 @@ function openDiary(name, ds, back) {
         r = { foods: [], plans: {} };
         for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
         for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
-        for (const x of d.foods || []) {
-          const g = Math.max(1, Math.round(+x.grams || 100));
-          r.foods.push(...aiFood(x, g));
-        }
+        r.foods.push(...buildFoods(d.foods || []));
       }
     }
     if (!r) r = parseDiary(said, ds);
     Object.assign(e.plans, r.plans); e.foods.unshift(...r.foods); e.text = [e.text, said].filter(Boolean).join('\n');
     drawPlans(); drawList(); changed();
-    // Nicht gefunden oder Sorte unklar: gleich die Suche öffnen
-    const open1 = r.foods.find(f => f.unknown || f.check); if (open1) setTimeout(() => { if ($('#ov').classList.contains('on')) fixFood(open1); }, 500);
+    for (const f of r.foods) if (f.unknown && !f.q) f.q = { text: 'Nicht gefunden. Was genau war das?', opts: [] };
+    drawQ();
     const n = r.foods.length + Object.keys(r.plans).length;
     setStatus(n ? `Verstanden: „${said}“` : `Nichts erkannt in „${said}“. Nenn Lebensmittel und Mengen.`);
   };
@@ -568,8 +635,8 @@ function openDiary(name, ds, back) {
     try {
       const ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 512;
       ac.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize); let lv = 0, raf = 0;
-      const tick = () => { an.getByteTimeDomainData(buf); let sum = 0; for (const b of buf) { const x = (b - 128) / 128; sum += x * x; } const v = Math.min(1, Math.sqrt(sum / buf.length) * 5); lv = v > lv ? v : lv * 0.85 + v * 0.15; mic.style.setProperty('--lv', lv.toFixed(3)); raf = requestAnimationFrame(tick); };
-      tick(); meter = () => { cancelAnimationFrame(raf); ac.close().catch(() => { }); mic.style.setProperty('--lv', '0'); meter = null; };
+      const tick = () => { an.getByteTimeDomainData(buf); let sum = 0; for (const b of buf) { const x = (b - 128) / 128; sum += x * x; } const v = Math.min(1, Math.sqrt(sum / buf.length) * 5); lv = v > lv ? v : lv * 0.85 + v * 0.15; tgt.mic.style.setProperty('--lv', lv.toFixed(3)); raf = requestAnimationFrame(tick); };
+      tick(); meter = () => { cancelAnimationFrame(raf); ac.close().catch(() => { }); tgt.mic.style.setProperty('--lv', '0'); meter = null; };
     } catch (err) { meter = null; }
   };
   // Live-Diktat mit der Spracherkennung des Geräts (Safari/iOS): Text erscheint schon beim Sprechen. Sonst Aufnahme wie bisher.
@@ -577,60 +644,62 @@ function openDiary(name, ds, back) {
   let live = null;
   const startLive = () => {
     const r = new SR(); r.lang = 'de-DE'; r.interimResults = true; r.continuous = true;
-    const base = txt.value.trim(); let fin = '', heard = false, stopped = false, lv = 0, raf = 0;
-    const decay = () => { lv *= 0.9; mic.style.setProperty('--lv', lv.toFixed(3)); raf = lv > 0.02 ? requestAnimationFrame(decay) : 0; };
+    const base = tgt.el.value.trim(); let fin = '', heard = false, stopped = false, lv = 0, raf = 0;
+    const decay = () => { lv *= 0.9; tgt.mic.style.setProperty('--lv', lv.toFixed(3)); raf = lv > 0.02 ? requestAnimationFrame(decay) : 0; };
     const bump = () => { lv = Math.min(1, lv + 0.6); if (!raf) raf = requestAnimationFrame(decay); };
-    const show = interim => { txt.value = [base, (fin + interim).trim()].filter(Boolean).join(', '); grow(); };
-    const end = () => { cancelAnimationFrame(raf); mic.style.setProperty('--lv', '0'); live = null; mic.classList.remove('rec'); micLbl.textContent = 'Tippen und sprechen'; txt.classList.remove('livetxt'); txt.placeholder = 'Oder hier eintippen'; };
+    const show = interim => { tgt.el.value = [base, (fin + interim).trim()].filter(Boolean).join(', '); tgt.grow(); };
+    const end = () => { cancelAnimationFrame(raf); tgt.mic.style.setProperty('--lv', '0'); live = null; tgt.mic.classList.remove('rec'); tgt.lbl(''); tgt.el.classList.remove('livetxt'); tgt.el.placeholder = tgt.ph; };
     r.onresult = ev => { let interim = ''; for (let k = ev.resultIndex; k < ev.results.length; k++) { const x = ev.results[k]; if (x.isFinal) fin += x[0].transcript.trim() + ' '; else interim += x[0].transcript; } heard = true; show(interim); bump(); };
     r.onspeechstart = bump;
     r.onerror = ev => {
       if (!/not-allowed|service-not-allowed|audio-capture|language-not-supported|network/.test(ev.error)) return;
-      stopped = true; if (heard) return; end(); if (ev.error !== 'network') LS.set('ep_livesr', 'off'); startRecording();
+      stopped = true; if (heard) return; end(); if (/not-allowed|service-not-allowed|language-not-supported/.test(ev.error)) LIVE_OFF = true; startRecording();
     };
     // iOS beendet nach einer Pause von selbst; dann weiter zuhören, bis Fertig getippt wird
-    r.onend = () => { if (!live && stopped) return; if (!stopped) { try { r.start(); return; } catch (x) { } } end(); show(''); if (txt.value.trim()) evalText(); else { if (!heard) LS.set('ep_livesr', 'off'); setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
+    r.onend = () => { if (!live && stopped) return; if (!stopped) { try { r.start(); return; } catch (x) { } } end(); show(''); if (tgt.el.value.trim()) tgt.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); };
     live = { stop: () => { stopped = true; try { r.stop(); } catch (x) { r.onend(); } } };
     try { r.start(); } catch (x) { live = null; return startRecording(); }
-    mic.classList.add('rec'); txt.classList.add('livetxt'); txt.placeholder = 'Was du sagst, erscheint hier'; micLbl.textContent = 'Ich höre zu. Fertig? Nochmal tippen.'; setStatus('');
+    tgt.mic.classList.add('rec'); tgt.el.classList.add('livetxt'); tgt.el.placeholder = 'Was du sagst, erscheint hier'; tgt.lbl('rec'); setStatus('');
   };
   const stopRec = () => { if (live) return live.stop(); if (rec && rec.state !== 'inactive') rec.stop(); };
-  mic.addEventListener('click', () => {
-    if (live || rec) return stopRec();
-    if (SR && LS.get('ep_livesr') !== 'off') return startLive();
-    startRecording();
-  });
+  // Wohin das Diktat schreibt: ins große Feld oder in die Antwort auf eine Rückfrage
+  const mainTgt = { el: txt, ph: 'Oder hier eintippen', grow, mic, done: () => evalText(), lbl: m => { micLbl.textContent = m ? 'Ich höre zu. Fertig? Nochmal tippen.' : 'Tippen und sprechen'; } };
+  let tgt = mainTgt;
+  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; if (SR && !LIVE_OFF) return startLive(); startRecording(); };
+  mic.addEventListener('click', () => listen(mainTgt));
+  const qTgt = { el: qIn, ph: 'Antworten …', grow: qGrow, mic: qMic, done: () => answerQ(), lbl: () => { } };
+  qMic.addEventListener('click', () => listen(qTgt));
   const startRecording = async () => {
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Aufnahme wird hier nicht unterstützt');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await getMic();
       chunks = []; rec = new MediaRecorder(stream);
       rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
       // Zwischenstand alle paar Sekunden über die Cloud-Spracherkennung, damit man sieht, dass mitgeschrieben wird
-      const base = txt.value.trim(); let busy = false, done = false;
+      const base = tgt.el.value.trim(); let busy = false, done = false;
       const preview = setInterval(async () => {
         if (busy || done || !chunks.length || typeof cloudTranscribe !== 'function' || cloudStt === false) return;
         busy = true;
-        try { const t = await cloudTranscribe(new Blob(chunks, { type: chunks[0].type || 'audio/mp4' }), null, 'de'); if (!done && t) { txt.value = [base, t.trim()].filter(Boolean).join(', '); grow(); } } catch (x) { }
+        try { const t = await cloudTranscribe(new Blob(chunks, { type: chunks[0].type || 'audio/mp4' }), null, 'de'); if (!done && t) { tgt.el.value = [base, t.trim()].filter(Boolean).join(', '); tgt.grow(); } } catch (x) { }
         busy = false;
-      }, 2500);
+      }, 1500);
       rec.onstop = async () => {
-        done = true; clearInterval(preview); txt.value = base; grow(); txt.classList.remove('livetxt'); txt.placeholder = 'Oder hier eintippen';
-        stream.getTracks().forEach(t => t.stop()); if (meter) meter(); rec = null; mic.classList.remove('rec'); micLbl.textContent = 'Tippen und sprechen';
+        done = true; clearInterval(preview); tgt.el.value = base; tgt.grow(); tgt.el.classList.remove('livetxt'); tgt.el.placeholder = tgt.ph;
+        releaseMic(); if (meter) meter(); rec = null; tgt.mic.classList.remove('rec'); tgt.lbl('');
         const blob = new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' });
         setStatus('Schreibe auf, was du gesagt hast …');
         try {
           const t = await window.transcribeVideo(blob, (m, fr) => { if (fr != null) setStatus(`Schreibe auf … ${Math.round(fr * 100)} %`); });
-          if (t && t.trim()) { txt.value = (txt.value.trim() ? txt.value.trim() + ', ' : '') + t.trim(); await evalText(); }
+          if (t && t.trim()) { tgt.el.value = (tgt.el.value.trim() ? tgt.el.value.trim() + ', ' : '') + t.trim(); await tgt.done(); }
           else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.');
         } catch (err) { console.error(err); setStatus('Konnte die Aufnahme nicht auswerten. Tippe es sonst ein.'); }
       };
-      rec.start(1000); startMeter(stream); mic.classList.add('rec'); txt.classList.add('livetxt'); txt.placeholder = 'Was du sagst, erscheint hier'; micLbl.textContent = 'Ich höre zu. Fertig? Nochmal tippen.';
+      rec.start(1000); startMeter(stream); tgt.mic.classList.add('rec'); tgt.el.classList.add('livetxt'); tgt.el.placeholder = 'Was du sagst, erscheint hier'; tgt.lbl('rec');
       setStatus('');
     } catch (err) { toast('Kein Zugriff aufs Mikrofon'); }
   };
   const addMine = f => { e.foods.unshift(f); drawList(); changed(); setStatus(`Eingetragen: ${f.name}, ${f.amt}`); };
-  drawPlans(); drawList(); drawSum();
+  drawPlans(); drawList(); drawSum(); drawQ();
   // Beim Schließen oder Tag wechseln: Aufnahme beenden, Getipptes auswerten, alles speichern
   const flush = () => { stopRec(); evalText(); const pend = !!saveT; clearTimeout(saveT); saveT = 0; queue.then(() => { if (pend || dirty) return persist(true); }); };
   const go = n => { flush(); openDiary(name, ymd(addDays(dt, n)), back); };
@@ -641,6 +710,7 @@ function openDiary(name, ds, back) {
         h('button', { class: 'dyact', onclick: () => searchFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>'), 'Suchen'),
         h('button', { class: 'dyact', onclick: () => scanFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>'), 'Strichcode'),
         h('button', { class: 'dyact', onclick: () => photoFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'), 'Packung'))),
+    qBox,
     listBox,
     planBox,
     sumBox,
