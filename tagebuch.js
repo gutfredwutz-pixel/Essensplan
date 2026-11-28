@@ -265,6 +265,8 @@ function factorOf(c) {
   return 1;
 }
 const FAC_TXT = f => f === 0 ? 'nichts' : f === 1 ? 'ganz' : f === 0.5 ? 'die Hälfte' : Math.round(f * 100) + ' %';
+const UML = [['brotchen', 'brötchen'], ['kase', 'käse'], ['musli', 'müsli'], ['hahnchen', 'hähnchen'], ['konfiture', 'konfitüre'], ['gemuse', 'gemüse'], ['mohre', 'möhre'], ['apfelmus', 'apfelmus'], ['sosse', 'soße'], ['kuchen', 'kuchen'], ['nusse', 'nüsse']];
+const deUml = w => cap(UML.reduce((a, [x, y]) => a.replace(x, y), w));
 function findExact(words) {
   const mine = typeof findMine === 'function' && findMine(words); if (mine) return mine;
   for (let n = Math.min(3, words.length); n >= 1; n--) for (let s = 0; s + n <= words.length; s++) {
@@ -275,6 +277,11 @@ function findExact(words) {
     const ph = words.slice(s, s + n).join(' '); const k = canon(ph); const v = window.NUTRI && window.NUTRI[k];
     if (v && ph.length >= 3) { const b = baseByKey.get(k); const pc = PIECE[k]; return { s, n, f: { name: b ? b.name : cap(ph), src: 'BLS', v, portion: !pc ? 100 : pc < 60 ? 100 : Math.min(pc, 200), piece: pc || 100 } }; }
   }
+  // Zusammengesetztes Wort, das es so nicht gibt: hinteren Teil suchen (Walnussbrötchen → Brötchen)
+  for (let s = 0; s < words.length; s++) { const w = words[s]; if (w.length < 7) continue;
+    for (let k = 1; k <= w.length - 4; k++) { const tail = w.slice(k), f = DF_IDX.get(tail), nv = !f && window.NUTRI && window.NUTRI[canon(tail)];
+      if (f) return { s, n: 1, f: { name: deUml(w), src: `Ähnlich wie ${f.bls}`, v: f.v, portion: f.portion, piece: f.piece } };
+      if (nv) return { s, n: 1, f: { name: deUml(w), src: 'Ähnlich wie ' + ((baseByKey.get(canon(tail)) || {}).name || cap(tail)), v: nv, portion: 100, piece: PIECE[canon(tail)] || 100 } }; } }
   return null;
 }
 // Rangfolge für BLS-Treffer: Grundlebensmittel vor Brühe, Fett, Pulver, Paniertem, Innereien und Fertiggerichten
@@ -288,12 +295,12 @@ function blsRank(name, ws) {
   return r;
 }
 // Bester BLS-Eintrag zu einer Beschreibung wie „Hähnchen Brust, ohne Haut, gebraten“ (Wörter-Übereinstimmung)
-function blsByHint(hint) {
-  if (!blsAll) return null;
+function blsCands(hint, n = 8) {
+  if (!blsAll || !hint) return [];
   const stem = w => w.replace(/(n|en|e|s|er)$/, '');
   const ws = norm(hint.replace(/[,()/]/g, ' ')).split(' ').filter(w => w.length >= 3 && !/^(mit|und|ohne|aus|der|die|das)$/.test(w)).map(stem);
-  const neg = /ohne (fett|haut)/i.test(hint); if (!ws.length || norm(hint).split(' ')[0].length < 3) return null;
-  let best = null, bs = 0;
+  const neg = /ohne (fett|haut)/i.test(hint); if (!ws.length || norm(hint).split(' ')[0].length < 3) return [];
+  const out = [];
   for (const x of blsAll) {
     const k = norm(x[0].replace(/[,()/]/g, ' ')); if (!k.includes(ws[0])) continue;
     const toks = k.split(' ').filter(w => w.length >= 3);
@@ -302,9 +309,40 @@ function blsByHint(hint) {
     if (!k.startsWith(ws[0])) sc -= 0.15;
     if (BLS_ODD.test(x[0]) && !BLS_ODD.test(hint)) sc -= 0.5;
     if (!neg && /ohne fett/i.test(x[0])) sc -= 0.02;
-    if (sc > bs) { bs = sc; best = x; }
+    if (sc > 0.3) out.push({ x, sc });
   }
-  return bs >= 0.8 ? best : null;
+  return out.sort((a, b) => b.sc - a.sc).slice(0, n);
+}
+// Bester BLS-Eintrag zu einer Beschreibung wie „Hähnchen Brust, ohne Haut, gebraten“ (Wörter-Übereinstimmung)
+function blsByHint(hint) { const c = blsCands(hint, 1)[0]; return c && c.sc >= 0.8 ? c.x : null; }
+// Nährwerte je 100 g, die die KI schätzt, als Werte-Liste (nur Makros)
+function aiVec(x) { const v = new Array(NV).fill(0); [['kcal', 0], ['protein', 1], ['fat', 2], ['carbs', 3], ['fiber', 4], ['sugar', 5], ['sat_fat', 6], ['salt', 7]].forEach(([k, i]) => { if (x[k] != null && isFinite(+x[k])) v[i] = Math.max(0, +x[k]); }); return v; }
+// Ein Lebensmittel aus der KI-Antwort einem Datenbank-Eintrag zuordnen:
+// Kandidaten aus genauer Beschreibung, Name und allgemeineren Suchwörtern; passt die Kalorienzahl nicht zur Schätzung der KI,
+// wird der ähnlichste Eintrag genommen und die Hauptwerte durch die Schätzung ersetzt; gibt es gar nichts, gilt die Schätzung.
+function aiFood(x, g) {
+  const name = cap(String(x.name || '').trim()), amt = x.label || `${g} g`;
+  const local = parseFoods(`${g} g ${x.name}`, false);
+  if (local.length === 1 && /eigenes produkt/i.test(local[0].src || '')) { local[0].amt = amt; local[0].gr = g; return local; }
+  const est = x.kcal != null && +x.kcal > 0 ? aiVec(x) : null;
+  const seen = new Map();
+  const add = (nm, v, t) => { const o = seen.get(nm); if (!o || o.t < t) seen.set(nm, { nm, v, t }); };
+  for (const q of [x.bls, x.name, ...(Array.isArray(x.alt) ? x.alt : [])]) for (const c of blsCands(q, 8)) add(c.x[0], c.x[1], q === x.bls ? c.sc + 0.05 : q === x.name && x.bls ? c.sc - 0.08 : c.sc - 0.1);
+  if (local.length === 1 && !local[0].unknown && local[0].v && !/^Ähnlich/.test(local[0].src || '')) add(local[0].src && local[0].src !== 'BLS' ? local[0].src : local[0].name, local[0].v, 0.85);
+  // Allgemeinere Wörter der KI auch in der eigenen Liste der Alltags-Lebensmittel suchen (Brötchen → Weizenbrötchen)
+  for (const q of Array.isArray(x.alt) ? x.alt : []) { const ws = norm(String(q).replace(/[-–\/]/g, ' ')).split(' ').filter(Boolean), m = ws.length && findExact(ws);
+    if (m && m.n === ws.length && !/^Ähnlich|eigenes produkt/i.test(m.f.src || '')) add(m.f.src && m.f.src !== 'BLS' ? m.f.src : m.f.name, m.f.v, 0.85); }
+  // Abstand zur Schätzung der KI: Kalorien, dazu Eiweiß und Fett (damit z. B. ein Müsliriegel nicht als Proteinriegel durchgeht)
+  const rel = (a, b, min) => Math.abs((a || 0) - b) / Math.max(b, min);
+  const dk = c => est ? Math.max(rel(c.v[0], est[0], 40), x.protein != null ? rel(c.v[1], est[1], 8) * 0.5 : 0, x.fat != null ? rel(c.v[2], est[2], 8) * 0.4 : 0) : 0;
+  let best = null, bs = -9;
+  for (const c of seen.values()) { const s = c.t - 0.8 * Math.min(1, dk(c)); if (s > bs) { bs = s; best = c; } }
+  const out = { name, amt, gr: g, portion: g, piece: g, check: x.sicher === false };
+  if (best && best.t >= 0.8 && dk(best) <= 0.3) return [{ ...out, v: best.v, src: best.nm }];
+  if (best && best.t >= 0.5 && est) { const v = best.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${best.nm}, Werte angepasst` }]; }
+  if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
+  if (local.length) { if (local.length === 1) { local[0].amt = amt; local[0].gr = g; } return local; }
+  return [{ ...out, v: null, unknown: true, src: '' }];
 }
 function findFuzzy(words) {
   if (!blsAll) return null;
@@ -361,11 +399,11 @@ function parseDiary(text, ds) {
   const chunks = t.split(/[,;\n.!?]+|\s(?:und dann|und|dann|danach|außerdem|ausserdem|sowie|plus|später|zum frühstück|zum mittag(?:essen)?|zum abendessen|als nachtisch|mittags|abends|morgens|nachmittags)\s/i).map(s => s && s.trim()).filter(Boolean);
   const plans = planOn(ds).map(p => ({ p, words: norm(p.title).split(' ').filter(w => w.length >= 4) }));
   const recs = recipes.filter(r => recipeNutrition(r).ok).map(r => ({ r, words: norm(r.title).split(' ').filter(w => w.length >= 4) }));
-  const hit = (c, words) => { const nc = norm(c); return words.length && words.some(w => nc.includes(w) || nc.includes(w.replace(/(n|en|e|s)$/, ''))); };
+  const hit = (c, words) => { const nc = norm(c); return words.length && words.every(w => nc.includes(w) || nc.includes(w.replace(/(n|en|e|s)$/, ''))); };
   for (const c of chunks) {
     const pm = plans.find(x => hit(c, x.words));
     if (pm) { out.plans[pm.p.id] = factorOf(c.toLowerCase()); continue; }
-    const rm = recs.find(x => hit(c, x.words));
+    const rm = /rezept/i.test(c) && recs.find(x => hit(c.replace(/rezept/ig, ''), x.words));
     if (rm) { const fac = factorOf(c.toLowerCase()) || 1; const n = recipeNutrition(rm.r); out.foods.push({ name: rm.r.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, piece: 100, recipe: true }); continue; }
     const parts = c.split(/\s+mit\s+|\s+und\s+/i);
     let main = null;
@@ -421,6 +459,8 @@ function openDiary(name, ds, back) {
     planBox.replaceChildren(...(ps.length ? [h('h3', { text: 'Aus dem Plan' }), ...ps.map(p => h('div', { class: 'dplan' }, h('div', { class: 'dpt dyplt' }, h('span', { text: p.title + (recipeOf(p) ? '' : ' (ohne Rezept, zählt nicht mit)') }), h('button', { class: 'dydel', 'aria-label': 'Aus der Essenswoche löschen', onclick: async () => { if (!confirm(`„${p.title}“ aus der Essenswoche löschen?`)) return; delete e.plans[p.id]; await db.collection('plan').doc(p.id).delete().catch(showErr); plan = plan.filter(x => x.id !== p.id); drawPlans(); changed(); } }, ic('trash'))),
       h('div', { class: 'seg wide sm' }, ...[[0, '0'], [0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, '1'], [1.5, '1½']].map(([v, t]) => h('button', { class: Math.abs((e.plans[p.id] ?? 1) - v) < 0.01 ? 'on' : '', onclick: () => { e.plans[p.id] = v; drawPlans(); changed(); } }, t)))))] : []));
   };
+  // Lebensmittel genauer wählen: Suche mit dem Namen vorausgefüllt, Treffer ersetzt die Werte
+  const fixFood = f => { const g = { name: f.name }; pickProduct(g, () => { if (g.product) { f.v = g.product.v; f.src = g.product.name; f.unknown = false; f.check = false; if (!f.gr) { f.gr = 100; f.amt = '100 g'; } } drawList(); changed(); }); };
   const drawList = () => {
     listBox.className = e.foods.length ? 'dygrp' : 'hidden'; listBox.replaceChildren(...(e.foods.length ? [h('h3', { text: 'Gegessen' })] : []), ...e.foods.map((f, k) => {
       const a = h('input', { class: 'dyamt', value: f.amt || '', placeholder: f.gr ? `${fmtInt(f.gr)} g` : 'Menge', enterkeyhint: 'done' });
@@ -431,10 +471,10 @@ function openDiary(name, ds, back) {
       showGr(); a.addEventListener('input', showGr);
       a.addEventListener('keydown', ev => { if (ev.key === 'Enter') a.blur(); });
       a.addEventListener('change', () => { f.amt = a.value; regrams(f); showGr(); kc.textContent = f.v && f.gr ? fmtInt(kcalOf(f)) + ' kcal' : ''; changed(); });
-      const fix = () => { const g = { name: f.name }; pickProduct(g, () => { if (g.product) { f.v = g.product.v; f.src = g.product.name; f.unknown = false; if (!f.gr) { f.gr = 100; f.amt = '100 g'; } } drawList(); changed(); }); };
+      const fix = () => fixFood(f);
       return h('div', { class: 'dyrow' + (f.unknown ? ' unk' : '') },
         h('div', { class: 'dytop' }, h('span', { class: 'dyname', text: f.name }), kc),
-        h('button', { class: 'dysrc', onclick: fix, text: f.unknown ? 'Nicht gefunden, tippen zum Suchen' : f.src === 'BLS' ? 'Lebensmittel-Datenbank, tippen zum Ändern' : f.src }),
+        h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: f.unknown ? 'Nicht gefunden, tippen zum Suchen' : f.check ? `${f.src}. Sorte unklar, tippen zum Auswählen` : f.src === 'BLS' ? 'Lebensmittel-Datenbank, tippen zum Ändern' : f.src }),
         f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } drawList(); changed(); }),
         h('div', { class: 'dyamtrow' }, a, grT, h('button', { class: 'dydel', 'aria-label': 'Entfernen', onclick: () => { e.foods.splice(k, 1); drawList(); changed(); } }, ic('trash'))));
     }));
@@ -453,21 +493,18 @@ function openDiary(name, ds, back) {
       if (d) {
         r = { foods: [], plans: {} };
         for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
-        for (const x of d.recipes || []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
+        for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
         for (const x of d.foods || []) {
           const g = Math.max(1, Math.round(+x.grams || 100));
-          let fs = parseFoods(`${g} g ${x.name}`, false);
-          // Genauere Beschreibung der KI (Teilstück, Zubereitung) im BLS suchen, eigene Produkte haben Vorrang
-          const mine = fs.length === 1 && /eigenes produkt/i.test(fs[0].src || ''), hit = !mine && x.bls && blsByHint(x.bls);
-          if (hit) fs = [{ name: cap(x.name), amt: '', gr: g, v: hit[1], src: hit[0], portion: g, piece: g }];
-          if (fs.length === 1) { fs[0].amt = x.label || `${g} g`; fs[0].gr = g; }
-          r.foods.push(...fs);
+          r.foods.push(...aiFood(x, g));
         }
       }
     }
     if (!r) r = parseDiary(said, ds);
     Object.assign(e.plans, r.plans); e.foods.unshift(...r.foods); e.text = [e.text, said].filter(Boolean).join('\n');
     drawPlans(); drawList(); changed();
+    // Nicht gefunden oder Sorte unklar: gleich die Suche öffnen
+    const open1 = r.foods.find(f => f.unknown || f.check); if (open1) setTimeout(() => { if ($('#ov').classList.contains('on')) fixFood(open1); }, 500);
     const n = r.foods.length + Object.keys(r.plans).length;
     setStatus(n ? `Verstanden: „${said}“` : `Nichts erkannt in „${said}“. Nenn Lebensmittel und Mengen.`);
   };

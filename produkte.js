@@ -148,7 +148,7 @@ function openProductSheet(p, onUse, opts = {}) {
   const back = subSheet(p.brand ? p.brand : opts.edit ? 'Selbst anlegen' : p.src === 'BLS' ? 'Lebensmittel' : 'Produkt', [
     h('div', { class: 'pd' },
       name,
-      h('div', { class: 'pdsrc', text: p.src === 'Foto' ? 'Von deinem Foto der Nährwerttabelle' : p.src === 'Strichcode' ? `Strichcode ${p.code || ''}, Werte von Open Food Facts` : p.src === 'OFF' ? 'Herstellerangaben von Open Food Facts' : p.src === 'BLS' ? `Lebensmittel-Datenbank: ${p.bls || p.name}` : opts.edit ? 'Trag die Werte pro 100 g von der Packung ein' : 'Eigenes Lebensmittel' }),
+      h('div', { class: 'pdsrc', text: p.src === 'Foto' ? 'Von deinem Foto der Nährwerttabelle' : p.src === 'Strichcode' ? `Strichcode ${p.code || ''}, Werte von Open Food Facts` : p.src === 'OFF' ? 'Herstellerangaben von Open Food Facts' : p.src === 'BLS' ? `Lebensmittel-Datenbank: ${p.bls || p.name}` : p.src === 'KI' ? (p.bls || 'Von der KI geschätzt') : opts.edit ? 'Trag die Werte pro 100 g von der Packung ein' : 'Eigenes Lebensmittel' }),
       onUse ? h('div', { class: 'pdline' }, h('span', { text: 'Gegessen' }), amount, h('span', { class: 'dim', text: 'g' }), h('span', { class: 'pdsp' }), useBtn) : null,
       secHead('Pro 100 g'), h('div', { class: 'ln' }, ...rows),
       micro.length ? secHead('Vitamine und Mineralstoffe') : null, micro.length ? h('div', { class: 'ln' }, ...micro) : null,
@@ -173,6 +173,10 @@ function foodSearch(q) {
   for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) push({ name: bls, bls, v, portion, src: 'BLS' });
   for (const [k, v] of Object.entries(window.NUTRI || {})) if (has(k)) { const b = baseByKey.get(k); push({ name: b ? b.name : cap(k), bls: '', v, portion: PIECE[k] || 100, src: 'BLS' }); if (out.length > 40) break; }
   if (blsAll) blsAll.filter(([n]) => has(n)).map(x => [x, blsRank(x[0], words)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 30).forEach(([n, v]) => push({ name: n, bls: n, v, portion: 100, src: 'BLS' }));
+  // Nichts oder wenig gefunden bei einem zusammengesetzten Wort: hinteren Teil suchen (Brombeermarmelade → Marmelade)
+  if (out.length < 3 && words.length === 1 && words[0].length >= 7 && !q.__tail) for (let k = 1; k <= words[0].length - 4; k++) {
+    const t = new String(words[0].slice(k)); t.__tail = 1; const r = foodSearch(t); if (r.length) { r.forEach(push); break; }
+  }
   return out.slice(0, 50);
 }
 async function offSearch(q) {
@@ -188,7 +192,17 @@ function searchFlow(onUse0, q0) {
   const row = x => lrow({ class: 'lr tap', onclick: () => openProductSheet({ ...x }, onUse, { autoSave: !!(x.src === 'OFF') }) },
     h('span', { class: 'tx', text: x.name }), h('span', { class: 'n', text: x.mine ? (x.brand || 'Meins') : x.brand || `${fmtInt(x.v[0])} kcal` }), h('span', { class: 'chev', text: '›' }));
   let t = 0;
-  const run = () => { const r = foodSearch(q.value); res.replaceChildren(...(r.length ? r.map(row) : q.value.trim().length >= 2 ? [lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Probier die Markensuche oder leg es selbst an.' }))] : [])); };
+  // KI schätzen: wie beim Diktieren, ähnlichster Datenbank-Eintrag mit angepassten Werten
+  const aiRow = () => lrow({ class: 'lr tap', onclick: async () => {
+    const word = q.value.trim(); if (word.length < 2) return;
+    toast('Frage die KI …');
+    try { await loadBls(); const d = await aiCall('diary', { text: '100 g ' + word, context: '' }); const x = d && (d.foods || [])[0]; if (!x) return toast('Die KI kennt das leider nicht');
+      const f = aiFood(x, 100)[0]; if (!f || !f.v) return toast('Die KI kennt das leider nicht');
+      openProductSheet({ name: cap(word), v: f.v, portion: Math.round(+x.grams) || 100, src: 'KI', bls: f.src }, onUse);
+    } catch (e) { toast('KI gerade nicht erreichbar'); }
+  } }, h('span', { class: 'tx', text: `„${q.value.trim()}“ von der KI bestimmen lassen` }), h('span', { class: 'chev', text: '›' }));
+  const run = () => { const r = foodSearch(q.value), ok = q.value.trim().length >= 2, ai = ok && typeof aiCall === 'function' && aiState !== false;
+    const rows = r.map(row); if (ai) rows.splice(Math.min(6, rows.length), 0, aiRow()); res.replaceChildren(...rows, ...(!r.length && ok && !ai ? [lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Probier die Markensuche oder leg es selbst an.' }))] : [])); };
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 180); });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { q.blur(); run(); } });
   const offRow = lrow({ class: 'lr tap', onclick: async () => {
