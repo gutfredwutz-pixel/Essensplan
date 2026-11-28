@@ -36,6 +36,15 @@ function h(tag, props, ...kids) {
   for (const c of kids.flat()) { if (c == null || c === false) continue; el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); }
   return el;
 }
+// Mikrofon einmal anfragen und für die Sitzung wiederverwenden: iOS fragt bei Web-Apps sonst bei jeder Aufnahme neu.
+// Nach 3 Minuten ohne Aufnahme wird es freigegeben (sonst bleibt der Mikrofon-Punkt oben an).
+let MIC = null, micT = 0;
+async function getMic() {
+  clearTimeout(micT);
+  if (MIC && MIC.getAudioTracks().some(t => t.readyState === 'live')) { MIC.getAudioTracks().forEach(t => t.enabled = true); return MIC; }
+  MIC = await navigator.mediaDevices.getUserMedia({ audio: true }); return MIC;
+}
+function releaseMic() { clearTimeout(micT); if (MIC) MIC.getAudioTracks().forEach(t => t.enabled = false); micT = setTimeout(() => { if (MIC) MIC.getTracks().forEach(t => t.stop()); MIC = null; }, 180000); }
 function svgEl(markup) { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; }
 const norm = s => (s || '').toLowerCase().trim().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ');
 const slug = s => norm(s).replace(/ /g, '-').slice(0, 80) || 'x';
@@ -868,11 +877,11 @@ function slMic(onText) {
     if (rec) { rec.stop(); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Aufnahme wird hier nicht unterstützt');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await getMic();
       chunks = []; rec = new MediaRecorder(stream);
       rec.ondataavailable = e => e.data.size && chunks.push(e.data);
       rec.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop()); rec = null; b.classList.remove('rec'); b.replaceChildren(ic('spinner', 'spin'));
+        releaseMic(); rec = null; b.classList.remove('rec'); b.replaceChildren(ic('spinner', 'spin'));
         try { const t = await window.transcribeVideo(new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' }), () => {}); if (t && t.trim()) onText(t.trim()); else toast('Nicht verstanden'); } catch (e) { toast('Nicht verstanden'); }
         b.replaceChildren(ic('microphone'));
       };
@@ -1174,11 +1183,11 @@ function micFor(inp) {
     if (rec) { rec.stop(); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Aufnahme wird hier nicht unterstützt');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await getMic();
       chunks = []; rec = new MediaRecorder(stream);
       rec.ondataavailable = e => e.data.size && chunks.push(e.data);
       rec.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop()); rec = null; b.classList.remove('rec'); b.replaceChildren(ic('spinner', 'spin'));
+        releaseMic(); rec = null; b.classList.remove('rec'); b.replaceChildren(ic('spinner', 'spin'));
         try { const t = await window.transcribeVideo(new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' }), () => {}); if (t) { inp.value = t.trim().replace(/[.!?]$/, ''); inp.dispatchEvent(new Event('input')); } } catch (e) { toast('Nicht verstanden'); }
         b.replaceChildren(ic('microphone'));
       };
@@ -1955,11 +1964,11 @@ function buildImporter(onResult) {
     if (rec) { rec.stop(); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) return endProg('Aufnahme wird hier nicht unterstützt', true);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await getMic();
       chunks = []; rec = new MediaRecorder(stream);
       rec.ondataavailable = e => e.data.size && chunks.push(e.data);
       rec.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop()); rec = null; mic.classList.remove('rec'); mic.replaceChildren(ic('microphone'));
+        releaseMic(); rec = null; mic.classList.remove('rec'); mic.replaceChildren(ic('microphone'));
         const blob = new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' });
         try { const t = await window.transcribeVideo(blob, setProg); if (t) txt.value = (txt.value ? txt.value.trim() + '\n' : '') + t; endProg(t ? '' : 'Nichts verstanden', !t); } catch (e) { console.error(e); endProg('Konnte die Aufnahme nicht auswerten', true); }
       };
