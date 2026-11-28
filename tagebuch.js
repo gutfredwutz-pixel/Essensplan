@@ -275,7 +275,7 @@ function findExact(words) {
   }
   for (let n = Math.min(3, words.length); n >= 1; n--) for (let s = 0; s + n <= words.length; s++) {
     const ph = words.slice(s, s + n).join(' '); const k = canon(ph); const v = window.NUTRI && window.NUTRI[k];
-    if (v && ph.length >= 3) { const b = baseByKey.get(k); const pc = PIECE[k]; return { s, n, f: { name: b ? b.name : cap(ph), src: 'BLS', v, portion: !pc ? 100 : pc < 60 ? 100 : Math.min(pc, 200), piece: pc || 100 } }; }
+    if (v && ph.length >= 3) { const b = baseByKey.get(k); const pc = PIECE[k], dense = v[0] >= 600; return { s, n, f: { name: b ? b.name : cap(ph), src: (window.NUTRI_DESC || {})[k] || 'BLS', v, portion: dense ? 15 : !pc ? 100 : pc < 60 ? 100 : Math.min(pc, 200), piece: dense ? 15 : pc || 100 } }; }
   }
   // Zusammengesetztes Wort, das es so nicht gibt: hinteren Teil suchen (Walnussbrötchen → Brötchen)
   for (let s = 0; s < words.length; s++) { const w = words[s]; if (w.length < 7) continue;
@@ -291,10 +291,12 @@ function blsRank(name, ws) {
   let r = name.length / 40;
   if (!k.startsWith(ws[0].replace(/(n|en|e)$/, ''))) r += 3;
   if (BLS_ODD.test(name) && !BLS_ODD.test(q)) r += 10;
-  if (/roh\b|gekocht|gebraten|gegart|gedünstet/.test(name)) r -= 0.5;
+  if (/roh\b/.test(name)) r -= 0.5; else if (/gekocht|gegart/.test(name)) r -= 0.3;
+  if (PREP.test(name) && !PREP.test(q)) r += 1; PREP.lastIndex = 0;
   return r;
 }
 // Bester BLS-Eintrag zu einer Beschreibung wie „Hähnchen Brust, ohne Haut, gebraten“ (Wörter-Übereinstimmung)
+const PREP = /gebraten|gegrillt|frittiert|paniert|mariniert|geschmort|gebacken|mit fett|mit salz|gesalzen|geräuchert|gesüßt/gi;
 function blsCands(hint, n = 8) {
   if (!blsAll || !hint) return [];
   const stem = w => w.replace(/(n|en|e|s|er)$/, '');
@@ -309,6 +311,8 @@ function blsCands(hint, n = 8) {
     if (!k.startsWith(ws[0])) sc -= 0.15;
     if (BLS_ODD.test(x[0]) && !BLS_ODD.test(hint)) sc -= 0.5;
     if (!neg && /ohne fett/i.test(x[0])) sc -= 0.02;
+    // Keine Zubereitung dazuerfinden: gebraten, gegrillt, frittiert, mit Fett usw. nur, wenn es so gesagt wurde
+    const prep = (x[0].match(PREP) || []).filter(p => !new RegExp(p, 'i').test(hint)); sc -= prep.length * 0.15;
     if (sc > 0.3) out.push({ x, sc });
   }
   return out.sort((a, b) => b.sc - a.sc).slice(0, n);
@@ -380,6 +384,9 @@ function parseFoods(raw, isSide) {
   if (!words.length) return [];
   const fs = findFoods(words);
   if (!fs.length) return [{ name: cap(words.join(' ')), amt: amtText(num, unitW), gr: null, v: null, src: '', unknown: true }];
+  // Nudeln, Reis und Getreide mit Grammangabe: trocken gewogen, also Werte roh statt gekocht
+  if (/^(g|gr|gramm|kg)$/.test(unitW)) for (const f of fs) if (/gekocht/.test(f.src || '') && /teigwaren|reis|couscous|bulgur|quinoa|linse|hirse/i.test(f.src)) {
+    const raw = blsCands(f.src.replace(/,?\s*gekocht.*$/, ' roh'), 3).find(c => /roh/.test(c.x[0])); if (raw) { f.src = raw.x[0]; f.v = raw.x[1]; } }
   const k = fs.length;
   return fs.map(f => {
     let gr;

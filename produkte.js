@@ -170,8 +170,8 @@ function foodSearch(q) {
   const out = [], seen = new Set();
   const push = (x) => { const k = norm(x.name); if (seen.has(k)) return; seen.add(k); out.push(x); };
   for (const p of myFoods) if (p.v && has(`${p.name} ${p.brand || ''} ${p.alias || ''}`)) push({ ...p, mine: true });
-  for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) push({ name: bls, bls, v, portion, src: 'BLS' });
-  for (const [k, v] of Object.entries(window.NUTRI || {})) if (has(k)) { const b = baseByKey.get(k); push({ name: b ? b.name : cap(k), bls: '', v, portion: PIECE[k] || 100, src: 'BLS' }); if (out.length > 40) break; }
+  for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) push({ name: deUml(al.split('|').find(a => has(a)) || al.split('|')[0]), bls, v, portion, src: 'BLS' });
+  for (const [k, v] of Object.entries(window.NUTRI || {})) { const ds = (window.NUTRI_DESC || {})[k] || ''; if (has(k + ' ' + ds)) { const b = baseByKey.get(k); push({ name: b ? b.name : cap(k), bls: ds, v, portion: PIECE[k] || 100, src: 'BLS' }); if (out.length > 40) break; } }
   if (blsAll) blsAll.filter(([n]) => has(n)).map(x => [x, blsRank(x[0], words)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 30).forEach(([n, v]) => push({ name: n, bls: n, v, portion: 100, src: 'BLS' }));
   // Nichts oder wenig gefunden bei einem zusammengesetzten Wort: hinteren Teil suchen (Brombeermarmelade → Marmelade)
   if (out.length < 3 && words.length === 1 && words[0].length >= 7 && !q.__tail) for (let k = 1; k <= words[0].length - 4; k++) {
@@ -190,7 +190,7 @@ function searchFlow(onUse0, q0) {
   const q = h('input', { class: 'scannum', placeholder: 'Lebensmittel oder Produkt', enterkeyhint: 'search', autocomplete: 'off' });
   const res = h('div', { class: 'ln' }), more = h('div', { class: 'ln' });
   const row = x => lrow({ class: 'lr tap', onclick: () => openProductSheet({ ...x }, onUse, { autoSave: !!(x.src === 'OFF') }) },
-    h('span', { class: 'tx', text: x.name }), h('span', { class: 'n', text: x.mine ? (x.brand || 'Meins') : x.brand || `${fmtInt(x.v[0])} kcal` }), h('span', { class: 'chev', text: '›' }));
+    h('span', { class: 'tx' }, h('span', { text: x.name }), x.bls && norm(x.bls) !== norm(x.name) ? h('span', { class: 'desc', text: x.bls }) : null), h('span', { class: 'n', text: x.mine ? (x.brand || 'Meins') : x.brand || `${fmtInt(x.v[0])} kcal` }), h('span', { class: 'chev', text: '›' }));
   let t = 0;
   // KI schätzen: wie beim Diktieren, ähnlichster Datenbank-Eintrag mit angepassten Werten
   const aiRow = () => lrow({ class: 'lr tap', onclick: async () => {
