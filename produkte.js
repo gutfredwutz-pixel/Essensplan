@@ -172,7 +172,7 @@ function foodSearch(q) {
   for (const p of myFoods) if (p.v && has(`${p.name} ${p.brand || ''} ${p.alias || ''}`)) push({ ...p, mine: true });
   for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) push({ name: deUml(al.split('|').find(a => has(a)) || al.split('|')[0]), bls, v, portion, src: 'BLS' });
   for (const [k, v] of Object.entries(window.NUTRI || {})) { const ds = (window.NUTRI_DESC || {})[k] || ''; if (has(k + ' ' + ds)) { const b = baseByKey.get(k); push({ name: b ? b.name : cap(k), bls: ds, v, portion: PIECE[k] || 100, src: 'BLS' }); if (out.length > 40) break; } }
-  if (blsAll) blsAll.filter(([n]) => has(n)).map(x => [x, blsRank(x[0], words)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 30).forEach(([n, v]) => push({ name: n, bls: n, v, portion: 100, src: 'BLS' }));
+  if (blsAll) blsAll.filter(([n]) => has(n) && !isComposite(n)).map(x => [x, blsRank(x[0], words)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 30).forEach(([n, v]) => push({ name: n, bls: n, v, portion: 100, src: 'BLS' }));
   // Nichts oder wenig gefunden bei einem zusammengesetzten Wort: hinteren Teil suchen (Brombeermarmelade → Marmelade)
   if (out.length < 3 && words.length === 1 && words[0].length >= 7 && !q.__tail) for (let k = 1; k <= words[0].length - 4; k++) {
     const t = new String(words[0].slice(k)); t.__tail = 1; const r = foodSearch(t); if (r.length) { r.forEach(push); break; }

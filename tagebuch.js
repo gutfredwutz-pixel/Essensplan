@@ -265,8 +265,8 @@ function factorOf(c) {
   return 1;
 }
 const FAC_TXT = f => f === 0 ? 'nichts' : f === 1 ? 'ganz' : f === 0.5 ? 'die Hälfte' : Math.round(f * 100) + ' %';
-const UML = [['brotchen', 'brötchen'], ['kase', 'käse'], ['musli', 'müsli'], ['hahnchen', 'hähnchen'], ['konfiture', 'konfitüre'], ['gemuse', 'gemüse'], ['mohre', 'möhre'], ['apfelmus', 'apfelmus'], ['sosse', 'soße'], ['kuchen', 'kuchen'], ['nusse', 'nüsse']];
-const deUml = w => cap(UML.reduce((a, [x, y]) => a.replace(x, y), w));
+const UML = [['brotchen', 'brötchen'], ['kase', 'käse'], ['musli', 'müsli'], ['hahnchen', 'hähnchen'], ['konfiture', 'konfitüre'], ['gemuse', 'gemüse'], ['mohre', 'möhre'], ['apfelmus', 'apfelmus'], ['sosse', 'soße'], ['kuchen', 'kuchen'], ['nusse', 'nüsse'], ['flugel', 'flügel'], ['gemuse', 'gemüse'], ['ol', 'öl'], ['grun', 'grün'], ['kuken', 'küken'], ['frucht', 'frucht'], ['susskartoffel', 'süßkartoffel'], ['weiss', 'weiß'], ['kase', 'käse']];
+const deUml = w => cap(UML.reduce((a, [x, y]) => x === 'ol' ? a.replace(/(^|\s)ol(\s|$)/, '$1öl$2') : a.replace(x, y), w));
 function findExact(words) {
   const mine = typeof findMine === 'function' && findMine(words); if (mine) return mine;
   for (let n = Math.min(3, words.length); n >= 1; n--) for (let s = 0; s + n <= words.length; s++) {
@@ -296,6 +296,24 @@ function blsRank(name, ws) {
   return r;
 }
 // Bester BLS-Eintrag zu einer Beschreibung wie „Hähnchen Brust, ohne Haut, gebraten“ (Wörter-Übereinstimmung)
+// Gerichte und Mischungen erkennen, z. B. „Hähnchen mit Kaisergemüse“: dort ist unklar, wie viel wovon drin ist (Jakob).
+// Sie kommen nicht in Suche und Zuordnung; Einzelnes wie „mit Haut“, „paniert“, „Brötchen mit Nüssen“ bleibt.
+const COMP_OK = /^(\d|haut|fett|salz|meersalz|jodsalz|fruchtzubereitung|frucht|nüssen|nuss|haselnüssen|mandeln|walnüssen|ölsamen|vitaminen|vitamin|süßungsmitteln|süßstoff|zucker|fruchtzucker|traubenzucker|kakao|jod|calcium|hefe|kohlensäure|zimt|vanille|kräutern|kümmel|sesam|mohn|sonnenblumenkernen|kürbiskernen|leinsamen|rosinen|trockenfrüchten|schale|knochen|mineralstoffen|ballaststoffen|magermilchpulverzusatz|zitronen|zitrone|schokolade|honig|hagelsalz|kokos|geschmack|aroma|omega|eisen|magnesium|ballaststoff|stärke|eiweiß|protein|lactase|laktase|bifidus|kulturen|joghurtkulturen|pektin|säuerungsmittel|gewürzen|chili|knoblauch|pfeffer|paprikapulver|essig|buttermilch|tiefgefroren|roh|gebraten|gegrillt|gekocht|gedünstet|geschmort|mariniert|frittiert|gebacken|getrocknet|pasteurisiert|ultrahocherhitzt|abgetropft|konserve|gesäuert|geräuchert|gegart|ohne|natur|ungeschält|geschält|entbeint|pfanne|ofen)(\b|$)/i;
+const COMP_DISH = /gefüllt|überbacken|garniert|belegt|eintopf|auflauf|ragout|frikassee|haschee|pilaw|risotto|lasagne|pizza|döner|kebab|burger|sandwich|\bwrap|bowl|menü|suppe\b|\bsalat\b|salat mit|salat \(|bratling|knödel mit|pfannengericht|\bin [a-zäöü-]*(sauce|soße|marinade|teig)|von (heller|dunkler)|grundsauce|zubereitet\)/i;
+const DRINK = /^(kaffee|cappuccino|latte|milchkaffee|espresso|tee|kräutertee|kakao|schwarztee|früchtetee)/i;
+function isComposite(name) {
+  if (/ungefüllt/i.test(name) ? COMP_DISH.test(name.replace(/ungefüllt/ig, '')) : COMP_DISH.test(name)) return true;
+  const i = name.search(/\bmit\b/); if (i < 0) return false;
+  const tail = name.slice(i).replace(/\)/g, '');
+  for (const m of tail.split(/\bmit\b/).slice(1)) for (const seg of m.split(/,|\bund\b|\/|\(/)) {
+    const w = seg.trim().replace(/^(gerösteten|gehackten|geriebenen|ganzen|wenig|viel|frischen?)\s+/i, ''); if (!w) continue;
+    if (COMP_OK.test(w)) continue;
+    if (/^(milch|sahne|schlagsahne)/i.test(w) && DRINK.test(name)) continue;
+    if (/^(angereichert|gesüßt|ungesüßt|zugesetzt|zusatz)/i.test(w)) continue;
+    return true;
+  }
+  return false;
+}
 const PREP = /gebraten|gegrillt|frittiert|paniert|mariniert|geschmort|gebacken|mit fett|mit salz|gesalzen|geräuchert|gesüßt/gi;
 function blsCands(hint, n = 8) {
   if (!blsAll || !hint) return [];
@@ -304,7 +322,7 @@ function blsCands(hint, n = 8) {
   const neg = /ohne (fett|haut)/i.test(hint); if (!ws.length || norm(hint).split(' ')[0].length < 3) return [];
   const out = [];
   for (const x of blsAll) {
-    const k = norm(x[0].replace(/[,()/]/g, ' ')); if (!k.includes(ws[0])) continue;
+    const k = norm(x[0].replace(/[,()/]/g, ' ')); if (!k.includes(ws[0]) || isComposite(x[0])) continue;
     const toks = k.split(' ').filter(w => w.length >= 3);
     const hits = ws.reduce((a, w) => a + Math.max(0, ...toks.map(t => stem(t) === w || t === w ? 1 : t.startsWith(w) ? (t.length - w.length <= 3 ? 0.9 : 0.3) : 0)), 0);
     let sc = hits / ws.length - Math.max(0, toks.length - ws.length) * 0.03;
@@ -351,7 +369,7 @@ function aiFood(x, g) {
 function findFuzzy(words) {
   if (!blsAll) return null;
   const ws = words.filter(w => w.length >= 4); if (!ws.length) return null;
-  const hits = blsAll.filter(([n]) => { const k = norm(n); return ws.every(w => k.includes(w.replace(/(n|en|e)$/, ''))); }).map(x => [x, blsRank(x[0], ws)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const hits = blsAll.filter(([n]) => { const k = norm(n); return !isComposite(n) && ws.every(w => k.includes(w.replace(/(n|en|e)$/, ''))); }).map(x => [x, blsRank(x[0], ws)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   return hits[0] ? { name: cap(ws.join(' ')), src: hits[0][0], v: hits[0][1], portion: 100, piece: 100 } : null;
 }
 function findFood(words) { const x = findExact(words); return x ? x.f : findFuzzy(words); }
