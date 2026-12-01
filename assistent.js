@@ -99,7 +99,7 @@ function aiContext(days = 28) {
   const rep = mine(todos).filter(x => x.repeat); if (rep.length) L.push('Wiederkehrend: ' + rep.map(x => `${x.text} (${x.repeat}${x.time ? ' ' + x.time : ''})`).join('; '));
   L.push('Mitteilungen auf diesem Gerät: ' + (typeof pushDoc === 'function' && pushDoc() ? 'an' : 'aus (einschalten unter Einstellungen > Mitteilungen)'));
   const shop = items.filter(i => !i.checked); if (shop.length) L.push('Einkaufsliste: ' + shop.map(i => i.name + (i.qty ? ' ' + i.qty : '')).join(', '));
-  if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
+  if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''}${(t => t ? ', ' + t : '')(typeof leftTxt === 'function' ? leftTxt(pantryLeft(p)) : null)} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
   if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 250).join(', '));
   const next = plan.filter(p => p.date >= t && p.date <= ymd(addDays(now, 7))).sort((a, b) => a.date < b.date ? -1 : 1); if (next.length) L.push('Geplant: ' + next.map(p => `${p.date} ${p.title}`).join('; '));
   L.push(`\nLetzte ${days} Tage (neueste zuerst):`);

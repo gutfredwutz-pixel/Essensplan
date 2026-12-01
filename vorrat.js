@@ -11,13 +11,78 @@ const inPantry = n => pantry.find(p => canon(p.name) === canon(n));
 const onShopList = n => items.some(i => !i.checked && canon(i.name) === canon(n));
 const agoTxt = d => d <= 0 ? 'seit heute' : d === 1 ? 'seit gestern' : `seit ${d} Tagen`;
 
+/* ---------- Verbrauch: was vom Vorrat noch da ist ----------
+   Menge beim Eintragen (qty, ab Zeitpunkt t0) minus was seitdem gegessen (Gegessen, alle Personen)
+   oder gekocht (Wochenplan, ganzes Rezept je Tag) wurde. Rechnung auf dem Gerät, ohne KI. */
+const stemOf = n => norm(n).split(' ').map(w => w.length > 3 ? w.replace(/(en|er|n|e|s)$/, '') : w).join(' ');
+function sameFood(a, b) {
+  if (canon(a) === canon(b)) return true;
+  const x = stemOf(a), y = stemOf(b); if (!x || !y) return false;
+  return x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ');
+}
+// Menge in Gramm und wie sie zurück in Text kommt (Stück, g/ml oder Anteil)
+function pantryAmount(p) {
+  const a = parseAmount(p.qty); if (!a || !(a.num > 0)) return null;
+  let g = gramsOf(p.name, p.qty), kind = /^(g|gr|gramm|kg|kilo)$/.test(a.unit) ? 'g' : /^(ml|l|liter|cl|dl)$/.test(a.unit) ? 'ml' : /^(stück|stuck|stk\.?)?$/.test(a.unit) ? 'st' : 'part';
+  if (g == null && kind === 'st' && typeof pieceGrams === 'function') g = pieceGrams({ label: `${a.num} ${p.name}`, name: p.name });
+  return g > 0 ? { g, num: a.num, unit: a.unit, kind } : null;
+}
+let useCache = null;
+function useEvents() {
+  if (useCache && useCache.d === diary && useCache.p === plan && useCache.r === recipes && Date.now() - useCache.at < 5000) return useCache.ev;
+  const ev = [], td = today(), seen = new Set();
+  for (const [k, e] of Object.entries(diary || {})) {
+    const ds = k.slice(-10); if (ds > td) continue;
+    for (const f of (e && e.foods) || []) if (f.gr > 0 && f.name) ev.push({ name: f.name, gr: f.gr, ds, t: f.t || 0 });
+  }
+  for (const pl of plan) {
+    if (!pl.date || pl.date > td) continue; const r = recipeOf(pl); if (!r || seen.has(r.id + pl.date)) continue; seen.add(r.id + pl.date);
+    for (const g of r.ingredients || []) { const gr = g.name && gramsOf(g.name, g.amount); if (gr > 0) ev.push({ name: g.name, gr, ds: pl.date, t: 0 }); }
+  }
+  useCache = { d: diary, p: plan, r: recipes, at: Date.now(), ev };
+  return ev;
+}
+function pantryLeft(p) {
+  const am = pantryAmount(p); if (!am) return null;
+  const t0 = p.t0 || p.added || 0, d0 = t0 ? ymd(new Date(t0)) : '';
+  let used = 0;
+  for (const e of useEvents()) {
+    if (e.t ? e.t <= t0 : e.ds <= d0) continue;
+    if (sameFood(e.name, p.name)) used += e.gr;
+  }
+  if (!used) return { am, used: 0, rest: am.g, frac: 1 };
+  const rest = Math.max(0, am.g - used), frac = rest / am.g, days = Math.max(1, daysSince(t0));
+  return { am, used, rest, frac, daysLeft: rest / (used / days) };
+}
+const fmtNum = x => String(Math.round(x * 10) / 10).replace('.', ',');
+function leftTxt(l) {
+  if (!l || !l.used) return null;
+  if (l.rest <= 0) return 'wohl alle';
+  const a = l.am;
+  if (a.kind === 'st') return `noch ca. ${Math.max(1, Math.round(a.num * l.frac))}`;
+  if (a.kind === 'g' || a.kind === 'ml') { const u = a.kind; const x = l.rest; return 'noch ca. ' + (x >= 1000 ? fmtNum(Math.round(x / 100) / 10) + (u === 'g' ? ' kg' : ' l') : Math.max(10, Math.round(x / 10) * 10) + ' ' + u); }
+  return `noch ca. ${Math.max(5, Math.round(l.frac * 20) * 5)} %`;
+}
+// Geht bald aus: weniger als ein Viertel übrig oder in 2 Tagen leer (beim bisherigen Tempo)
+function runningLow() {
+  return pantry.map(p => ({ p, l: pantryLeft(p) })).filter(x => x.l && x.l.used && (x.l.frac <= 0.25 || x.l.daysLeft <= 2))
+    .filter(x => !onShopList(x.p.name) && !isNoBuy(x.p.name)).sort((a, b) => a.l.frac - b.l.frac)
+    .map(x => ({ name: x.p.name, txt: leftTxt(x.l), p: x.p }));
+}
+// Neu gekauft und schon im Vorrat: Rest dazurechnen, wenn die Einheit passt
+function mergeQty(ex, qty) {
+  const l = pantryLeft(ex), a = parseAmount(qty); if (!l || !a || l.am.unit !== a.unit) return qty;
+  const rest = Math.round(l.am.num * l.frac * 10) / 10; if (!(rest > 0)) return qty;
+  return (fmtNum(rest + a.num) + ' ' + a.unit).trim();
+}
+
 function addPantry(raw, extra) {
   if (!db) return toast('Nicht verbunden');
   for (const part of String(raw).split(/,|\sund\s/)) {
     const p = parseEntry(part.trim()); if (!p.name) continue;
     const ex = inPantry(p.name);
-    if (ex) { db.collection('pantry').doc(ex.id).update({ qty: p.qty || ex.qty || '', added: Date.now() }); continue; }
-    db.collection('pantry').doc(slug(canonName(p.name)) || null).set(Object.assign({ name: p.name, qty: p.qty, category: catOf(p.name), added: Date.now(), by: me() }, extra || {}));
+    if (ex) { const now = Date.now(); db.collection('pantry').doc(ex.id).update({ qty: p.qty ? mergeQty(ex, p.qty) : (ex.qty || ''), added: now, t0: now }); continue; }
+    db.collection('pantry').doc(slug(canonName(p.name)) || null).set(Object.assign({ name: p.name, qty: p.qty, category: catOf(p.name), added: Date.now(), t0: Date.now(), by: me() }, extra || {}));
   }
 }
 // Abgehakte Sachen aus der Einkaufsliste in den Vorrat übernehmen
@@ -32,22 +97,24 @@ function usedUp(p, toList) {
   closeSheet();
 }
 function openPantryItem(p) {
-  const qi = h('input', { class: 'inp', value: p.qty || '', placeholder: 'Menge, z. B. 500 g', onchange: e => db.collection('pantry').doc(p.id).update({ qty: e.target.value.trim() }) });
+  const qi = h('input', { class: 'inp', value: p.qty || '', placeholder: 'Menge, z. B. 500 g', onchange: e => db.collection('pantry').doc(p.id).update({ qty: e.target.value.trim(), t0: Date.now() }) });
+  const left = leftTxt(pantryLeft(p));
   const st = gapState(), fit = st && st.lack.length ? foodFit(p.name, st) : null;
   const recs = recipes.filter(r => (r.ingredients || []).some(x => canon(x.name) === canon(p.name))).slice(0, 4);
   openSheet(p.name, [h('div', { class: 'form' },
     h('div', { class: 'fl' }, h('span', { text: 'Im Vorrat' }), h('span', { class: 'muted', text: agoTxt(daysSince(p.added)) })),
     h('label', { class: 'fl' }, h('span', { text: 'Menge' }), qi),
+    left ? h('div', { class: 'fl' }, h('span', { text: 'Noch da' }), h('span', { class: 'muted', text: left.replace(/^noch /, '') })) : null,
     fit && fit.parts.length ? h('div', { class: 'fl' }, h('span', { text: `Bringt in ${fit.g} g` }), h('span', { class: 'muted', text: fit.parts.slice(0, 3).map(x => `${x.nm} ${de(x.pct)} %`).join(', ') })) : null,
     ...recs.map(r => h('div', { class: 'fl tap', onclick: () => { closeSheet(); setTimeout(() => openRecipeView(r), 320); } }, h('span', { text: r.title }), h('span', { class: 'chev', text: '›' }))),
     h('button', { class: 'btn p done', onclick: () => usedUp(p, false) }, 'Aufgebraucht'),
     h('button', { class: 'btn g done', onclick: () => usedUp(p, true) }, 'Aufgebraucht, auf die Liste'))]);
 }
 function pantryRow(p) {
-  const d = daysSince(p.added), old = FRESH.has(p.category) && d >= 4;
+  const d = daysSince(p.added), old = FRESH.has(p.category) && d >= 4, left = leftTxt(pantryLeft(p));
   return lrow({ class: 'lr tap', onclick: () => openPantryItem(p) },
     h('span', { class: 'tx', text: p.name }),
-    p.qty ? h('span', { class: 'n', text: p.qty }) : null,
+    (left || p.qty) ? h('span', { class: 'n', text: left || p.qty }) : null,
     old ? h('span', { class: 'n old', text: agoTxt(d) }) : null, h('span', { class: 'chev', text: '›' }));
 }
 PAGES.pan = function () {
@@ -164,7 +231,7 @@ function foodTips() {
   if (!me()) return [];
   const st = gapState(); if (!st) return [];
   const out = [];
-  const soon = eatSoon(st).slice(0, 3), rec = pantryRecipes()[0], buy = st.none ? [] : [jodTip(st), ...buyCandidates(st)].filter(Boolean).slice(0, 3);
+  const soon = eatSoon(st).slice(0, 3), rec = pantryRecipes()[0], low = runningLow(), buy = [...low, ...(st.none ? [] : [jodTip(st), ...buyCandidates(st)].filter(Boolean).filter(f => !low.some(x => canon(x.name) === canon(f.name))))].slice(0, Math.max(3, Math.min(5, low.length)));
   const meta = null; // offene Kalorien stehen schon im Kalorien-Block darüber
   const soonRows = soon.map(x => lrow({ class: 'lr tap', onclick: () => openPantryItem(x.p) },
     h('span', { class: 'tx', text: x.p.name }), h('span', { class: 'n', text: x.f && x.f.parts.length ? fitTxt(x.f) : agoTxt(x.d) }), h('span', { class: 'chev', text: '›' })));
