@@ -35,9 +35,10 @@ function openBefinden(ds0) {
   let ds = ds0 || today();
   const draw = () => {
     const j = journalOf(ds) || {}, pf = profiles[me()] || {}, skip = (suppSkips.find(x => x.who === me() && x.date === ds) || {}).skip || [];
-    const up = part => { Object.assign(j, part); saveJournal(ds, part).then(() => { draw(); render(); }); };
-    const scale = ([k, l, lo, hi]) => h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: l }),
-      h('div', { class: 'bfsc' }, h('span', { class: 'bfe', text: lo }), h('div', { class: 'nwopts' }, ...[1, 2, 3, 4, 5].map(n => h('button', { class: j[k] === n ? 'on' : '', onclick: () => up({ [k]: j[k] === n ? 0 : n }) }, String(n)))), h('span', { class: 'bfe', text: hi })));
+    const up = part => { Object.assign(j, part); const sc = $('#sheet').scrollTop; draw(); $('#sheet').scrollTop = sc; saveJournal(ds, part).then(() => render()); };
+    // Skala: Name links, „1 schlecht / 5 super“ rechts, darunter fünf gleich breite Knöpfe über die ganze Breite
+    const scale = ([k, l, lo, hi]) => h('div', { class: 'nwsec' }, h('div', { class: 'bfhd' }, h('span', { class: 'nwlbl', text: l }), h('span', { class: 'bfe', text: `1 ${lo} / 5 ${hi}` })),
+      h('div', { class: 'bfsc' }, h('div', { class: 'nwopts' }, ...[1, 2, 3, 4, 5].map(n => h('button', { class: j[k] === n ? 'on' : '', onclick: () => up({ [k]: j[k] === n ? 0 : n }) }, String(n))))));
     const sym = h('input', { class: 'nwtime bfin', value: (j.symptome || []).join(', '), placeholder: 'z. B. Pickel Kinn, Kopfschmerzen', onchange: e => up({ symptome: e.target.value.split(',').map(x => x.trim()).filter(Boolean) }) });
     const note = h('textarea', { class: 'nwtime bfin', rows: '2', placeholder: 'Was war heute? Stress, Alkohol, Periode …', onchange: e => saveJournal(ds, { notiz: '' }).then(() => up({ notiz: e.target.value.trim() })) }); note.value = j.notiz || '';
     const pics = h('div', { class: 'bfpics' });
@@ -136,7 +137,7 @@ async function runAction(a, notes) {
       if (x && (norm(x.text).includes(k) || k.includes(norm(x.text)))) { await moveTodo(x, ds); notes.push({ text: `Verschoben auf ${dl}: ${x.text}`, open: () => goTab('todo', 1) }); }
     } else if (a.typ === 'einkauf') {
       for (const it of a.items || []) if (it && it.name) addItem((it.menge ? it.menge + ' ' : '') + it.name);
-      if ((a.items || []).length) notes.push({ text: 'Auf der Liste: ' + a.items.map(i => i.name).join(', '), open: () => goTab('list', 1) });
+      if ((a.items || []).length) notes.push({ text: 'Auf der Liste: ' + a.items.map(i => i.name).join(', '), open: () => openShopList() });
     } else if (a.typ === 'rezept' && a.rezept && a.rezept.title) {
       const r = a.rezept, ref = db.collection('recipes').doc();
       await ref.set({ title: cap(r.title), servings: String(r.servings || 2), source: 'Assistent', ingredients: (r.ingredients || []).filter(g => g && g.name).map(g => ({ name: cap(g.name), amount: String(g.amount || '').trim() })), steps: (r.steps || []).map(String), tags: [], off: [], mealprep: false, fav: false, thumb: null, hasPhoto: false, updated: Date.now(), created: Date.now(), by: me() });
@@ -169,7 +170,7 @@ function openAssistant(prefill) {
   if (!me()) return showWho && showWho();
   const msgs = chatLoad(); let photo = null;
   const list = h('div', { class: 'chat' });
-  const inp = h('textarea', { class: 'chin', rows: '1', placeholder: 'Schreib oder sprich los', enterkeyhint: 'send' });
+  const inp = h('textarea', { class: 'chin', rows: '1', placeholder: 'Schreib los', enterkeyhint: 'send' });
   const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; };
   const mic = h('button', { class: 'chmic', type: 'button', 'aria-label': 'Sprechen' }, ic('microphone'));
   const pic = h('button', { class: 'chpic', type: 'button', 'aria-label': 'Foto' }, ic('image'));
@@ -177,8 +178,7 @@ function openAssistant(prefill) {
   const picLbl = h('div', { class: 'chphoto hidden' });
   const scroll = () => requestAnimationFrame(() => { const s = $('#sheet'); s.scrollTop = s.scrollHeight; });
   const draw = () => {
-    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'chhello', text: 'Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.' }),
-      ...IDEAS.map(t => h('button', { class: 'chidea', onclick: () => { inp.value = t; grow(); inp.focus(); } }, t))]),
+    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'chhello', text: 'Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.' })]),
       ...msgs.map(m => h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
         m.img ? h('div', { class: 'cmimg', text: 'Foto' }) : null,
         h('div', { class: 'cmt', text: m.text }),
@@ -224,7 +224,7 @@ function openAssistant(prefill) {
       } catch (x) { toast('Kein Zugriff aufs Mikrofon'); }
     }
   });
-  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, picLbl, h('div', { class: 'chrow' }, pic, h('div', { class: 'chfield' }, inp, mic), send))]);
+  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, picLbl, h('div', { class: 'chrow' }, pic, h('div', { class: 'chfield' }, inp), send))]);
   $('#sheet').classList.add('fixh', 'chsheet');
   if (msgs.length) $('#sheet').querySelector('.shead').appendChild(h('button', { class: 'chclear', onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neu'));
   draw();
@@ -235,7 +235,7 @@ function openAssistant(prefill) {
 function mountBubble() {
   if ($('#aib')) return;
   const b = h('button', { id: 'aib', 'aria-label': 'Assistent', onclick: () => openAssistant() },
-    svgEl('<svg viewBox="0 0 32 32"><path d="M6 8.5C6 6.6 7.6 5 9.5 5h13C24.4 5 26 6.6 26 8.5v9c0 1.9-1.6 3.5-3.5 3.5H15l-5.5 4.6V21h0C7.6 21 6 19.4 6 17.5z"/><circle class="dot" cx="25.5" cy="6.5" r="3.4"/></svg>'));
+    svgEl('<svg viewBox="0 0 100 100"><circle cx="62" cy="33" r="8" fill="#ff7aa8"/><line x1="27" y1="54" x2="73" y2="54" stroke="#f2f2f4" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="69" x2="62" y2="69" stroke="#f2f2f4" stroke-width="9" stroke-linecap="round"/></svg>'));
   document.body.appendChild(b);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBubble); else mountBubble();

@@ -106,8 +106,8 @@ function addRow(ph, onAdd, kind) {
   return lrow({ class: 'lr tap addr', onclick: () => openNew(kind) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: ph }));
 }
 // Neues To-do oder Ziel: großes Textfeld ohne Kasten, Auswahl als Text; speichert sich sofort beim Tippen
-function openNew(kind0) {
-  let kind = kind0 || 'todo', when = 'heute', date = today(), time = '', repeat = '', saved = false;
+function openNew(kind0, date0) {
+  let kind = kind0 || 'todo', when = !date0 || date0 === today() ? 'heute' : date0 === ymd(addDays(new Date(), 1)) ? 'morgen' : 'datum', date = date0 || today(), time = '', repeat = '', saved = false;
   const docId = 'n' + Date.now().toString(36);
   const ti = h('input', { class: 'nwin', placeholder: 'Was steht an?', enterkeyhint: 'done', autocomplete: 'off' });
   const col = () => db.collection(kind === 'goal' ? 'goals' : 'todos').doc(docId);
@@ -127,7 +127,7 @@ function openNew(kind0) {
   const draw = () => {
     const dl = when === 'datum' ? shortDate(date) : 'Datum';
     body.replaceChildren(...[
-      opts([['todo', 'To-do'], ['goal', 'Ziel jeden Tag']], kind, k => { kind = k; draw(); save(); }),
+      opts([['todo', 'To-do'], ['goal', 'Ziel']], kind, k => { kind = k; draw(); save(); }),
       kind === 'goal' ? h('div', { class: 'nwnote', text: 'Ziele hakst du jeden Tag ab, die Punkte zeigen deine Woche.' }) : null,
       kind === 'todo' ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }),
         h('div', { class: 'nwopts' }, ...[['heute', 'Heute'], ['morgen', 'Morgen']].map(([k, l]) => h('button', { class: when === k ? 'on' : '', onclick: () => { when = k; date = k === 'heute' ? today() : ymd(addDays(new Date(), 1)); draw(); save(); } }, l)),
@@ -267,7 +267,7 @@ PAGES.start = function () {
     ...suppTip(),
     secHead('Essen'),
     h('div', { class: 'ln food' }, ...meals.map(p => lrow({ class: 'lr tap', onclick: () => goTab('cal', 1) }, h('span', { class: 'tx', text: p.title || (recipeOf(p) || {}).title || '' }), p.meal ? h('span', { class: 'n', text: p.meal }) : null)),
-      lrow({ class: 'lr tap', onclick: () => goTab('list', 1) }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' }))));
+      lrow({ class: 'lr tap', onclick: () => openShopList() }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' }))));
 };
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });
@@ -279,19 +279,48 @@ function openAdd(kind) {
   openSheet(kind === 'goal' ? 'Neues Ziel' : 'Für später', [h('div', { class: 'form' }, ti, kind === 'goal' ? null : h('label', { class: 'fl' }, h('span', { text: 'Tag' }), di), h('button', { class: 'btn p done', onclick: ok }, 'Fertig'))]);
   setTimeout(() => ti.focus(), 300);
 }
-PAGES.todo = function () {
-  const td = todayTodos(), gl = mine(goals), later = laterTodos(), rep = repeatTodos(), t = today();
-  return h('div', { class: 'pg' },
-    secHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
-    h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)),
-    gl.length ? secHead('Ziele jeden Tag', 'diese Woche') : null,
-    gl.length ? h('div', { class: 'ln goals' }, ...gl.map(goalRow)) : null,
-    later.length ? secHead('Später', String(later.length)) : null,
-    later.length ? h('div', { class: 'ln todo' }, ...later.map(x => todoRow(x, 'later'))) : null,
-    rep.length ? secHead('Wiederkehrend', String(rep.length)) : null,
-    rep.length ? h('div', { class: 'ln todo' }, ...rep.map(x => todoRow(x, 'rep'))) : null,
-    null);
-};
+// Planung (Jakob, Dez. 2026): Umschalter To-dos / Kalender. To-dos: Heute, Morgen, Rest der Woche mit Datum, Später.
+let planSub = 'todo', calSel = null, calMonth = null;
+const dayHead = (title, meta) => h('div', { class: 'sh dayh' }, h('span', { class: 'st', text: title }), meta ? h('span', { text: meta }) : null);
+const todosOn = ds => mine(todos).filter(x => x.repeat ? dueOn(x, ds) : x.date === ds && (!x.done || x.doneOn === ds || ds !== today())).sort((a, b) => ((a.time || '99') < (b.time || '99') ? -1 : 1) || (a.created || 0) - (b.created || 0));
+PAGES.todo = function () { return planSub === 'cal' ? planCal() : planTodos(); };
+function planTodos() {
+  const td = todayTodos(), gl = mine(goals), rep = repeatTodos(), t = today(), out = [];
+  const tm = ymd(addDays(new Date(), 1));
+  out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
+    h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
+  const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm);
+  out.push(dayHead('Morgen', shortDate(tm)), h('div', { class: 'ln todo' }, ...tmL.map(x => todoRow(x)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', tm) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
+  // Rest der Woche: die nächsten 5 Tage nach morgen, nur Tage mit Einträgen
+  for (let k = 2; k <= 6; k++) {
+    const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(x => !x.repeat && !x.done && x.date === ds);
+    if (l.length) out.push(dayHead(WDL[parseYmd(ds).getDay()], shortDate(ds).replace(/^\S+ /, '')), h('div', { class: 'ln todo' }, ...l.map(x => todoRow(x))));
+  }
+  const later = mine(todos).filter(x => !x.repeat && !x.done && x.date > ymd(addDays(new Date(), 6))).sort((a, b) => a.date < b.date ? -1 : 1);
+  if (later.length) out.push(dayHead('Später'), h('div', { class: 'ln todo' }, ...later.map(x => todoRow(x, 'later'))));
+  if (gl.length) out.push(h('div', { class: 'plsep' }), dayHead('Ziele jeden Tag', 'diese Woche'), h('div', { class: 'ln goals' }, ...gl.map(goalRow)));
+  if (rep.length) out.push(dayHead('Wiederkehrend'), h('div', { class: 'ln todo' }, ...rep.map(x => todoRow(x, 'rep'))));
+  return h('div', { class: 'pg plan' }, ...out);
+}
+// Kalender: Monat als Raster, Punkte an Tagen mit To-dos; Antippen zeigt den Tag darunter
+function planCal() {
+  const t = today(); if (!calSel) calSel = t; if (!calMonth) calMonth = new Date(parseYmd(calSel).getFullYear(), parseYmd(calSel).getMonth(), 1);
+  const m0 = calMonth, first = (m0.getDay() + 6) % 7, nDays = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push(h('span', { class: 'cc e' }));
+  for (let d = 1; d <= nDays; d++) {
+    const ds = ymd(new Date(m0.getFullYear(), m0.getMonth(), d)), n = todosOn(ds).filter(x => !x.repeat && !isDone(x, ds)).length;
+    cells.push(h('button', { class: 'cc' + (ds === calSel ? ' on' : '') + (ds === t ? ' now' : '') + (ds < t ? ' past' : ''), onclick: () => { calSel = ds; render(); } }, h('span', { text: String(d) }), h('i', { class: n ? 'dot' : '' })));
+  }
+  const shift = dir => { calMonth = new Date(m0.getFullYear(), m0.getMonth() + dir, 1); render(); };
+  const l = todosOn(calSel), d = parseYmd(calSel);
+  return h('div', { class: 'pg plan' },
+    h('div', { class: 'calbar2' }, h('div', { class: 'ttl', text: `${MON[m0.getMonth()]} ${m0.getFullYear()}` }),
+      h('button', { class: 'cbarr', 'aria-label': 'Zurück', onclick: () => shift(-1) }, ic('chevron-left')), h('button', { class: 'cbarr', 'aria-label': 'Weiter', onclick: () => shift(1) }, ic('chevron-right'))),
+    h('div', { class: 'cgrid' }, ...WD.map(w => h('span', { class: 'cw', text: w })), ...cells),
+    dayHead(calSel === t ? 'Heute' : `${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`),
+    h('div', { class: 'ln todo' }, ...l.map(x => todoRow(x, x.repeat ? 'rep' : null)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', calSel) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
+}
 
 /* ---------- Statistik ---------- */
 const openGroups = new Set();
@@ -416,7 +445,7 @@ function openNutDetail(i, ctx) {
     const srcs = Object.entries(m).filter(([, x]) => x >= tot * 0.03).sort((a, b) => b[1] - a[1]).slice(0, 6);
     if (srcs.length) out.push(secHead('Woher es bei dir kommt'), h('div', { class: 'ln' }, ...srcs.map(([k, x]) => lrow({}, h('span', { class: 'tx', text: k }), h('span', { class: 'n', text: fmtN(x / n, unit) })))));
     const good = !lim ? (GOOD_SRC[i] || []) : [];
-    if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Plus setzt es auf die Einkaufsliste.' }));
+    if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Der Wagen setzt es auf die Einkaufsliste.' }));
   }
   out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0). Referenzwerte: DGE, EFSA, WHO.' }));
   openSheet({ 2: 'Fett', 23: 'Omega-3', 3: 'Kohlenhydrate', 1: 'Eiweiß' }[i] || (ctx.refs[i] || REF[i] || [0, 'Nährstoff'])[1], out);

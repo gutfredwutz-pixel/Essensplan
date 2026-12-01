@@ -119,12 +119,12 @@ function buyCandidates(st) {
     for (const n of suggestFoods2(l.i)) names.add(n);
   }
   for (const [k, c] of fam) if (c >= 2) { const v = nutOf({ name: k }); if (v) names.add(k.replace(/^./, x => x.toUpperCase())); }
-  return greedy([...names].filter(n => !inPantry(n) && !onShopList(n)), st, 8);
+  return greedy([...names].filter(n => !inPantry(n) && !onShopList(n) && !isNoBuy(n)), st, 8);
 }
 // Jod fehlt und kein Jodsalz im Haus: das ist der einfachste Tipp, kein Fisch
 function jodTip(st) {
   const pf = profiles[me()] || {};
-  if (pf.jodsalz === 'ja' || !st.lack.some(l => l.i === 22) || inPantry('Jodsalz') || onShopList('Jodsalz')) return null;
+  if (pf.jodsalz === 'ja' || !st.lack.some(l => l.i === 22) || inPantry('Jodsalz') || onShopList('Jodsalz') || isNoBuy('Jodsalz')) return null;
   return { name: 'Jodsalz', txt: 'statt normalem Salz, für Jod' };
 }
 // Nacheinander auswählen: nach jedem Treffer gilt dessen Lücke als kleiner, damit nicht dreimal dasselbe kommt
@@ -176,10 +176,7 @@ function foodTips() {
   return out;
 }
 function buyRow(f) {
-  const n = h('span', { class: 'n', text: f.txt || fitTxt(f) });
-  const b = slAddBtn(f.name);
-  b.addEventListener('click', () => { n.textContent = 'auf der Liste'; });
-  return lrow({ class: 'lr tap buy', onclick: e => { if (e.target.closest('.sladdb')) return; b.click(); } }, h('span', { class: 'tx', text: f.name }), n, b);
+  return lrow({ class: 'lr buy' }, h('span', { class: 'tx', text: f.name }), h('span', { class: 'n', text: f.txt || fitTxt(f) }), ideaBtns(f.name, () => render()));
 }
 
 /* ---------- Gericht-Ideen (KI) ---------- */

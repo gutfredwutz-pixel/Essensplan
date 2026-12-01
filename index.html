@@ -1856,6 +1856,137 @@ html .grp .ln.nutl{margin:0 0 10px!important;padding:0 0 0 2px!important}
 .dy .tpls{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 .dy .tpl{border:0;border-radius:10px;background:#1C1C1E;color:#F2F2F4;font:inherit;font-size:15px;font-weight:600;padding:10px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s}
 .nwtext{width:100%;box-sizing:border-box;border:0;background:none;color:#F2F2F4;font:inherit;font-size:16.5px;line-height:1.45;padding:6px 0;resize:none;outline:0;min-height:80px}
+/* Wochenplan: Kopf in einer Zeile, Tage als Textzeilen */
+.calbar2{display:flex;align-items:center;gap:6px;margin:0 4px 14px}
+.calbar2 .ttl{flex:1;min-width:0;font-size:18px;font-weight:650;color:#F2F2F4}
+.cbarr{width:40px;height:40px;border:0;background:none;color:#F2F2F4;display:grid;place-items:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbarr:last-child{margin-right:-10px}
+.cbarr svg{width:15px;height:15px;fill:currentColor}
+.cbarr:active,.cbtxt:active,.dayadd:active,.hrt:active,.slnob:active{transform:scale(.9);opacity:.7}
+.cbtxt{border:0;background:none;color:#8E8E93;font:inherit;font-size:15px;padding:8px 6px;cursor:pointer}
+html.dark .week .day{display:flex;align-items:center;gap:16px;padding:12px 0!important;margin:0!important;background:none!important;min-height:0!important}
+html.dark .week .dlabel{width:30px;flex:none;text-align:center}
+html .week .dlabel .wd{font-size:12.5px;color:#8E8E93;font-weight:500}
+html .week .dlabel .dn{font-size:20px;font-weight:650;color:#F2F2F4;line-height:1.15}
+html .week .day.today .dlabel .wd,html .week .day.today .dlabel .dn{color:#F2F2F4}
+html .week .day:not(.today) .dlabel .dn{color:#C7C7CC}
+html .week .dishes{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+html .week .dishes .chip{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;display:flex;align-items:baseline;gap:10px;font-size:16px;font-weight:600;color:#F2F2F4;min-height:0}
+html .week .dishes .chip .m{background:none!important;padding:0!important;color:#8E8E93!important;font-size:14px;font-weight:500;margin-left:auto}
+html .week .dishes .chip .dot,html .week .dishes .chip i.dot{display:none}
+html .week .empty{color:#636366;font-size:15.5px}
+.dayadd{width:40px;height:40px;margin-right:-10px;border:0;background:none;color:#8E8E93;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
+.dayadd svg{width:15px;height:15px;fill:currentColor}
+.callinks{margin:18px 4px 0!important}
+/* Einkaufsliste als Fenster; rechte Knöpfe (Mikrofon, Wagen, X) alle gleich breit und bündig am Rand */
+.sheet.shop .sl{margin:0}
+.sl .sladd{margin:0 4px 8px!important}
+.sl .sladd .slin{font-size:17px!important}
+.sl .slmic{width:44px!important;height:44px!important;margin-right:-11px!important;color:#F2F2F4!important}
+.sl .slmic svg{width:21px!important;height:21px!important}
+.slbtnz{display:flex;align-items:center;margin-left:auto;margin-right:-11px;flex:none}
+.sladdb,.slnob{width:44px!important;height:44px!important;border:0!important;border-radius:0!important;background:none!important;color:#F2F2F4!important;display:grid;place-items:center;padding:0;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sladdb svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sladdb.on{color:#8E8E93!important}.sladdb.on svg{fill:currentColor!important;stroke:none;width:16px!important;height:16px!important}
+.slnob{color:#636366!important}.slnob svg{width:14px;height:14px;fill:currentColor}
+.lr.buy .slbtnz,.lr.slfood .sladdb{margin-right:-11px}
+.lr.slfood .sladdb{margin-left:8px}
+.slrow.done .slt,.slrow.done .slq{color:#636366!important;text-decoration:none!important}
+.slrow.editing{gap:12px}
+.sledit{flex:1;min-width:0;border:0;background:#1C1C1E;border-radius:8px;color:#F2F2F4;font:inherit;font-size:15.5px;padding:8px 10px;outline:0}
+.sledit.q{flex:none;width:96px}
+#cart,[data-cid=cart]{color:#F2F2F4!important}
+#cart svg,[data-cid=cart] svg{width:28px!important;height:28px!important;stroke-width:1.9!important}
+/* Rezepte: Kategorien als Rechtecke, Liste als Textzeilen */
+.rcats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 0}
+.rcat{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:10px;background:#1C1C1E;color:#F2F2F4;font:inherit;font-size:15px;font-weight:600;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s;text-align:left;min-width:0}
+.rcat span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcat .tcount{color:#8E8E93;font-weight:500;font-size:14px}
+.rcat.on{background:#F2F2F4;color:#000}.rcat.on .tcount{color:#3A3A3C}
+.rcat:active{transform:scale(.97)}
+html.dark .reclist{display:block!important;padding:0 4px!important}
+.rrow{display:flex;align-items:center;gap:14px;padding:11px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rrow:active{opacity:.7}
+.rrow .rthumb{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none}
+.rrow .rtxt{flex:1;min-width:0}
+.rrow .t{font-size:16px;font-weight:600;color:#F2F2F4;line-height:1.3}
+.rrow .s{font-size:13.5px;color:#8E8E93;margin-top:3px}
+.hrt{width:44px;height:44px;margin-right:-11px;border:0;background:none!important;box-shadow:none!important;color:#636366;display:grid;place-items:center;padding:0;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hrt svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:40px}
+.hrt.on{color:#ff7aa8}.hrt.on svg{fill:currentColor;stroke:none}
+/* Rezept ansehen */
+.rview{margin:0 4px}
+.rmeta{display:flex;align-items:center;gap:12px;margin:-4px 0 18px;color:#8E8E93;font-size:14.5px;line-height:1.4}
+.rmeta span{flex:1;min-width:0}
+.rnut{border-radius:12px;background:linear-gradient(135deg,#5B5FE0,#9A5BD8);padding:18px 16px 14px;margin-bottom:36px}
+.rnrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rn b{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.01em;line-height:1.1}
+.rn span{font-size:13px;color:rgba(255,255,255,.78);white-space:nowrap}
+.rnfoot{font-size:13px;color:rgba(255,255,255,.78);margin-top:12px}
+.rsec{margin-bottom:36px}
+.rsec h3{font-size:18px;font-weight:650;color:#F2F2F4;margin:0 0 10px;padding:0}
+.ring{display:flex;align-items:baseline;gap:12px;padding:8px 0;font-size:16px;color:#F2F2F4}
+.ring .in{flex:1;min-width:0}.ring .ia{color:#8E8E93;font-size:15px;white-space:nowrap}
+.rstep{display:flex;gap:12px;padding:7px 0;font-size:16px;line-height:1.5;color:#F2F2F4}
+.rstep .k{width:22px;flex:none;color:#8E8E93;font-variant-numeric:tabular-nums}
+.rnone{font-size:15.5px;color:#8E8E93;padding:4px 0}
+.rlink{color:#8E8E93;font-size:14.5px;word-break:break-all}
+.rbtns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:8px 0 20px}
+.qb.c{align-items:center;justify-content:center;font-size:15.5px;font-weight:650;padding:14px 8px}
+html .rcat .tcount{background:none!important;padding:0!important;border-radius:0!important;min-width:0!important;height:auto!important;flex:none}
+.rcat.wide{grid-column:1/-1}
+html.dark .rectop{padding:0 4px!important;margin:0!important}
+html .rectop .addbar{display:flex;align-items:center;gap:10px;margin:0}
+html .rectop .addbar .field{flex:1;border-radius:10px!important;background:#1C1C1E!important;height:44px;padding:0 14px!important;font-size:16px}
+html .rectop .addbar .ib.p.big{width:44px!important;height:44px!important;border-radius:10px!important}
+html .rechead{margin:36px 4px 6px!important;padding:0!important}
+html .rechead b{font-size:18px;font-weight:650}
+html.dark .week .dlabel{width:26px;text-align:left}
+/* Auswahl in Fenstern (To-do, Befinden): Rechtecke nebeneinander, Auswahl weiß */
+html .nwopts{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px!important}
+html .nwopts button,html .nwopts .nwdate{background:#1C1C1E;border-radius:10px;padding:12px 6px;text-align:center;color:#C7C7CC;font-size:15.5px;font-weight:550;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html .nwopts button.on,html .nwopts .nwdate.on{background:#F2F2F4!important;color:#000!important;font-weight:650}
+html .bfsc .nwopts{grid-template-columns:repeat(5,1fr);gap:8px!important}
+html .nwsec{gap:10px}
+/* Erledigt: grau statt durchgestrichen */
+html .lr.done .tx,html .ln.todo .lr.done .tx{text-decoration:none!important;color:#636366!important}
+/* Planung: Tage ohne Trennlinien, weniger Luft */
+html .pg.plan>.sh~.sh{border-top:0!important;padding-top:0!important;margin-top:0!important}
+html .pg.plan .ln{margin-bottom:26px!important}
+html .pg.plan .dayh{margin:0 4px 4px!important}
+.plsep{height:1px;background:var(--line);margin:10px 4px 30px}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 30px}
+.cgrid .cw{text-align:center;font-size:12.5px;color:#8E8E93;padding-bottom:6px}
+.cgrid .cc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:44px;border:0;border-radius:10px;background:none;color:#F2F2F4;font:inherit;font-size:16px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cgrid .cc.past{color:#8E8E93}
+.cgrid .cc.now span{font-weight:700}
+.cgrid .cc.on{background:#F2F2F4;color:#000}
+.cgrid .cc i{width:4px;height:4px;border-radius:50%}
+.cgrid .cc i.dot{background:#F2F2F4}.cgrid .cc.on i.dot{background:#000}
+.cgrid .cc:active{transform:scale(.92)}
+.bfhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+html .bfsc{display:block}
+html .bfe{min-width:0!important;font-size:13px;color:#636366}
+html .bf .nwbody{gap:26px}
+html .bfpic{border-radius:10px}
+/* Assistent: Knopf im Stil des Logos (zwei weiße Striche, rosa Punkt), Fenster lässt sich nicht verschieben */
+html #aib{width:56px;height:56px;background:#1C1C1E;border:1px solid #2C2C2E;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+html #aib svg{width:40px;height:40px;fill:none}
+#sheet{overscroll-behavior:contain}
+.sheet.chsheet .chwrap{overflow-anchor:none}
+html .chbar{border-top:0}
+/* News: Bereichs-Überschriften deutlicher */
+html .pg.news .sh .st{font-size:22px;font-weight:750;letter-spacing:-.01em;color:#fff}
+html .pg.news .sh{margin-bottom:14px!important}
+/* Wichtiges knallweiß (Jakob: manches war zu grau) */
+html .sh .st,html .lr .tx,html .setmenu .tx,html .slrow .slt,html .useg button.on,html .shead h2{color:#F2F2F4}
+html .lr .tx.dim,html .lr.done .tx{color:#636366}
+/* Rezept-Nährwerte: dunkel, Verlauf in der Logo-Farbe (Jakob, Dez. 2026) */
+html .rnut{background:linear-gradient(135deg,rgba(255,122,168,.34),rgba(255,122,168,.10) 55%,rgba(255,122,168,0)),#161618;border:1px solid rgba(255,122,168,.18)}
+html .rn b{color:#F2F2F4}
+html .rn span,html .rnfoot{color:#AEAEB2}
+html .rcat span:first-child{overflow:visible;text-overflow:clip}
 </style>
 </head>
 <body data-tab="start">
@@ -1868,7 +1999,7 @@ html .grp .ln.nutl{margin:0 0 10px!important;padding:0 0 0 2px!important}
     <div id="art"></div>
     <h1 id="title">Essenswoche</h1>
     <span class="status" id="status"></span>
-    <button class="ib cartb hidden" id="cart" aria-label="Einkaufsliste" onclick="if(tab!=='list')goTab('list',-1);else goTab(foodSub==='list'?'cal':foodSub,1)"></button>
+    <button class="ib cartb hidden" id="cart" aria-label="Einkaufsliste" onclick="openShopList()"></button>
     <button class="ib gearb hidden" id="gear" aria-label="Einstellungen" onclick="openTop('set')"></button>
     <button class="av big hidden" id="who" aria-label="Ich und Nährstoffe" onclick="openTop('nutri')"></button>
   </div>
