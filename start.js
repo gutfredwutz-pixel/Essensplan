@@ -41,6 +41,7 @@ function openSleep(d0) {
     const wi = h('input', { class: 'inp', type: 'time', value: s.wake || '07:00', onchange: save });
     openSheet('Schlaf', [h('div', { class: 'form' },
       h('label', { class: 'fl' }, h('span', { text: 'Nacht auf' }), dayPicker(d, v => { d = v; draw(); })),
+      h('div', { class: 'sheetnote', text: `Von ${WDL[addDays(parseYmd(d), -1).getDay()]} auf ${WDL[parseYmd(d).getDay()]}. Wie in Apple Health zählt eine Nacht zu dem Tag, an dem du aufwachst.` }),
       h('label', { class: 'fl' }, h('span', { text: 'Eingeschlafen' }), bi),
       h('label', { class: 'fl' }, h('span', { text: 'Aufgewacht' }), wi),
       h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig'))]);
@@ -50,7 +51,7 @@ function openSleep(d0) {
 
 /* ---------- To-dos ---------- */
 const REPEAT = [['', 'Nie'], ['daily', 'Täglich'], ['workdays', 'Werktags'], ['weekly', 'Wöchentlich'], ['monthly', 'Monatlich']];
-const REMIND = [['off', 'Nicht'], ['0', 'Zur Uhrzeit'], ['5', '5 Min. vorher'], ['15', '15 Min. vorher'], ['30', '30 Min. vorher'], ['60', '1 Std. vorher']];
+const REMIND = [['off', 'Nicht'], ['0', 'Zur Zeit'], ['5', '5 Min.'], ['15', '15 Min.'], ['30', '30 Min.'], ['60', '1 Std.']]; // kurz, damit nichts abgeschnitten wird
 const repLabel = r => (REPEAT.find(x => x[0] === r) || ['', ''])[1];
 function dueOn(x, ds) { // gilt dieses wiederkehrende To-do an diesem Tag?
   const start = x.date || ds; if (!x.repeat || ds < start) return false;
@@ -105,8 +106,8 @@ function addRow(ph, onAdd, kind) {
   return lrow({ class: 'lr tap addr', onclick: () => openNew(kind) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: ph }));
 }
 // Neues To-do oder Ziel: großes Textfeld ohne Kasten, Auswahl als Text; speichert sich sofort beim Tippen
-function openNew(kind0) {
-  let kind = kind0 || 'todo', when = 'heute', date = today(), time = '', repeat = '', saved = false;
+function openNew(kind0, date0) {
+  let kind = kind0 || 'todo', when = !date0 || date0 === today() ? 'heute' : date0 === ymd(addDays(new Date(), 1)) ? 'morgen' : 'datum', date = date0 || today(), time = '', repeat = '', saved = false;
   const docId = 'n' + Date.now().toString(36);
   const ti = h('input', { class: 'nwin', placeholder: 'Was steht an?', enterkeyhint: 'done', autocomplete: 'off' });
   const col = () => db.collection(kind === 'goal' ? 'goals' : 'todos').doc(docId);
@@ -126,7 +127,7 @@ function openNew(kind0) {
   const draw = () => {
     const dl = when === 'datum' ? shortDate(date) : 'Datum';
     body.replaceChildren(...[
-      opts([['todo', 'To-do'], ['goal', 'Ziel jeden Tag']], kind, k => { kind = k; draw(); save(); }),
+      opts([['todo', 'To-do'], ['goal', 'Ziel']], kind, k => { kind = k; draw(); save(); }),
       kind === 'goal' ? h('div', { class: 'nwnote', text: 'Ziele hakst du jeden Tag ab, die Punkte zeigen deine Woche.' }) : null,
       kind === 'todo' ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }),
         h('div', { class: 'nwopts' }, ...[['heute', 'Heute'], ['morgen', 'Morgen']].map(([k, l]) => h('button', { class: when === k ? 'on' : '', onclick: () => { when = k; date = k === 'heute' ? today() : ymd(addDays(new Date(), 1)); draw(); save(); } }, l)),
@@ -152,7 +153,7 @@ function openTodo(x) {
       x.repeat ? null : h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }), opts([[today(), 'Heute'], [ymd(addDays(new Date(), 1)), 'Morgen'], [ymd(addDays(new Date(), 2)), 'Übermorgen']], x.date || today(), k => { up({ date: k, done: false, doneOn: '' }); di.value = k; draw(); })),
       h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: x.repeat ? 'Ab' : 'Datum' }), di),
       h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: 'Uhrzeit' }), hi),
-      x.time ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Erinnern' }), opts(REMIND, cur, k => { up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
+      x.time ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Erinnern, so lange vorher' }), opts(REMIND, cur, k => { up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
       h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wiederholen' }), opts(REPEAT, x.repeat || '', k => { up({ repeat: k }); draw(); })),
       h('button', { class: 'nwdel', onclick: () => { db.collection('todos').doc(x.id).delete(); closeSheet(); } }, 'Löschen')].filter(Boolean));
   };
@@ -197,15 +198,15 @@ function mealTip() {
 const TRAIN = [['kraft', 'Kraft'], ['ausdauer', 'Ausdauer'], ['sonst', 'Sonstiges']];
 function trainOf(date) { return trainings.filter(x => x.who === me() && x.date === date); }
 function trainMin(date) { return trainOf(date).reduce((a, x) => a + (x.min || 0), 0); }
+// Drei Knöpfe nebeneinander (Jakob, Dez. 2026: Rechtecke mit leicht runden Ecken, keine Pillen)
 function inputBlock() {
-  const t = today(), sm = sleepMinutes(sleepOf(t)), tr = trainOf(t), pf = profiles[me()];
-  const kc = pf ? Math.round(dayIntake(me(), t).tot[0]) : 0, logged = !!diary[me() + '_' + t];
-  const trTxt = tr.length ? tr.map(x => `${x.min} min ${(TRAIN.find(k => k[0] === x.kind) || ['', ''])[1]}`).join(', ') : '';
-  const row = (label, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: label }), h('span', { class: 'n', text: val || 'Eintragen' }), h('span', { class: 'chev', text: '›' }));
-  return [secHead('Eintragen'), h('div', { class: 'ln' },
-    row('Training', trTxt, () => openTraining()),
-    row('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)),
-    row('Gegessen', logged ? ((n => n === 1 ? '1 Eintrag' : `${n} Einträge`)((diary[me() + '_' + t].foods || []).length)) : '', () => openDiary(me(), t, render)))];
+  const t = today(), tr = trainOf(t), e = diary[me() + '_' + t], n = e ? (e.foods || []).length : 0;
+  const trTxt = tr.length ? `${tr.reduce((a, x) => a + (x.min || 0), 0)} min` : '';
+  const btn = (label, val, fn) => h('button', { class: 'qb', onclick: fn }, h('span', { class: 'qbl', text: label }), h('span', { class: 'qbv', text: val || 'Eintragen' }));
+  return [h('div', { class: 'qbs' },
+    btn('Gegessen', n ? (n === 1 ? '1 Eintrag' : `${n} Einträge`) : '', () => openDiary(me(), t, render)),
+    btn('Training', trTxt, () => openTraining()),
+    btn('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)))];
 }
 // Start: Kalorien und Makros von heute auf einen Blick, Antippen öffnet alle Nährwerte des Tages
 function kcalBlock() {
@@ -260,13 +261,13 @@ PAGES.start = function () {
     ...sleepBlock(),
     ...kcalBlock(),
     ...inputBlock(),
-    secHead('Heute', all ? `${all - open} von ${all}` : null),
+    secHead('Heutige To-dos', all ? `${all - open} von ${all}` : null),
     h('div', { class: 'ln todo' }, ...openT.map(x => todoRow(x)), ...openG.map(goalRow), addRow('Neu', null)),
     ...foodTips(),
     ...suppTip(),
     secHead('Essen'),
     h('div', { class: 'ln food' }, ...meals.map(p => lrow({ class: 'lr tap', onclick: () => goTab('cal', 1) }, h('span', { class: 'tx', text: p.title || (recipeOf(p) || {}).title || '' }), p.meal ? h('span', { class: 'n', text: p.meal }) : null)),
-      lrow({ class: 'lr tap', onclick: () => goTab('list', 1) }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' }))));
+      lrow({ class: 'lr tap', onclick: () => openShopList() }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' }))));
 };
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });
@@ -278,19 +279,50 @@ function openAdd(kind) {
   openSheet(kind === 'goal' ? 'Neues Ziel' : 'Für später', [h('div', { class: 'form' }, ti, kind === 'goal' ? null : h('label', { class: 'fl' }, h('span', { text: 'Tag' }), di), h('button', { class: 'btn p done', onclick: ok }, 'Fertig'))]);
   setTimeout(() => ti.focus(), 300);
 }
-PAGES.todo = function () {
-  const td = todayTodos(), gl = mine(goals), later = laterTodos(), rep = repeatTodos(), t = today();
-  return h('div', { class: 'pg' },
-    secHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
-    h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)),
-    gl.length ? secHead('Ziele jeden Tag', 'diese Woche') : null,
-    gl.length ? h('div', { class: 'ln goals' }, ...gl.map(goalRow)) : null,
-    later.length ? secHead('Später', String(later.length)) : null,
-    later.length ? h('div', { class: 'ln todo' }, ...later.map(x => todoRow(x, 'later'))) : null,
-    rep.length ? secHead('Wiederkehrend', String(rep.length)) : null,
-    rep.length ? h('div', { class: 'ln todo' }, ...rep.map(x => todoRow(x, 'rep'))) : null,
-    null);
-};
+// Planung (Jakob, Dez. 2026): Umschalter To-dos / Kalender. To-dos: Heute, Morgen, Rest der Woche mit Datum, Später.
+let planSub = 'todo', calSel = null, calMonth = null;
+const dayHead = (title, meta) => h('div', { class: 'sh dayh' }, h('span', { class: 'st', text: title }), meta ? h('span', { text: meta }) : null);
+const todosOn = ds => mine(todos).filter(x => x.repeat ? dueOn(x, ds) : x.date === ds && (!x.done || x.doneOn === ds || ds !== today())).sort((a, b) => ((a.time || '99') < (b.time || '99') ? -1 : 1) || (a.created || 0) - (b.created || 0));
+PAGES.todo = function () { return planSub === 'cal' ? planCal() : planTodos(); };
+function planTodos() {
+  const td = todayTodos(), gl = mine(goals), rep = repeatTodos(), t = today(), out = [];
+  const tm = ymd(addDays(new Date(), 1));
+  // Termine mit Uhrzeit, aber Mitteilungen auf diesem Gerät aus: einmal oben darauf hinweisen
+  if (mine(todos).some(x => x.time && !x.done) && typeof pushDoc === 'function' && !pushDoc()) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Mitteilungen'; openTop('set'); } }, h('span', { class: 'tx', text: 'Erinnerungen einschalten' }), h('span', { class: 'chev', text: '›' }))));
+  out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
+    h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
+  const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm);
+  out.push(dayHead('Morgen', shortDate(tm)), h('div', { class: 'ln todo' }, ...tmL.map(x => todoRow(x)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', tm) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
+  // Rest der Woche: die nächsten 5 Tage nach morgen, nur Tage mit Einträgen
+  for (let k = 2; k <= 6; k++) {
+    const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(x => !x.repeat && !x.done && x.date === ds);
+    if (l.length) out.push(dayHead(WDL[parseYmd(ds).getDay()], shortDate(ds).replace(/^\S+ /, '')), h('div', { class: 'ln todo' }, ...l.map(x => todoRow(x))));
+  }
+  const later = mine(todos).filter(x => !x.repeat && !x.done && x.date > ymd(addDays(new Date(), 6))).sort((a, b) => a.date < b.date ? -1 : 1);
+  if (later.length) out.push(dayHead('Später'), h('div', { class: 'ln todo' }, ...later.map(x => todoRow(x, 'later'))));
+  if (gl.length) out.push(h('div', { class: 'plsep' }), dayHead('Ziele jeden Tag', 'diese Woche'), h('div', { class: 'ln goals' }, ...gl.map(goalRow)));
+  if (rep.length) out.push(dayHead('Wiederkehrend'), h('div', { class: 'ln todo' }, ...rep.map(x => todoRow(x, 'rep'))));
+  return h('div', { class: 'pg plan' }, ...out);
+}
+// Kalender: Monat als Raster, Punkte an Tagen mit To-dos; Antippen zeigt den Tag darunter
+function planCal() {
+  const t = today(); if (!calSel) calSel = t; if (!calMonth) calMonth = new Date(parseYmd(calSel).getFullYear(), parseYmd(calSel).getMonth(), 1);
+  const m0 = calMonth, first = (m0.getDay() + 6) % 7, nDays = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push(h('span', { class: 'cc e' }));
+  for (let d = 1; d <= nDays; d++) {
+    const ds = ymd(new Date(m0.getFullYear(), m0.getMonth(), d)), n = todosOn(ds).filter(x => !x.repeat && !isDone(x, ds)).length;
+    cells.push(h('button', { class: 'cc' + (ds === calSel ? ' on' : '') + (ds === t ? ' now' : '') + (ds < t ? ' past' : ''), onclick: () => { calSel = ds; render(); } }, h('span', { text: String(d) }), h('i', { class: n ? 'dot' : '' })));
+  }
+  const shift = dir => { calMonth = new Date(m0.getFullYear(), m0.getMonth() + dir, 1); render(); };
+  const l = todosOn(calSel), d = parseYmd(calSel);
+  return h('div', { class: 'pg plan' },
+    h('div', { class: 'calbar2' }, h('div', { class: 'ttl', text: `${MON[m0.getMonth()]} ${m0.getFullYear()}` }),
+      h('button', { class: 'cbarr', 'aria-label': 'Zurück', onclick: () => shift(-1) }, ic('chevron-left')), h('button', { class: 'cbarr', 'aria-label': 'Weiter', onclick: () => shift(1) }, ic('chevron-right'))),
+    h('div', { class: 'cgrid' }, ...WD.map(w => h('span', { class: 'cw', text: w })), ...cells),
+    dayHead(calSel === t ? 'Heute' : `${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`),
+    h('div', { class: 'ln todo' }, ...l.map(x => todoRow(x, x.repeat ? 'rep' : null)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', calSel) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
+}
 
 /* ---------- Statistik ---------- */
 const openGroups = new Set();
@@ -331,7 +363,7 @@ const DETAIL = new Set([1, 2, 3, 23]);
 const nf = v => (v < 1 ? Math.round(v * 100) / 100 : v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('de-DE');
 const amtTxt = r => `${nf(r.v)} / ${nf(r.ref)} ${r.unit}`;
 function nutRowsList(rs, ctx) { return rs.map(r => { const tap = !!ctx; return lrow(tap ? { class: 'lr tap nr', onclick: () => openNutDetail(r.i, ctx) } : { class: 'lr nr' }, h('span', { class: 'tx', text: r.nm }), h('span', { class: 'n', text: r.amt || amtTxt(r) }), h('span', { class: 'mb ' + r.st }, h('i', { style: `width:${Math.min(100, r.bar != null ? r.bar : r.pct)}%` })), tap ? h('span', { class: 'chev', text: '›' }) : null); }); }
-function openNutList(title, rs, note, ctx) { if (ctx) ctx.back = () => openNutList(title, rs, note, ctx); const lim = rs.every(r => LIMIT_KEYS.has(r.i)); openSheet(title, [note ? h('div', { class: 'sheetnote', text: note }) : null, nutLegend(lim), h('div', { class: 'ln' }, ...nutRowsList(rs, ctx))]); if (ctx && ctx.home) sheetBack = ctx.home; }
+function openNutList(title, rs, note, ctx) { if (ctx) ctx.back = () => openNutList(title, rs, note, ctx); const lim = rs.every(r => LIMIT_KEYS.has(r.i)); openSheet(title, [note ? h('div', { class: 'sheetnote', text: note }) : null, h('div', { class: 'ln' }, ...nutRowsList(rs, ctx))]); if (ctx && ctx.home) sheetBack = ctx.home; }
 function nutLegend(lim) { return h('div', { class: 'nlegend' }, ...(lim ? [['g', 'im Rahmen'], ['y', 'etwas zu viel'], ['r', 'zu viel']] : [['g', 'gut'], ['y', 'knapp'], ['r', 'zu wenig']]).map(([c, t]) => h('span', { class: c }, h('i'), t))); }
 
 /* ---- Details zu Fett, Omega-3, Kohlenhydraten und Eiweiß (Werte im Schnitt pro eingetragenem Tag) ---- */
@@ -415,7 +447,7 @@ function openNutDetail(i, ctx) {
     const srcs = Object.entries(m).filter(([, x]) => x >= tot * 0.03).sort((a, b) => b[1] - a[1]).slice(0, 6);
     if (srcs.length) out.push(secHead('Woher es bei dir kommt'), h('div', { class: 'ln' }, ...srcs.map(([k, x]) => lrow({}, h('span', { class: 'tx', text: k }), h('span', { class: 'n', text: fmtN(x / n, unit) })))));
     const good = !lim ? (GOOD_SRC[i] || []) : [];
-    if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Plus setzt es auf die Einkaufsliste.' }));
+    if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Der Wagen setzt es auf die Einkaufsliste.' }));
   }
   out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), für einige Grundlebensmittel Kalorien und Makros aus USDA FoodData Central. Referenzwerte: DGE, EFSA, WHO.' }));
   openSheet({ 2: 'Fett', 23: 'Omega-3', 3: 'Kohlenhydrate', 1: 'Eiweiß' }[i] || (ctx.refs[i] || REF[i] || [0, 'Nährstoff'])[1], out);
@@ -433,41 +465,57 @@ function fatQuality(d, refs) {
   const hSt = hp >= 80 ? 'g' : hp >= 50 ? 'y' : 'r', sfaSt = sfaPct <= 10 ? 'g' : sfaPct <= 12.5 ? 'y' : 'r';
   return { hp, healthy, target, sfaPct, hSt, sfaSt, st: worst([hSt, sfaSt]) };
 }
-function nutStats(days, home) {
+function nutStats(days, home, opts) {
   const name = me(), pf = profiles[name];
-  if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' })))];
+  if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' }))), ...((opts && opts.afterKcal) || [])];
   const d = rangeData(name, days), refs = allRefs(needsOf(pf));
-  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' })))];
+  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && opts.afterKcal) || [])];
   const rows = {};
   for (const [, keys] of NUT_GROUPS) for (const i of keys) if (refs[i]) {
     const [ref, nm, unit] = refs[i], v = d.total[i] / d.n, pct = Math.round(v / ref * 100), st0 = nutState(i, pct);
     rows[i] = { i, nm, unit, v, ref, pct, st: lvl(pct, LIMIT_KEYS.has(i)) };
   }
   const k = rows[0], out = [];
-  out.push(secHead('Kalorien', days.length === 1 ? null : d.n === 1 ? 'an 1 Tag eingetragen' : `Schnitt aus ${d.n} eingetragenen Tagen`));
-  out.push(h('div', { class: 'ln pad kcal tap', onclick: days.length === 1 ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) }, h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)} am Tag` }), h('span', { class: 'chev', text: '›' })), h('span', { class: 'mb wide ' + (days.length === 1 && days[0] === today() ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` }))));
-  // Makros: bewertet werden nur Eiweiß und gute Fette; Kohlenhydrate und Kalorien bestimmen die Farbe nicht
+  const one = days.length === 1, isToday = one && days[0] === today();
+  const avgWord = statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt';
+  out.push(secHead('Kalorien', one ? null : avgWord));
+  // Ein Tag: der Block ist ein Knopf (Antippen = Gegessenes ändern), mehrere Tage: Antippen = Infos zum Bedarf
+  const kc = h('div', { class: 'ln pad kcal tap' + (one ? ' box' : ''), onclick: one ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) },
+    h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)}${one ? '' : ' am Tag'}` }), one ? h('span', { class: 'chev', text: '›' }) : null),
+    h('span', { class: 'mb wide ' + (isToday ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` })));
+  out.push(kc);
+  if (opts && opts.afterKcal) out.push(...opts.afterKcal);
+  // Makros: bewertet werden nur Eiweiß und gute Fette; Kohlenhydrate bestimmen die Farbe nicht
   const fq = fatQuality(d, refs);
   if (rows[1]) { rows[1].st = rows[1].pct >= 90 ? 'g' : rows[1].pct >= 70 ? 'y' : 'r'; }
-  if (rows[2]) { rows[2] = { ...rows[2], st: fq.st, pct: fq.hp }; }
+  if (rows[2]) { rows[2] = { ...rows[2], st: fq.st, pct: fq.hp, bar: rows[2].v / rows[2].ref * 100 }; }
   if (rows[3]) rows[3].st = 'n';
-  const macroSt = worst([rows[1] && rows[1].st, fq.st]);
-  const macroTxt = macroSt === 'g' ? 'passt' : rows[1] && rows[1].st !== 'g' && rows[1].st === worst([rows[1].st, fq.st]) ? 'Eiweiß knapp' : fq.sfaSt !== 'g' && fq.sfaSt === fq.st ? 'viel gesättigtes Fett' : 'wenig gute Fette';
   const grp = keys => keys.map(i => rows[i]).filter(Boolean);
   const vit = NUT_GROUPS.find(g => g[0] === 'Vitamine')[1], min = NUT_GROUPS.find(g => g[0] === 'Mineralstoffe')[1];
   const ctx = { d, refs, home };
-  // Fett: Menge in Gramm, Farbe nach Fett-Qualität; Kohlenhydrate grau
-  if (rows[2]) rows[2].bar = rows[2].v / rows[2].ref * 100;
-  const sec = (title, meta, rs) => [secHead(title, meta), h('div', { class: 'ln nutl' }, ...nutRowsList(rs, ctx))];
-  const gsum = rs => { const bad = rs.filter(r => r.st === 'r').length; return bad ? `${bad} von ${rs.length} zu wenig` : rs.some(r => r.st === 'y') ? 'fast alles gedeckt' : 'alles gedeckt'; };
-  const lim = grp([7, 5, 6]), much = lim.filter(r => r.st !== 'g').map(r => r.nm);
-  out.push(nutLegend(false));
-  out.push(...sec('Makros', macroTxt === 'passt' ? null : macroTxt, grp([1, 2, 23, 3, 4])));
-  out.push(...sec('Lieber nicht zu viel', much.length ? `${much.join(', ')} zu viel` : 'im Rahmen', lim));
-  out.push(...sec('Vitamine', gsum(grp(vit)), grp(vit)));
-  out.push(...sec('Mineralstoffe', gsum(grp(min)), grp(min)));
+  // Gruppen zugeklappt: Name, Bewertung in Farbe und ein Balken, wie viel insgesamt gedeckt ist. Antippen klappt auf.
+  const WORD = { g: 'gut', y: 'geht so', o: 'geht so', r: 'zu wenig' }, WORDL = { g: 'im Rahmen', y: 'etwas viel', o: 'zu viel', r: 'zu viel' };
+  const group = (id, title, rs, lim) => {
+    if (!rs.length) return [];
+    const scored = rs.filter(r => r.st !== 'n'), st = lim ? worst(rs.map(r => r.st)) : groupSt(scored.length ? scored : rs);
+    const pct = lim ? Math.max(...rs.map(r => r.pct)) : Math.round(scored.reduce((a, r) => a + Math.min(100, r.pct), 0) / Math.max(1, scored.length));
+    const open = openGroups.has(id);
+    const list = h('div', { class: 'ln nutl' + (open ? '' : ' hidden') }, ...nutRowsList(rs, ctx));
+    const head = h('div', { class: 'grph tap' + (open ? ' open' : '') },
+      h('span', { class: 'gt', text: title }), h('span', { class: 'gw ' + st, text: (lim ? WORDL : WORD)[st] }),
+      h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })), h('span', { class: 'gchev' }));
+    head.onclick = () => { const o = !openGroups.has(id); if (o) openGroups.add(id); else openGroups.delete(id); head.classList.toggle('open', o); list.classList.toggle('hidden', !o); };
+    return [h('div', { class: 'grp' }, head, list)];
+  };
+  const groups = h('div', { class: 'grps' },
+    ...group('makro', 'Makros', grp([1, 2, 3])),
+    ...group('fett', 'Ballaststoffe, Omega-3', grp([4, 23])),
+    ...group('vit', 'Vitamine', grp(vit)),
+    ...group('min', 'Mineralstoffe', grp(min)),
+    ...group('lim', 'Lieber nicht zu viel', grp([7, 5, 6]), true));
+  out.push(secHead('Nährstoffe', one ? null : avgWord), groups);
   const menu = (title, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: title }), val, h('span', { class: 'chev', text: '›' }));
-  out.push(secHead('Mehr'), h('div', { class: 'ln menu' },
+  if (!(opts && opts.noMore)) out.push(secHead('Mehr'), h('div', { class: 'ln menu' },
     days.length > 1 ? menu('Einzelne Tage', h('span', { class: 'n', text: 'Tag für Tag' }), () => openDayNut(0)) : null,
     (() => { const c = suppCheck(name), n = suppCount(c); return menu('Supplemente', h('span', { class: 'n', text: n ? (n === 1 ? '1 Hinweis' : `${n} Hinweise`) : 'passt' }), () => { openSuppCheck(); if (home) sheetBack = home; }); })()));
   return out;
@@ -567,4 +615,4 @@ function openKcalInfo(days) {
   out.push(h('div', { class: 'links' }, h('button', { onclick: () => openProfileEdit(name, me0) }, 'Angaben ändern')));
   openSheet('Kalorien', out);
 }
-PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days), ...trainBars(days), ...goalStats(days)); };
+PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days, null, { afterKcal: trainBars(days) }), ...goalStats(days)); };

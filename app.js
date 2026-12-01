@@ -88,7 +88,7 @@ const ART = {
   list: `<svg viewBox="0 0 64 64"><defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B8CFF"/><stop offset="1" stop-color="#FF8DBA"/></linearGradient></defs><path d="M30 2C48 0 63 13 62 31 62 49 49 63 31 62 14 62 1 50 2 32 2 15 13 4 30 2Z" fill="url(#gb)"/><path d="M28 21c-1-5 2-9 6-10" stroke="#3FA34D" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 13c4-3 8-2 9 0-3 3-7 3-9 0z" fill="#5DBB63"/><path d="M22 26c-2-6 1-11 5-12l3 12z" fill="#FF9F43"/><path d="M38 26c0-5 3-9 7-9 3 2 3 6 1 9z" fill="#E8473E"/><path d="M15 26h34l-3 22c-1 3-3 5-6 5H24c-3 0-5-2-6-5z" fill="#fff"/><path d="M23 33v12M32 33v12M41 33v12" stroke="#DDE6FF" stroke-width="2.6" stroke-linecap="round"/></svg>`,
   rec: `<svg viewBox="0 0 64 64"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#FF8DBA"/></linearGradient></defs><path d="M33 2C51 3 63 15 62 33 61 51 48 63 30 62 12 61 1 48 2 30 3 13 16 1 33 2Z" fill="url(#gc)"/><path d="M12 20c7-3 14-3 20 2v26c-6-5-13-5-20-2z" fill="#fff"/><path d="M52 20c-7-3-14-3-20 2v26c6-5 13-5 20-2z" fill="#F4F7FF"/><path d="M17 27c3-1 7-1 10 1M17 33c3-1 7-1 10 1M17 39c3-1 7-1 10 1" stroke="#C9D6FF" stroke-width="2" stroke-linecap="round"/><path d="M37 27c3-1 7-1 10 1M37 33c3-1 7-1 10 1" stroke="#FFC2DA" stroke-width="2" stroke-linecap="round"/><circle cx="44" cy="41" r="4" fill="#FFC23D"/></svg>`
 };
-const TITLES = { start: '', stat: 'Statistik', nutri: 'Nährstoffe', list: 'Einkaufsliste', cal: 'Essen', rec: 'Essen', todo: 'To-dos', news: 'News', set: 'Einstellungen' };
+const TITLES = { start: '', stat: 'Statistik', nutri: 'Nährstoffe', list: 'Einkaufsliste', cal: 'Essen', rec: 'Essen', todo: 'Planung', news: 'News', set: 'Einstellungen' };
 window.FA = window.FA || {};
 window.FA['jar'] = [512, 512, 'M176 32h160c13 0 24 11 24 24v24c0 9-5 17-13 21 66 28 109 88 109 159 0 107-74 220-200 220S56 367 56 260c0-71 43-131 109-159-8-4-13-12-13-21V56c0-13 11-24 24-24zm-48 248c0 78 52 168 128 168s128-90 128-168c0-6 0-12-1-18-33 18-75 18-110 2-38-17-80-16-144 2z'];
 
@@ -334,7 +334,9 @@ function renderSettings() {
     ['Gewürze aus Rezepten', sp, () => [seg('ep_spices', [['ask', 'Nachfragen'], ['all', 'Immer'], ['none', 'Nie']], 'ask'), note('Ob Gewürze beim Einplanen eines Rezepts auf die Einkaufsliste kommen.')]],
     ['Nie auf die Liste', `${nv} Sachen`, () => SUBNEVER()],
     ['Mitteilungen', pushDoc() ? 'An' : '', () => pushPage(note, seg)],
+    ['Standard-Mahlzeiten', (n => n ? String(n) : '')(vorlagen.filter(v => v.who === who).length), () => tplPage(who)],
     ['Meine Lebensmittel', myFoods.length ? `${myFoods.length}` : '', () => myFoodsPage(note)],
+    ['Zuletzt gelöscht', '', () => trashPage()],
     ['KI', '', () => [aiCard()]],
     ['Spracherkennung', LS.get('ep_asr') ? 'Geladen' : '', () => [note('Fürs Diktieren und für Videos. Am besten einmal im WLAN laden, danach geht es auch offline.'), asrBtn, asrProg]]];
   const OLD_CARDS = () => [
@@ -507,7 +509,7 @@ function renderHead() {
   const a = $('#art'); a.replaceChildren(); if (ART[tab]) a.append(svgEl(ART[tab])); $('#title').textContent = tab === 'start' && window.startTitle ? startTitle() : TITLES[tab] || ''; renderFoodSeg(); const kk = $('#kicker'); if (kk) { const n = statRange === 'day' ? 1 : statRange === 'week' ? 7 : statRange === 'month' ? 30 : 365; kk.textContent = tab === 'stat' ? (n === 1 ? longDate(ymd(addDays(new Date(), -statDay))) : n === 365 ? 'Letzte 12 Monate' : `Letzte ${n} Tage`) : longDate(ymd(new Date())); }
   const w = $('#who'); const m = me(); w.classList.toggle('hidden', !household); w.style.background = colorOf(m); w.textContent = (m || '?')[0];
   const gr = $('#gear'); if (gr && !gr.firstChild) gr.append(ic('gear')); if (gr) gr.classList.toggle('hidden', !household || tab !== 'start');
-  const ct = $('#cart'); if (ct) { if (!ct.firstChild) ct.append(svgEl('<svg class="ti" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>')); ct.classList.toggle('hidden', !FOOD.includes(tab)); ct.classList.toggle('on', tab === 'list'); }
+  const ct = $('#cart'); if (ct) { if (!ct.firstChild) ct.append(svgEl('<svg class="ti" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>')); ct.classList.toggle('hidden', !FOOD.includes(tab)); }
   document.body.dataset.tab = tab;
 }
 function renderTabs() {
@@ -517,7 +519,7 @@ function renderTabs() {
     const go = id => () => goTab(id, TABS().indexOf(tab) < 0 ? (tab === 'nutri' ? -1 : 1) : TABS().indexOf(id) - TABS().indexOf(tab));
     t.append(h('span', { class: 'tind' }), ...TAB_DEF.map(([id, label, path]) => h('button', { 'data-t': id, 'aria-label': label, onclick: () => goTab(id === 'food' ? foodSub : id, TABS().indexOf(id === 'food' ? foodSub : id) - TABS().indexOf(tab)) }, svgEl(`<svg class="ti" viewBox="0 0 24 24"><path d="${path}"/></svg>`), h('span', { text: label }))));
   }
-  if (FOOD.includes(tab)) foodSub = tab;
+  if (FOOD.includes(tab) && tab !== 'list') foodSub = tab;
   t.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === (FOOD.includes(tab) ? 'food' : tab === 'nutri' ? 'stat' : tab)));
   tabInd(TABS().indexOf(tab), 0, true);
   renderHead();
@@ -540,15 +542,16 @@ const TAB_DEF = [
   ['start', 'Start', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z'],
   ['stat', 'Statistik', 'M5 20V13M10 20V8M15 20v-6M20 20V5'],
   ['food', 'Essen', 'M7 4v7m-2-7v4a2 2 0 0 0 4 0V4M7 11v9M16.5 4c-1.8 0-3 2.2-3 5 0 2 1.2 3 3 3v8'],
-  ['todo', 'To-dos', 'm4.5 7 1.8 1.8L9.5 5.5M4.5 15.5l1.8 1.8 3.2-3.3M13 7.5h7M13 16h7'],
+  ['todo', 'Planung', 'm4.5 7 1.8 1.8L9.5 5.5M4.5 15.5l1.8 1.8 3.2-3.3M13 7.5h7M13 16h7'],
   ['news', 'News', 'M5 5h11v14H6a1 1 0 0 1-1-1zM16 9h3v9a1 1 0 0 1-2 0M8 9h5M8 12.5h5M8 16h3']];
 // Unterteilung im Bereich Essen: Liste / Woche / Rezepte
 function renderFoodSeg() {
   let f = $('#fseg'); if (!f) { f = h('div', { id: 'fseg', class: 'useg' }); $('header').append(f); }
-  f.classList.toggle('hidden', (!FOOD.includes(tab) && tab !== 'stat') || tab === 'list');
+  f.classList.toggle('hidden', (!FOOD.includes(tab) && tab !== 'stat' && tab !== 'todo') || tab === 'list');
+  if (tab === 'todo') { f.replaceChildren(...[['todo', 'To-dos'], ['cal', 'Kalender']].map(([k, l]) => h('button', { class: k === planSub ? 'on' : '', onclick: () => { if (k === planSub) return; planSub = k; renderHead(); render(); window.scrollTo(0, 0); } }, l))); return; }
   if (tab === 'stat') { f.replaceChildren(...[['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, l]) => h('button', { class: k === statRange ? 'on' : '', onclick: () => { statRange = k; statDay = 0; renderHead(); render(); } }, l))); return; }
   if (!FOOD.includes(tab)) return;
-  f.replaceChildren(...[['cal', 'Woche'], ['rec', 'Rezepte'], ['pan', 'Vorrat']].map(([id, l]) => h('button', { class: id === tab ? 'on' : '', onclick: () => { if (id !== tab) switchNow(id); } }, l)));
+  f.replaceChildren(...[['cal', 'Wochenplan'], ['rec', 'Rezepte'], ['pan', 'Vorrat']].map(([id, l]) => h('button', { class: id === tab ? 'on' : '', onclick: () => { if (id !== tab) switchNow(id); } }, l)));
 }
 let topSheet = null, setSub = null;
 function openTop(id) {
@@ -608,8 +611,10 @@ function slideSwap(id, dir, fromX, outDur) {
   });
 }
 // Umschalter angetippt: Seite direkt tauschen, ohne dass der ganze Bildschirm wegschiebt
-function switchNow(id) { if (id === tab) return; if (tab === 'nutri' && window.resetNutriState) resetNutriState(); tab = id; document.body.dataset.tab = id; listUI = null; recUI = null; nutriFn = null; renderTabs(); render(); window.scrollTo(0, 0); }
-function goTab(id, dir) { if (id === tab) return; cachePage(); slideSwap(id, dir > 0 ? 1 : -1, 0, 0.13); }
+function switchNow(id) { if (id === 'list') return openShopList(); if (id === tab) return; if (tab === 'nutri' && window.resetNutriState) resetNutriState(); tab = id; document.body.dataset.tab = id; listUI = null; recUI = null; nutriFn = null; renderTabs(); render(); window.scrollTo(0, 0); }
+// Seitenwechsel ohne Gleiten: Jakob will feste Seiten (Dez. 2026). Die Einkaufsliste ist ein Fenster.
+function goTab(id, dir) { if (id === 'list') return openShopList(); if (id === tab) return; switchNow(id); }
+function openShopList() { listUI = null; openSheet('Einkaufsliste', [renderList()]); $('#sheet').classList.add('shop', 'fixh'); }
 function cachePage() { const m = $('#main'); if (m && m.firstChild) { const d = h('div'); d.append(...[...m.childNodes].map(n => n.cloneNode(true))); pageCache[tab] = d; } }
 function peekNode(id) {
   try {
@@ -635,6 +640,7 @@ function peekNode(id) {
     if (peeks.l) peeks.l.style.transform = `translate3d(${-W + x}px,0,0)`;
   };
   document.addEventListener('touchstart', e => {
+    mode = -1; return; // Wischen zwischen den Seiten abgeschaltet (Jakob, Dez. 2026)
     mode = 0; if (busy || TABS().indexOf(tab) < 0 || $('#ov').classList.contains('on') || document.querySelector('.cook') || e.touches.length > 1) { mode = -1; return; }
     const t = e.target; if (t.closest('.swipe,input,textarea,select,[data-no-tab-swipe],.tabs,.month')) { mode = -1; return; }
     if (Object.keys(peeks).length) { clearPeeks(); resetStage(); }
@@ -692,7 +698,8 @@ function peekNode(id) {
 })();
 function render() {
   const m = $('#main'); const scroll = window.scrollY;
-  if (tab === 'list' && listUI && m.contains(listUI.wrap)) { drawListBody(); return; }
+  if (listUI && $('#sheet').contains(listUI.wrap) && $('#ov').classList.contains('on')) drawListBody();
+  if (tab === 'list') tab = foodSub === 'list' ? 'cal' : foodSub;
   if (tab === 'rec' && recUI && m.contains(recUI.wrap)) { recUI.draw(); return; }
   if (tab === 'nutri') { (nutriFn || nutriHome)(); window.scrollTo(0, scroll); return; }
   if (tab === 'set') { m.replaceChildren(renderSettings()); window.scrollTo(0, scroll); return; }
@@ -714,35 +721,19 @@ function renderCal() {
   const e6 = addDays(anchor, 6);
   const title = isWeek ? (anchor.getMonth() === e6.getMonth() ? `${anchor.getDate()}. bis ${e6.getDate()}. ${MON[e6.getMonth()]}` : `${anchor.getDate()}. ${MON[anchor.getMonth()].slice(0, 3)}. bis ${e6.getDate()}. ${MON[e6.getMonth()].slice(0, 3)}.`) : `${MON[monthAnchor.getMonth()]} ${monthAnchor.getFullYear()}`;
   const shift = dir => { if (isWeek) anchor = addDays(anchor, 7 * dir); else monthAnchor = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + dir, 1); render(); };
-  // Heute Gegessenes direkt hier eintragen
-  if (typeof openDiary === 'function' && typeof lrow === 'function') {
-    const who = me(), t = ymd(new Date()); const logged = !!diary[who + '_' + t]; const kc = logged && profiles[who] ? Math.round(dayIntake(who, t).tot[0]) : 0;
-    wrap.append(h('div', { class: 'ln calate' }, lrow({ class: 'lr tap', onclick: () => openDiary(who, t, render) }, h('span', { class: 'tx', text: 'Heute gegessen' }), h('span', { class: 'n', text: logged ? `${fmtInt(kc)} kcal` : 'Eintragen' }), h('span', { class: 'chev', text: '›' })),
-      lrow({ class: 'lr tap', onclick: () => openDayNut(0) }, h('span', { class: 'tx', text: 'Nährwerte' }), h('span', { class: 'chev', text: '›' }))));
-  }
-  wrap.append(h('div', { class: 'calbar' },
-    h('button', { class: 'ib', 'aria-label': 'Zurück', onclick: () => shift(-1) }, ic('chevron-left')),
-    h('div', { class: 'ttl', text: title }),
-    h('button', { class: 'ib', 'aria-label': 'Weiter', onclick: () => shift(1) }, ic('chevron-right'))));
+  // Kopf (Jakob, Dez. 2026): Zeitraum links, Pfeile rechts als schlichte Symbole; Monat/Vorwoche unten als Text
   const isToday = isWeek ? ymd(anchor) === ymd(weekAnchor()) : (monthAnchor.getMonth() === new Date().getMonth() && monthAnchor.getFullYear() === new Date().getFullYear());
-  wrap.append(h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:14px;gap:8px' },
-    h('div', { class: 'seg wide' },
-      h('button', { class: isWeek ? 'on' : '', onclick: () => setView('week') }, 'Woche'),
-      h('button', { class: !isWeek ? 'on' : '', onclick: () => setView('month') }, 'Monat')),
-    h('div', { class: 'row', style: 'gap:6px' },
-      isToday ? null : h('button', { class: 'btn s todayb', onclick: () => { anchor = weekAnchor(); monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); render(); } }, 'Heute'),
-      null)));
+  wrap.append(h('div', { class: 'calbar2' },
+    h('div', { class: 'ttl', text: title }),
+    isToday ? null : h('button', { class: 'cbtxt', onclick: () => { anchor = weekAnchor(); monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); render(); } }, 'Heute'),
+    h('button', { class: 'cbarr', 'aria-label': 'Zurück', onclick: () => shift(-1) }, ic('chevron-left')),
+    h('button', { class: 'cbarr', 'aria-label': 'Weiter', onclick: () => shift(1) }, ic('chevron-right'))));
   const body = isWeek ? renderWeek() : renderMonth();
   addGestures(body, shift);
-  const bar0 = wrap.querySelector('.calbar'); let bx = 0;
-  bar0.addEventListener('touchstart', e => { bx = e.touches[0].clientX; e.stopPropagation(); }, { passive: true });
-  bar0.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - bx; if (Math.abs(dx) > 50) shift(dx < 0 ? 1 : -1); e.stopPropagation(); }, { passive: true });
-  bar0.dataset.noTabSwipe = '1';
   wrap.append(body);
-  if (isWeek) {
-    const prev = plan.filter(p => p.date >= ymd(addDays(anchor, -7)) && p.date < ymd(anchor));
-    if (prev.length) wrap.append(h('div', { class: 'actions', style: 'margin-top:14px' }, h('button', { class: 'btn g', onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen')));
-  }
+  const prev = isWeek ? plan.filter(p => p.date >= ymd(addDays(anchor, -7)) && p.date < ymd(anchor)) : [];
+  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen'),
+    prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen') : null));
   return wrap;
 }
 function setView(v) {
@@ -761,7 +752,7 @@ function renderWeek() {
     w.append(h('div', { class: 'day wd' + ((d.getDay() + 6) % 7) + (ds === today ? ' today' : ''), onclick: () => openDay(ds) },
       h('div', { class: 'dlabel' }, h('div', { class: 'wd', text: WD[(d.getDay() + 6) % 7] }), h('div', { class: 'dn', text: d.getDate() })),
       dishes,
-      h('button', { class: 'ib sm p', 'aria-label': 'Gericht hinzufügen', onclick: e => { e.stopPropagation(); openDay(ds, true); } }, ic('plus'))));
+      h('button', { class: 'dayadd', 'aria-label': 'Gericht hinzufügen', onclick: e => { e.stopPropagation(); openDay(ds, true); } }, ic('plus'))));
   }
   return w;
 }
@@ -925,6 +916,7 @@ function slMic(onText) {
 let openSwipe = null;
 const openIdeas = new Set();
 function drawListBody() {
+  if (document.activeElement && document.activeElement.classList.contains('sledit')) return; // gerade am Umbenennen
   const body = listUI.body; const frag = [];
   if (!canWrite) frag.push(h('div', { class: 'slempty', text: 'Nur Leserechte' }));
   const open = items.filter(i => !i.checked), done = items.filter(i => i.checked);
@@ -934,45 +926,55 @@ function drawListBody() {
   for (const it of open) { const c = CATS.includes(it.category) ? it.category : 'Sonstiges'; if (!by.has(c)) by.set(c, []); by.get(c).push(it); }
   const groups = CATS.filter(c => by.has(c)).map(c => h('div', { class: 'slgrp' }, h('div', { class: 'sllbl', text: c }), ...by.get(c).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(itemRow)));
   if (groups.length) frag.push(h('div', { class: 'slopen' }, ...groups));
-  frag.push(...ideasBlock());
   if (done.length) {
     frag.push(h('div', { class: 'sh' }, h('span', { class: 'st', text: 'Im Wagen' }),
       h('span', { class: 'slbtns' }, h('button', { class: 'slclear', onclick: () => cartToPantry() }, 'In den Vorrat'),
         confirmBtn('Leeren', 'Wirklich leeren?', () => done.forEach(i => queue('items/' + i.id, () => db.collection('items').doc(i.id).delete())), 'slclear'))));
     frag.push(h('div', { class: 'sldone' }, ...done.sort((a, b) => (b.checkedAt || 0) - (a.checkedAt || 0)).map(itemRow)));
   }
+  frag.push(...ideasBlock());
   body.replaceChildren(...frag);
 }
 /* ---- Was deiner Woche fehlt: Ideen direkt in der Liste ---- */
 const onListOpen = n => items.some(it => !it.checked && canon(it.name) === canon(n));
 const fmtAmt = (x, u) => (x >= 10 ? fmtInt(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + ' ' + u;
-function slAddBtn(n) {
+// Vorschläge: Wagen = auf die Liste, X = diese Woche nicht mehr vorschlagen (Jakob, Dez. 2026).
+// Kurze Sperre nach jedem Tipp, damit ein zweiter Tipp nicht den nachrückenden Vorschlag erwischt.
+const CART_SVG = '<svg viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>';
+let ideaLock = 0;
+function noBuy() { try { const m = JSON.parse(LS.get('ep_nobuy') || '{}'), now = Date.now(); for (const k of Object.keys(m)) if (now - m[k] > 7 * 864e5) delete m[k]; return m; } catch (e) { return {}; } }
+const isNoBuy = n => !!noBuy()[canon(n)];
+function slAddBtn(n, onDone) {
   const has = onListOpen(n);
-  const b = h('button', { class: 'sladdb' + (has ? ' on' : ''), 'aria-label': n + ' auf die Liste' }, ic(has ? 'check' : 'plus'));
-  b.onclick = e => { e.stopPropagation(); if (b.classList.contains('on')) return; b.classList.add('on'); b.replaceChildren(ic('check')); addItem(n); };
+  const b = h('button', { class: 'sladdb' + (has ? ' on' : ''), 'aria-label': n + ' auf die Liste' }, has ? ic('check') : svgEl(CART_SVG));
+  b.onclick = e => { e.stopPropagation(); if (b.classList.contains('on') || Date.now() < ideaLock) return; ideaLock = Date.now() + 700; b.classList.add('on'); b.replaceChildren(ic('check')); addItem(n); toast(n + ' steht auf der Liste'); if (onDone) onDone(); };
   return b;
 }
+function slNoBtn(n, onDone) {
+  return h('button', { class: 'slnob', 'aria-label': n + ' nicht vorschlagen', onclick: e => { e.stopPropagation(); if (Date.now() < ideaLock) return; ideaLock = Date.now() + 700; const m = noBuy(); m[canon(n)] = Date.now(); LS.set('ep_nobuy', JSON.stringify(m)); if (onDone) onDone(); else render(); } }, ic('xmark'));
+}
+function ideaBtns(n, onDone) { return h('span', { class: 'slbtnz' }, slNoBtn(n, onDone), slAddBtn(n)); }
 function slWhy(rows, d) {
   return h('div', { class: 'slwhy' }, ...rows.slice(0, 3).flatMap((r, k) => [k ? h('span', { text: ', ' }) : null,
     h('button', { class: 'slnut', onclick: e => { e.stopPropagation(); openNutInfo(r.i); } }, r.name)]).filter(Boolean));
 }
 function ideasBlock() {
   if (typeof GOOD_SRC === 'undefined' || !db) return [];
-  const d = listNutrition(); const best = d.best.slice(0, 4); if (!best.length) return [];
+  const d = listNutrition(); const best = d.best.filter(b => !isNoBuy(b.n)).slice(0, 4); if (!best.length) return [];
   const shown = new Set(best.map(b => canon(b.n)));
   const rows = best.map(b => {
     // andere Lebensmittel, die dieselben Lücken schließen
     const alt = new Map();
     const every = new Set(EVERYDAY.map(canon));
-    b.rows.forEach(r => (GOOD_SRC[r.i] || []).forEach(([n]) => { if (!every.has(canon(n)) || !dietOk(n) || shown.has(canon(n)) || onListOpen(n) || (typeof inPantry === 'function' && inPantry(n))) return; const a = alt.get(n) || { n, rows: [] }; a.rows.push(r); alt.set(n, a); }));
+    b.rows.forEach(r => (GOOD_SRC[r.i] || []).forEach(([n]) => { if (r.i === 22 && n !== 'Jodsalz') return; if (isNoBuy(n) || !every.has(canon(n)) || !dietOk(n) || shown.has(canon(n)) || onListOpen(n) || (typeof inPantry === 'function' && inPantry(n))) return; const a = alt.get(n) || { n, rows: [] }; a.rows.push(r); alt.set(n, a); }));
     const alts = [...alt.values()].sort((x, y) => y.rows.length - x.rows.length).slice(0, 4);
     const isOpen = openIdeas.has(b.n);
-    const box = h('div', { class: 'slalts' + (isOpen ? '' : ' hidden') }, ...alts.map(a => h('div', { class: 'slidea alt' }, h('div', { class: 'slname' }, h('span', { class: 'slt', text: a.n }), slWhy(a.rows, d)), slAddBtn(a.n))));
+    const box = h('div', { class: 'slalts' + (isOpen ? '' : ' hidden') }, ...alts.map(a => h('div', { class: 'slidea alt' }, h('div', { class: 'slname' }, h('span', { class: 'slt', text: a.n }), slWhy(a.rows, d)), ideaBtns(a.n, () => listUI && drawListBody()))));
     const name = h('div', { class: 'slname' }, h('span', { class: 'slt' }, b.n, alts.length ? h('span', { class: 'slchev' + (isOpen ? ' open' : ''), text: '›' }) : null), slWhy(b.rows, d));
     if (alts.length) name.onclick = () => { const o = box.classList.toggle('hidden') === false; if (o) openIdeas.add(b.n); else openIdeas.delete(b.n); const c = name.querySelector('.slchev'); if (c) c.classList.toggle('open', o); };
-    return h('div', null, h('div', { class: 'slidea' }, name, slAddBtn(b.n)), box);
+    return h('div', null, h('div', { class: 'slidea' }, name, ideaBtns(b.n, () => listUI && drawListBody())), box);
   });
-  return [secHead('Fehlt deiner Woche', `${fmtInt(d.cov)} % gedeckt`), h('div', { class: 'slideas' }, ...rows)];
+  return [secHead('Fehlt deiner Woche'), h('div', { class: 'slideas' }, ...rows)];
 }
 function openNutInfo(i) {
   const d = listNutrition(); const r = d.rows.find(x => x.i === i); if (!r) return;
@@ -980,7 +982,7 @@ function openNutInfo(i) {
   const foods = (GOOD_SRC[i] || []).map(([n]) => { const v = nutOf({ name: n }); return { n, x: v ? v[i] || 0 : null }; }).sort((p, q) => (q.x ?? -1) - (p.x ?? -1));
   const st = window.lvl ? lvl(r.pct, false) : 'r';
   const extra = i === 9 ? 'Vitamin D bildet der Körper vor allem über Sonnenlicht, über das Essen kommt nur ein kleiner Teil.' : i === 22 ? 'Jodsalz ist hier nicht mitgerechnet, darüber kommt im Alltag ein großer Teil.' : '';
-  openSheet(r.name, [
+  (listUI && $('#sheet').contains(listUI.wrap) ? subSheet : openSheet)(r.name, [
     INFO[i] ? h('p', { class: 'slinfo', text: INFO[i] }) : null,
     secHead('Deine Woche', `${fmtInt(r.pct)} %`),
     h('div', { class: 'ln' },
@@ -1014,7 +1016,7 @@ function listNutrition() {
   const onList = n => items.some(it => canon(it.name) === canon(n));
   const score = new Map();
   const every = new Set(EVERYDAY.map(canon)), jodOk = (pf || {}).jodsalz !== 'ja';
-  low.filter(r => !NO_FOOD_TIP.has(r.i)).forEach(r => (GOOD_SRC[r.i] || []).forEach(([n], j) => { if (!(every.has(canon(n)) || (n === 'Jodsalz' && jodOk)) || !dietOk(n) || onList(n) || (typeof inPantry === 'function' && inPantry(n))) return; const s = score.get(n) || { n, w: 0, for: [], rows: [] }; s.w += (6 - Math.min(5, j)) * (1 + (60 - r.pct) / 60); s.for.push(r.name); s.rows.push(r); score.set(n, s); }));
+  low.filter(r => !NO_FOOD_TIP.has(r.i) || (r.i === 22 && jodOk)).forEach(r => (GOOD_SRC[r.i] || []).forEach(([n], j) => { if (r.i === 22 && n !== 'Jodsalz') return; if (!(every.has(canon(n)) || (n === 'Jodsalz' && jodOk)) || !dietOk(n) || onList(n) || (typeof inPantry === 'function' && inPantry(n))) return; const s = score.get(n) || { n, w: 0, for: [], rows: [] }; s.w += (6 - Math.min(5, j)) * (1 + (60 - r.pct) / 60); s.for.push(r.name); s.rows.push(r); score.set(n, s); }));
   const best = [...score.values()].sort((x, y) => y.w - x.w).slice(0, 8);
   return { cov, rows, low, best, counted, who, nDays: days.length, hasProfile: !!pf };
 }
@@ -1048,7 +1050,29 @@ function itemRow(i) {
     setTimeout(() => { wrap.style.transition = 'height .24s cubic-bezier(.4,0,.2,1), opacity .2s'; wrap.style.height = '0px'; wrap.style.opacity = '0'; }, 170);
     setTimeout(toggle, 420);
   }
-  makeSwipe(wrap, row, intoCart, del, () => itemMenu(i, intoCart, del));
+  // Lang drücken: Name und Menge direkt in der Zeile ändern (Jakob, Dez. 2026), speichert beim Verlassen
+  function editInline() {
+    if (row.classList.contains('editing')) return;
+    row.classList.add('editing');
+    const ni = h('input', { class: 'sledit', value: i.name, enterkeyhint: 'next', autocomplete: 'off' });
+    const qi = h('input', { class: 'sledit q', value: i.qty || '', placeholder: 'Menge', enterkeyhint: 'done', autocomplete: 'off' });
+    const keep = [...row.childNodes];
+    row.replaceChildren(keep[0], ni, qi);
+    let done = false;
+    const save = () => {
+      if (done) return; done = true;
+      const v = cap(ni.value.trim()), q = qi.value.trim(), up = {};
+      if (v && v !== i.name) { up.name = v; up.category = catOf(v); }
+      if (q !== (i.qty || '')) up.qty = q;
+      row.classList.remove('editing'); row.replaceChildren(...keep);
+      if (Object.keys(up).length) { Object.assign(i, up); queue('items/' + i.id, () => db.collection('items').doc(i.id).update(up)); }
+    };
+    ni.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); qi.focus(); } });
+    qi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); qi.blur(); } });
+    row.addEventListener('focusout', e => { if (!row.contains(e.relatedTarget)) setTimeout(() => { if (!row.contains(document.activeElement)) save(); }, 50); });
+    ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length);
+  }
+  makeSwipe(wrap, row, () => { if (!row.classList.contains('editing')) intoCart(); }, del, editInline);
   return wrap;
 }
 function itemMenu(i, intoCart, del) {
@@ -1077,7 +1101,7 @@ function makeSwipe(wrap, row, onTap, onDelete, onLongPress) {
     wrap.classList.toggle('far', dx > wrap.offsetWidth * 0.6);
   };
   wrap._set = set;
-  const start = (x, y, target) => { if (target.closest('.cb,.note-line')) return false; sx = x; sy = y; t0 = Date.now(); mode = 0; base = dx; lp = false; clearTimeout(lpT); if (onLongPress) lpT = setTimeout(() => { if (mode === 0 && !dx) { lp = true; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } onLongPress(); } }, 450); return true; };
+  const start = (x, y, target) => { if (target.closest('.cb,.note-line,input')) return false; sx = x; sy = y; t0 = Date.now(); mode = 0; base = dx; lp = false; clearTimeout(lpT); if (onLongPress) lpT = setTimeout(() => { if (mode === 0 && !dx) { lp = true; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } onLongPress(); } }, 450); return true; };
   const move = (x, y, ev) => {
     const mx = sx - x, my = y - sy;
     if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(lpT);
@@ -1099,7 +1123,7 @@ function makeSwipe(wrap, row, onTap, onDelete, onLongPress) {
   };
   row.addEventListener('touchstart', e => { const t = e.touches[0]; if (!start(t.clientX, t.clientY, e.target)) mode = -1; }, { passive: true });
   row.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY, e); }, { passive: false });
-  row.addEventListener('touchend', e => { if (e.target.closest('.cb,.note-line')) return; e.preventDefault(); end(); });
+  row.addEventListener('touchend', e => { if (e.target.closest('.cb,.note-line,input')) return; e.preventDefault(); end(); });
   // Maus/Trackpad am Mac
   let mdown = false;
   row.addEventListener('mousedown', e => { mdown = start(e.clientX, e.clientY, e.target); });
@@ -1124,11 +1148,12 @@ function confirmBtn(label, confirmLabel, fn, cls) {
 /* ============ Rezepte ============ */
 let recQuery = '', recFilter = '';
 const TILE_STYLE = { 'Favoriten': 'linear-gradient(135deg,#F0609C,#FFA9CB)', 'Lange nicht gekocht': 'linear-gradient(135deg,#6E7CF0,#A9B4FF)', 'Proteinreich': 'linear-gradient(135deg,#E07B1F,#FFBE7D)', 'Fleischgerichte': 'linear-gradient(135deg,#C84646,#F09A8E)', 'Fisch': 'linear-gradient(135deg,#24869C,#8FD3E0)', 'Vegetarisch': 'linear-gradient(135deg,#2F8A4A,#93D3A3)', 'Vegan': 'linear-gradient(135deg,#8C5E3C,#D3B08F)', 'Pasta': 'linear-gradient(135deg,#C99A12,#F6D774)', 'Italienisch': 'linear-gradient(135deg,#3B9B5A,#E06A5E)', 'Asiatisch': 'linear-gradient(135deg,#D0453F,#F4B04F)', 'Orientalisch': 'linear-gradient(135deg,#B5652B,#E8C07A)', 'Mexikanisch': 'linear-gradient(135deg,#2E8B57,#E2553C)', 'Meal Prep': 'linear-gradient(135deg,#0F9F8F,#7ADCC8)' };
+const TAG_LABEL = t => ({ Fleischgerichte: 'Fleisch' })[t] || t; // kurze Namen, damit nichts abgeschnitten wird
 function tagsOf(r) { if (r.mealprep) return ['Meal Prep']; const off = r.off || []; return [...new Set([...autoTags(r).filter(t => !off.includes(t)), ...(r.tags || [])])]; }
 function renderRec() {
   const wrap = h('div');
   const inp = h('input', { class: 'field', placeholder: 'Rezept suchen', value: recQuery, autocomplete: 'off' });
-  const tiles = h('div', { class: 'tiles' });
+  const tiles = h('div', { class: 'rcats' });
   const listEl = h('div', { class: 'reclist' });
   const head = h('div', { class: 'rechead hidden' });
   const draw = () => {
@@ -1138,7 +1163,7 @@ function renderRec() {
     const tileNames = ['Favoriten', 'Proteinreich', 'Vegetarisch', 'Fleischgerichte', 'Fisch', 'Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Schnell', 'Lange nicht gekocht'].concat(recipes.some(r => r.mealprep) ? ['Meal Prep'] : []);
     const lim21 = ymd(addDays(new Date(), -21)), today0 = ymd(new Date());
     const countOf = t => t === 'Favoriten' ? recipes.filter(r => r.fav).length : t === 'Lange nicht gekocht' ? recipes.filter(r => (lastCooked(r) || '0') <= lim21 && !plan.some(p => p.recipeId === r.id && p.date > today0)).length : recipes.filter(r => tagsOf(r).includes(t)).length;
-    tiles.replaceChildren(...tileNames.map((t, i) => h('button', { type: 'button', class: 'tile v' + i + (recFilter === t ? ' on' : ''), style: `background:${TILE_STYLE[t] || ['linear-gradient(135deg,#5B8CFF,#A9C1FF)', 'linear-gradient(135deg,#C95683,#F3A6C3)', 'linear-gradient(135deg,#24869C,#8FD3E0)'][i % 3]}`, onclick: () => { recFilter = recFilter === t ? '' : t; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, h('span', { text: t }), h('span', { class: 'tcount', text: String(countOf(t)) }))));
+    tiles.replaceChildren(...tileNames.filter(t => countOf(t) || t === 'Favoriten').map((t, i) => h('button', { type: 'button', class: 'rcat' + (recFilter === t ? ' on' : '') + (t === 'Lange nicht gekocht' ? ' wide' : ''), onclick: () => { recFilter = recFilter === t ? '' : t; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, h('span', { text: TAG_LABEL(t) }), h('span', { class: 'tcount', text: String(countOf(t)) }))));
     head.replaceChildren(...(recFilter ? [h('b', { text: recFilter }), h('button', { class: 'btn s sm', onclick: () => { recFilter = ''; draw(); } }, 'Alle Rezepte')] : [h('b', { text: 'Alle Rezepte' })]));
     head.classList.toggle('hidden', !recipes.length);
     tiles.classList.toggle('hidden', !tileNames.length);
@@ -1244,13 +1269,13 @@ function micFor(inp) {
   });
   return b;
 }
+// Rezept in der Liste: Titel, darunter Zutaten und Kalorien, rechts das Herz (ohne Kreis)
 function recCard(r, i) {
   const kc = kcalText(r, 'per');
-  const thumb = r.thumb ? h('img', { class: 'thumb', src: r.thumb, alt: '' }) : h('div', { class: 'thumb ph c' + (i % 3), text: (r.title || '?')[0] });
-  return h('div', { class: 'rcard', onclick: () => openRecipeView(r) },
-    thumb,
-    h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 't' }, dot(r.by), r.title), h('div', { class: 's', text: [`${(r.ingredients || []).length} Zutaten`, kc].filter(Boolean).join(' / ') })),
-    h('button', { class: 'ib sm ghost heart' + (r.fav ? ' on' : ''), 'aria-label': 'Favorit', onclick: e => { e.stopPropagation(); toggleFav(r); } }, ic('heart')));
+  return h('div', { class: 'rrow', onclick: () => openRecipeView(r) },
+    r.thumb ? h('img', { class: 'rthumb', src: r.thumb, alt: '' }) : null,
+    h('div', { class: 'rtxt' }, h('div', { class: 't', text: r.title }), h('div', { class: 's', text: [`${(r.ingredients || []).length} Zutaten`, kc, r.min ? `${r.min} min` : ''].filter(Boolean).join(' / ') })),
+    h('button', { class: 'hrt' + (r.fav ? ' on' : ''), 'aria-label': 'Favorit', onclick: e => { e.stopPropagation(); e.currentTarget.classList.toggle('on'); toggleFav(r); } }, ic('heart')));
 }
 function toggleFav(r) { queue('recipes/' + r.id, () => db.collection('recipes').doc(r.id).update({ fav: !r.fav })); }
 function mealSelect(v) {
@@ -1269,22 +1294,23 @@ function openSchedule(r) {
 /* ============ Rezept ansehen ============ */
 function ingredientView(r) {
   const ings = (r.ingredients || []).filter(g => g.name);
-  if (!ings.length) return grey('Keine Zutaten hinterlegt');
-  return h('div', { class: 'ingview2' }, ings.map(g => { const [, c] = catStyle(catOf(g.name)); const row = h('div', { class: 'ing2' }, h('span', { class: 'idot' }), h('span', { class: 'in', text: g.name }), g.amount ? h('span', { class: 'ia', text: g.amount.replace(/(\d)([a-zA-Z])/, '$1 $2') }) : null); row.style.setProperty('--ic', c); return row; }));
+  if (!ings.length) return h('div', { class: 'rnone', text: 'Keine Zutaten hinterlegt' });
+  return h('div', { class: 'ringr' }, ...ings.map(g => h('div', { class: 'ring' }, h('span', { class: 'in', text: g.name }), g.amount ? h('span', { class: 'ia', text: g.amount.replace(/(\d)([a-zA-Z])/, '$1 $2') }) : null)));
 }
 function stepsView(r) {
   const st = (r.steps || []).filter(s => s.trim());
-  if (!st.length) return grey('Keine Anleitung vorhanden');
-  return h('div', { class: 'stepview' }, st.map((s, i) => h('div', null, h('span', { class: 'k', text: i + 1 }), h('span', { text: s }))));
+  if (!st.length) return h('div', { class: 'rnone', text: 'Keine Anleitung vorhanden' });
+  return h('div', { class: 'rsteps' }, ...st.map((s, i) => h('div', { class: 'rstep' }, h('span', { class: 'k', text: (i + 1) + '.' }), h('span', { class: 'sx', text: s }))));
 }
+// Nährwerte pro Person: vier große Zahlen auf dem lila Verlauf, ohne Kreise (Jakob, Dez. 2026: vorher abgeschnitten und überlagert)
 function nutritionLine(r) {
   const n = recipeNutrition(r); if (!n.ok) return null;
   const pre = n.unknown.length ? 'ca. ' : '';
-  const b = (v, u, l, k) => h('div', { class: 'mb ' + k }, h('div', { class: 'mbc' }, h('b', { text: fmtInt(v) }), h('span', { text: u })), h('div', { class: 'mbl', text: l }));
-  return h('div', { class: 'nutri2' },
-    h('div', { class: 'mbs' }, b(n.per[0], 'kcal', 'Energie', 'k'), b(n.per[1], 'g', 'Eiweiß', 'p'), b(n.per[3], 'g', 'Kohlenh.', 'c'), b(n.per[2], 'g', 'Fett', 'f')),
-    h('div', { class: 'n2foot', text: `pro Person / ${pre}${fmtInt(n.tot[0])} kcal für alle ${r.servings || 2} Portionen` }),
-    n.unknown.length ? grey('Ohne Werte: ' + n.unknown.join(', ')) : null);
+  const b = (v, u, l) => h('div', { class: 'rn' }, h('b', { text: fmtInt(v) }), h('span', { text: `${u === 'kcal' ? 'kcal' : 'g ' + l}` }));
+  return h('div', { class: 'rnut' },
+    h('div', { class: 'rnrow' }, b(n.per[0], 'kcal', ''), b(n.per[1], 'g', 'Eiweiß'), b(n.per[3], 'g', 'KH'), b(n.per[2], 'g', 'Fett')),
+    h('div', { class: 'rnfoot', text: `pro Person / ${pre}${fmtInt(n.tot[0])} kcal für alle ${r.servings || 2} Portionen` }),
+    n.unknown.length ? h('div', { class: 'rnfoot', text: 'Ohne Werte: ' + n.unknown.join(', ') }) : null);
 }
 async function photoOf(r) {
   if (!r.hasPhoto || !db) return null;
@@ -1297,19 +1323,17 @@ function openRecipeView(r) {
   const tags = tagsOf(r);
   openSheet(r.title, [
     banner,
-    h('div', { class: 'rhero2' },
-      h('div', { class: 'rtagrow' },
-        h('div', { class: 'rtags' }, h('span', { class: 'rchip', text: `für ${r.servings || 2} ${(+r.servings || 2) === 1 ? 'Person' : 'Personen'}` }),
-          ...tags.map(t => h('span', { class: 'rchip', text: t }))),
-        h('button', { class: 'rheart' + (r.fav ? ' on' : ''), 'aria-label': 'Favorit', onclick: e => { toggleFav(r); e.currentTarget.classList.toggle('on'); } }, ic('heart'))),
-      nutritionLine(r)),
-    h('div', { class: 'fsec' }, h('h3', { text: 'Zutaten' }), ingredientView(r)),
-    h('div', { class: 'fsec' }, h('h3', { text: 'Zubereitung' }), stepsView(r)),
-    r.source ? h('label', { class: 'lbl', text: 'Link' }) : null, r.source ? h('a', { class: 'link', href: r.source, target: '_blank', rel: 'noopener', text: r.source }) : null,
-    h('div', { class: 'actions' },
-      (r.steps || []).length ? h('button', { class: 'btn r', onclick: () => cookMode(r) }, 'Kochen') : null,
-      h('button', { class: 'btn s', onclick: () => openSchedule(r) }, 'Einplanen'),
-      h('button', { class: 'btn p', onclick: () => openRecipe(r) }, 'Bearbeiten'))]);
+    h('div', { class: 'rview' },
+      h('div', { class: 'rmeta' }, h('span', { text: [`für ${r.servings || 2} ${(+r.servings || 2) === 1 ? 'Person' : 'Personen'}`, r.min ? `${r.min} min` : '', ...tags.map(TAG_LABEL)].filter(Boolean).join(' / ') }),
+        h('button', { class: 'hrt' + (r.fav ? ' on' : ''), 'aria-label': 'Favorit', onclick: e => { toggleFav(r); e.currentTarget.classList.toggle('on'); } }, ic('heart'))),
+      nutritionLine(r),
+      h('div', { class: 'rsec' }, h('h3', { text: 'Zutaten' }), ingredientView(r)),
+      h('div', { class: 'rsec' }, h('h3', { text: 'Zubereitung' }), stepsView(r)),
+      r.source && /^https?:/.test(r.source) ? h('div', { class: 'rsec' }, h('h3', { text: 'Quelle' }), h('a', { class: 'rlink', href: r.source, target: '_blank', rel: 'noopener', text: r.source.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60) })) : null,
+      h('div', { class: 'rbtns' },
+        (r.steps || []).length ? h('button', { class: 'qb c', onclick: () => cookMode(r) }, 'Kochen') : null,
+        h('button', { class: 'qb c', onclick: () => openSchedule(r) }, 'Einplanen'),
+        h('button', { class: 'qb c', onclick: () => openRecipe(r) }, 'Bearbeiten')))]);
   $('#sheet').classList.toggle('haspic', hasPic);
 }
 
@@ -1328,7 +1352,7 @@ function showSheetBack() {
 Object.defineProperty(window, 'sheetBack', { get: () => _sheetBack, set: v => { _sheetBack = v; showSheetBack(); }, configurable: true });
 function openSheet(title, content) {
   sheetBack = null;
-  const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh', 'chsheet');
+  const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh', 'chsheet', 'shop');
   s.replaceChildren(h('div', { class: 'grab' }), h('div', { class: 'shead' }, h('h2', { text: title }), h('button', { class: 'ib xclose', 'aria-label': 'Schließen', onclick: closeSheet }, ic('xmark'))), ...content.filter(Boolean));
   s.style.transition = ''; s.style.transform = ''; ov.style.removeProperty('--ovo'); ov.classList.remove('out');
   s.classList.toggle('full', !!topSheet); ov.classList.add('on'); s.scrollTop = 0; lockBody(true); barColor();
@@ -1357,7 +1381,7 @@ $('#ov').addEventListener('touchmove', e => { if (!e.target.closest('#sheet')) e
     e.preventDefault();
     if (on === 'h') { const p = pg(); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (p) { p.style.transition = 'none'; p.style.transform = `translate3d(${Math.max(0, dx)}px,0,0)`; p.style.opacity = String(Math.max(0.3, 1 - dx / 400)); } }); return; }
     s.style.transition = 'none';
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const d = Math.max(0, dy); s.style.transform = `translate3d(0,${d}px,0)`; if (!sheetBack) $('#ov').style.setProperty('--ovo', Math.max(0, 1 - d / 600).toFixed(3)); });
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { s.style.transform = `translate3d(0,${Math.max(0, dy)}px,0)`; }); // Unschärfe dahinter nicht bei jedem Bild neu rechnen (ruckelte)
   }, { passive: false });
   const settle = () => { s.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1.15)'; s.style.transform = ''; $('#ov').style.removeProperty('--ovo'); };
   s.addEventListener('touchend', () => {
@@ -1875,7 +1899,7 @@ const EVERYDAY = ['Haferflocken', 'Vollkornbrot', 'Naturreis', 'Vollkornnudeln',
   'Brokkoli', 'Spinat', 'Paprika rot', 'Karotten', 'Tomaten', 'Zucchini', 'Champignons', 'Feldsalat', 'Rucola', 'Grünkohl', 'Rosenkohl', 'Blumenkohl', 'Erbsen', 'Edamame',
   'Bananen', 'Äpfel', 'Orangen', 'Kiwis', 'Himbeeren', 'Heidelbeeren', 'Mandeln', 'Walnüsse', 'Haselnüsse', 'Kürbiskerne', 'Sonnenblumenkerne', 'Leinsamen', 'Erdnüsse', 'Avocado', 'Rapsöl'];
 // Für diese Nährstoffe ist ein Lebensmittel nicht die richtige Antwort (Sonne, Jodsalz, Supplement)
-const NO_FOOD_TIP = new Set([9]);
+const NO_FOOD_TIP = new Set([9, 22]); // Vitamin D über Sonne/Supplement, Jod über Jodsalz (Jakob: Eier, Quark, Muscheln für Jod sind Quatsch)
 function dietOk(name) {
   const pf = profiles[me()] || {}, cat = catOf(canonName(name));
   if (isNever(name)) return false;

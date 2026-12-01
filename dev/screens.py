@@ -42,15 +42,15 @@ async def main():
               const DAY=864e5; for (const [n,q,a] of [['Spinat','',5],['Linsen','500 g',20],['Kartoffeln','1 kg',3],['Zwiebeln','',10],['Eier','6',2],['Haferflocken','',12],['Joghurt','',1],['Hackfleisch','400 g',1],['Karotten','',6]]) await db.collection('pantry').doc(slug(n)).set({name:n,qty:q,category:catOf(n),added:Date.now()-a*DAY,by:'Jakob'});
               await db.collection('goals').doc('g2').set({who:'Jakob',title:'2 Liter trinken',days:d,created:2});
             })()"""); await pg.wait_for_timeout(500)
-            for i, name in enumerate(['start', 'statistik', 'essen', 'todos', 'news']):
-                await pg.click(f'.tabs button >> nth={i}'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / f'{name}.png'), full_page=(name in ('statistik', 'todos')))
+            for i, name in enumerate(['start', 'statistik', 'essen', 'planung', 'news']):
+                await pg.click(f'.tabs button >> nth={i}'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / f'{name}.png'), full_page=(name in ('statistik', 'planung')))
             await pg.click('.tabs button >> nth=2'); await pg.wait_for_timeout(500)
             await pg.click('#cart'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'essen_liste.png'))
-            await pg.click('#cart'); await pg.wait_for_timeout(700); await pg.click('#fseg >> text=Rezepte'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'essen_rezepte.png'))
+            await pg.evaluate('closeSheet()'); await pg.wait_for_timeout(500); await pg.click('#fseg >> text=Rezepte'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'essen_rezepte.png'))
             await pg.click('.tabs button >> nth=0'); await pg.wait_for_timeout(600); await pg.click('#gear'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'einstellungen.png'))
             await pg.click('.setmenu >> text=Nie auf die Liste'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'einstellungen_nie.png'))
             await pg.evaluate("closeSheet()"); await pg.click('.tabs button >> nth=1'); await pg.wait_for_timeout(600); await pg.screenshot(path=str(OUT / 'statistik_oben.png')); await pg.evaluate("openDayNut(0)"); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'tag_naehrwerte.png'))
-            await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(400); await pg.click('.nutl .lr >> text=Vitamin C'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'vitamin_c.png'))
+            await pg.evaluate("closeSheet(); document.querySelectorAll('.grph:not(.open)').forEach(x=>x.click())"); await pg.wait_for_timeout(400); await pg.click('.nutl .lr >> text=Vitamin C'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'vitamin_c.png'))
             await pg.evaluate("closeSheet();openSleep()"); await pg.wait_for_timeout(600); await pg.screenshot(path=str(OUT / 'schlaf_sheet.png'))
             await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(400); await pg.click('.tabs button >> nth=0'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'start_ganz.png'), full_page=True)
             await pg.evaluate("openMealIdeas()"); await pg.wait_for_timeout(900); await pg.screenshot(path=str(OUT / 'ideen.png'))
@@ -63,7 +63,7 @@ async def main():
             await pg.click('.ln.pantry >> text=Spinat'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'vorrat_spinat.png'))
             await pg.evaluate("closeSheet(); const it=items.find(i=>i.name==='Milch'); db.collection('items').doc(it.id).update({checked:true,checkedAt:Date.now()})"); await pg.wait_for_timeout(500)
             await pg.click('#cart'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'liste_wagen.png'))
-            await pg.click('text=In den Vorrat'); await pg.wait_for_timeout(600); print('Milch im Vorrat:', await pg.evaluate("!!inPantry('Milch') && !items.some(i=>i.name==='Milch')"))
+            await pg.click('#sheet >> text=In den Vorrat'); await pg.wait_for_timeout(600); print('Milch im Vorrat:', await pg.evaluate("!!inPantry('Milch') && !items.some(i=>i.name==='Milch')"))
             await pg.evaluate("closeSheet();openTodo(todos.find(x=>x.id==='t2'))"); await pg.wait_for_timeout(600); await pg.screenshot(path=str(OUT / 'todo_erinnern.png'))
             await pg.evaluate("closeSheet();setSub='Mitteilungen';openTop('set')"); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'mitteilungen_aus.png'))
             await pg.evaluate("(async()=>{LS.set('ep_push','dtest'); await db.collection('push').doc('dtest').set({who:'Jakob',sub:{endpoint:'https://web.push.apple.com/x'},nudge:true}); closeSheet(); setSub='Mitteilungen'; openTop('set');})()"); await pg.wait_for_timeout(800); await pg.screenshot(path=str(OUT / 'mitteilungen_an.png'))
