@@ -1,0 +1,241 @@
+'use strict';
+/* Assistent (Jakob, Dez. 2026): schwebende Blase unten rechts, Chat mit der KI (Aufgabe "chat", Sonnet).
+   Man sagt einfach alles („Briefing“): Essen, Schlaf, Befinden, Haut, vergessene Supplemente, To-dos, Einkauf, Rezeptwünsche.
+   Die KI antwortet und schickt Aktionen, die hier ausgeführt werden. Sie hat kein Gedächtnis: Sie weiß nur,
+   was aiContext() mitschickt (Profil, letzte 28 Tage, Vorrat, Rezepte, To-dos, Vorlagen) und den Chatverlauf.
+   Dazu: Befinden-Fenster (Sammlung journal) mit Fotos (Sammlung skinpics, je Foto ein Dokument). */
+
+/* ---------- Befinden ---------- */
+const jKey = (who, ds) => `${slug(who)}_${ds}`;
+function journalOf(ds, who) { who = who || me(); return journal.find(x => x.who === who && x.date === ds); }
+async function saveJournal(ds, part, who) {
+  who = who || me(); const ref = db.collection('journal').doc(jKey(who, ds));
+  const cur = journalOf(ds, who) || (await ref.get().catch(() => null) || { data: () => null }).data() || {};
+  const next = Object.assign({ who, date: ds }, cur, part);
+  if (part.symptome && cur.symptome) next.symptome = [...new Set([...cur.symptome, ...part.symptome])];
+  if (part.notiz && cur.notiz && !cur.notiz.includes(part.notiz)) next.notiz = cur.notiz + '\n' + part.notiz;
+  await ref.set(next); return next;
+}
+const SCALE = [['stimmung', 'Stimmung', 'schlecht', 'super'], ['energie', 'Energie', 'müde', 'fit'], ['haut', 'Haut', 'schlecht', 'super'], ['wasser', 'Wassereinlagerungen', 'keine', 'stark']];
+function befindenTxt(j) {
+  if (!j) return '';
+  const p = []; for (const [k, l] of SCALE) if (j[k]) p.push(`${l} ${j[k]}`);
+  if (j.krank) p.push('krank'); return p.join(', ');
+}
+async function addSkinPhoto(ds, b64) {
+  const id = `${slug(me())}_${ds}_${Date.now().toString(36)}`;
+  await db.collection('skinpics').doc(id).set({ who: me(), date: ds, data: b64, created: Date.now() });
+  const j = journalOf(ds) || {}; await saveJournal(ds, { fotos: [...(j.fotos || []), id] }); return id;
+}
+const picCache = new Map();
+async function skinPic(id) { if (picCache.has(id)) return picCache.get(id); const r = await db.collection('skinpics').doc(id).get().catch(() => null); const d = r && r.data() ? r.data().data : null; if (d) picCache.set(id, d); return d; }
+function pickImage() { return new Promise(res => { const i = h('input', { type: 'file', accept: 'image/*' }); i.onchange = () => res(i.files[0] || null); i.click(); }); }
+
+function openBefinden(ds0) {
+  let ds = ds0 || today();
+  const draw = () => {
+    const j = journalOf(ds) || {}, pf = profiles[me()] || {}, skip = (suppSkips.find(x => x.who === me() && x.date === ds) || {}).skip || [];
+    const up = part => { Object.assign(j, part); saveJournal(ds, part).then(() => { draw(); render(); }); };
+    const scale = ([k, l, lo, hi]) => h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: l }),
+      h('div', { class: 'bfsc' }, h('span', { class: 'bfe', text: lo }), h('div', { class: 'nwopts' }, ...[1, 2, 3, 4, 5].map(n => h('button', { class: j[k] === n ? 'on' : '', onclick: () => up({ [k]: j[k] === n ? 0 : n }) }, String(n)))), h('span', { class: 'bfe', text: hi })));
+    const sym = h('input', { class: 'nwtime bfin', value: (j.symptome || []).join(', '), placeholder: 'z. B. Pickel Kinn, Kopfschmerzen', onchange: e => up({ symptome: e.target.value.split(',').map(x => x.trim()).filter(Boolean) }) });
+    const note = h('textarea', { class: 'nwtime bfin', rows: '2', placeholder: 'Was war heute? Stress, Alkohol, Periode …', onchange: e => saveJournal(ds, { notiz: '' }).then(() => up({ notiz: e.target.value.trim() })) }); note.value = j.notiz || '';
+    const pics = h('div', { class: 'bfpics' });
+    for (const id of j.fotos || []) { const im = h('img', { alt: '' }); skinPic(id).then(d => { if (d) im.src = 'data:image/jpeg;base64,' + d; }); pics.appendChild(onLong(h('button', { class: 'bfpic', onclick: () => im.src && openPic(im.src) }, im), () => actionSheet('Foto', [['Löschen', () => { db.collection('skinpics').doc(id).delete(); up({ fotos: (j.fotos || []).filter(x => x !== id) }); }, 'red']]))); }
+    pics.appendChild(h('button', { class: 'bfpic add', onclick: async () => { const f = await pickImage(); if (!f) return; toast('Foto wird gespeichert'); await addSkinPhoto(ds, await toJpeg64(f, 1024)); draw(); } }, '+'));
+    const dl = ds === today() ? 'Heute' : ds === ymd(addDays(new Date(), -1)) ? 'Gestern' : shortDate(ds);
+    openSheet('Befinden', [h('div', { class: 'nw bf' },
+      h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => { ds = ymd(addDays(parseYmd(ds), -1)); draw(); } }, ic('chevron-left')), h('div', { text: dl }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => { if (ds < today()) { ds = ymd(addDays(parseYmd(ds), 1)); draw(); } } }, ic('chevron-right'))),
+      h('div', { class: 'nwbody' },
+        ...SCALE.map(scale),
+        h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Krank' }), h('div', { class: 'nwopts' }, h('button', { class: j.krank ? 'on' : '', onclick: () => up({ krank: true }) }, 'Ja'), h('button', { class: j.krank ? '' : 'on', onclick: () => up({ krank: false }) }, 'Nein'))),
+        h('label', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Symptome' }), sym),
+        h('label', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Notiz' }), note),
+        (pf.supps || []).length ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Supplemente genommen' }),
+          h('div', { class: 'nwopts' }, ...pf.supps.map(s => h('button', { class: skip.includes(s.label) ? '' : 'on', onclick: () => { setSuppSkip(ds, s.label, !skip.includes(s.label)); setTimeout(draw, 60); } }, s.label)))) : null,
+        h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Fotos, z. B. Haut' }), pics),
+        h('button', { class: 'bflink', onclick: () => { closeSheet(); openAssistant('Gibt es Muster zwischen meinem Essen, Schlaf und Befinden, vor allem bei der Haut? Sei ehrlich, wie sicher das ist.'); } }, 'Muster finden ›')))]);
+  };
+  draw();
+}
+function openPic(src) { openSheet('', [h('img', { src, class: 'bfbig', alt: '' })]); }
+function setSuppSkip(ds, label, skipIt, who) {
+  who = who || me(); const cur = suppSkips.find(x => x.who === who && x.date === ds) || { who, date: ds, skip: [] };
+  const skip = new Set(cur.skip || []); skipIt ? skip.add(label) : skip.delete(label);
+  const doc = { who, date: ds, skip: [...skip] }; const i = suppSkips.indexOf(cur); if (i >= 0) suppSkips[i] = doc; else suppSkips.push(doc);
+  return db.collection('suppskip').doc(jKey(who, ds)).set(doc);
+}
+
+/* ---------- Was die KI über die Person erfährt ---------- */
+const DAIRY = /milch|joghurt|käse|kase|quark|skyr|sahne|butter|whey|molke|mozzarella|gouda|feta|frischkäse|kefir|buttermilch|eis\b|speiseeis|latte|cappuccino|pudding/i;
+const SWEET = /schokolade|kuchen|keks|gummi|eis\b|speiseeis|nutella|nuss-nougat|zucker|honig|sirup|marmelade|konfitüre|cola|limo|saft|plätzchen|lebkuchen|praline|riegel|dattel/i;
+const ALC = /bier|wein|sekt|schnaps|wodka|gin|rum|likör|radler|aperol|cocktail|alkohol/i;
+function dayFacts(name, ds) {
+  const e = diary[name + '_' + ds], d = dayIntake(name, ds), out = [];
+  if (d.logged) {
+    let dairy = 0, sweet = 0, alc = 0; const names = [];
+    for (const f of (e && e.foods) || []) { if (!f.gr) continue; const k = (f.name || '') + ' ' + (f.src || ''); if (DAIRY.test(k)) dairy += f.gr; if (SWEET.test(k)) sweet += f.gr; if (ALC.test(k)) alc += f.gr; names.push(`${f.name} ${Math.round(f.gr)} g`); }
+    out.push(`${Math.round(d.tot[0])} kcal, ${Math.round(d.tot[1])} g Eiweiß, ${Math.round(d.tot[2])} g Fett, ${Math.round(d.tot[3])} g KH, ${Math.round(d.tot[5])} g Zucker, ${Math.round(d.tot[4])} g Ballaststoffe`);
+    out.push(`Milchprodukte ${Math.round(dairy)} g${sweet ? `, Süßes ${Math.round(sweet)} g` : ''}${alc ? `, Alkoholisches ${Math.round(alc)} ml` : ''}`);
+    for (const p of planOn(ds)) { const fac = e && e.plans && e.plans[p.id]; if (fac) names.push(`${p.title} (${String(fac).replace('.', ',')} Portion)`); }
+    if (names.length) out.push('Essen: ' + names.slice(0, 18).join(', '));
+  }
+  const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) out.push(`Schlaf ${hm(m)} (${sl.bed} bis ${sl.wake})`);
+  const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${x.kind}`).join(', '));
+  const j = journalOf(ds, name); if (j) { const b = befindenTxt(j); if (b) out.push(b); if ((j.symptome || []).length) out.push('Symptome: ' + j.symptome.join(', ')); if (j.notiz) out.push('Notiz: ' + j.notiz.replace(/\n/g, ' / ')); if ((j.fotos || []).length) out.push(`${j.fotos.length} Foto(s)`); }
+  const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) out.push('Supplemente vergessen: ' + sk.join(', '));
+  return out;
+}
+function aiContext(days = 28) {
+  const name = me(), pf = profiles[name] || {}, now = new Date(), t = today();
+  const L = [`Heute ist ${WDL[now.getDay()]}, ${t}, ${pad(now.getHours())}:${pad(now.getMinutes())} Uhr. Du sprichst mit ${name || 'der Person'}.`];
+  if (profiles[name]) { const nd = needsOf(pf); L.push(`Profil: ${pf.sex === 'w' ? 'Frau' : 'Mann'}, ${pf.age || '?'} Jahre, ${pf.height || '?'} cm, ${pf.weight || '?'} kg, Ziel ${pf.goal || 'halten'}, Ernährung ${pf.diet || 'alles'}${pf.protG ? `, Eiweißziel ${pf.protG} g` : ''}, Kalorienbedarf etwa ${Math.round(nd.kcal)} kcal${pf.special ? ', Besonderes: ' + pf.special : ''}.`); }
+  if ((pf.supps || []).length) L.push('Supplemente täglich: ' + pf.supps.map(s => s.label).join(', ') + '.');
+  const vl = vorlagen.filter(v => v.who === name); if (vl.length) L.push('Vorlagen: ' + vl.map(v => `${v.name} = ${v.text}`).join('; '));
+  const never = (hhSet.never || []); if (never.length) L.push('Mögen wir nicht: ' + never.join(', '));
+  const open = mine(todos).filter(x => !x.repeat && !x.done).sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1).slice(0, 25);
+  if (open.length) L.push('Offene To-dos: ' + open.map(x => `${x.text} (${x.date || t}${x.time ? ' ' + x.time : ''})`).join('; '));
+  const shop = items.filter(i => !i.checked); if (shop.length) L.push('Einkaufsliste: ' + shop.map(i => i.name + (i.qty ? ' ' + i.qty : '')).join(', '));
+  if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
+  if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 80).join(', '));
+  const next = plan.filter(p => p.date >= t && p.date <= ymd(addDays(now, 7))).sort((a, b) => a.date < b.date ? -1 : 1); if (next.length) L.push('Geplant: ' + next.map(p => `${p.date} ${p.title}`).join('; '));
+  L.push(`\nLetzte ${days} Tage (neueste zuerst):`);
+  for (let i = 0; i < days; i++) { const ds = ymd(addDays(now, -i)), f = dayFacts(name, ds); L.push(`${ds} ${WD[(parseYmd(ds).getDay() + 6) % 7]}: ${f.length ? f.join('; ') : 'nichts eingetragen'}`); }
+  return L.join('\n');
+}
+
+/* ---------- Aktionen der KI ausführen ---------- */
+const validDs = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today();
+const hhmm = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m ? `${pad(+m[1])}:${m[2]}` : ''; };
+async function runAction(a, notes) {
+  const ds = validDs(a.datum), dl = ds === today() ? 'heute' : ds === ymd(addDays(new Date(), -1)) ? 'gestern' : shortDate(ds);
+  try {
+    if (a.typ === 'essen' && a.text) {
+      notes.push({ text: `Trage Essen für ${dl} ein …`, busy: true });
+      const r = await logFoodText(me(), ds, a.text); notes.pop();
+      const kc = r.foods.reduce((s, f) => s + (f.v && f.gr ? f.v[0] * f.gr / 100 : 0), 0), qs = r.foods.filter(f => f.q).length;
+      notes.push({ text: `Essen ${dl}: ${r.foods.map(f => f.name).join(', ')} (${Math.round(kc)} kcal)${qs ? `, ${qs} Rückfrage${qs > 1 ? 'n' : ''} offen` : ''}`, open: () => openDiary(me(), ds, () => openAssistant()) });
+    } else if (a.typ === 'schlaf') {
+      const b = hhmm(a.bett), w = hhmm(a.aufwachen); if (!b || !w) return;
+      await db.collection('sleep').doc(`${slug(me())}_${ds}`).set({ who: me(), date: ds, bed: b, wake: w });
+      notes.push({ text: `Schlaf ${dl}: ${b} bis ${w}`, open: () => openSleep(ds) });
+    } else if (a.typ === 'befinden') {
+      const part = {}; for (const [k] of SCALE) if (a[k] >= 1 && a[k] <= 5) part[k] = Math.round(a[k]);
+      if (typeof a.krank === 'boolean') part.krank = a.krank; if ((a.symptome || []).length) part.symptome = a.symptome.map(String); if (a.notiz) part.notiz = String(a.notiz);
+      const j = await saveJournal(ds, part); notes.push({ text: `Befinden ${dl}: ${[befindenTxt(j), (j.symptome || []).join(', ')].filter(Boolean).join(', ') || 'gespeichert'}`, open: () => openBefinden(ds) });
+    } else if (a.typ === 'supplemente') {
+      const pf = profiles[me()] || {}, all = (pf.supps || []).map(s => s.label);
+      const want = (a.namen || []).some(n => /^alle?$/i.test(n)) ? all : all.filter(l => (a.namen || []).some(n => norm(l).includes(norm(n)) || norm(n).includes(norm(l))));
+      for (const l of want) await setSuppSkip(ds, l, true);
+      if (want.length) notes.push({ text: `Nicht genommen ${dl}: ${want.join(', ')}`, open: () => openBefinden(ds) });
+    } else if (a.typ === 'todo' && a.text) {
+      await db.collection('todos').doc().set({ who: me(), text: cap(a.text), date: ds, time: hhmm(a.uhrzeit), repeat: '', done: false, doneOn: '', doneDays: {}, created: Date.now() });
+      notes.push({ text: `To-do ${dl}${hhmm(a.uhrzeit) ? ' ' + hhmm(a.uhrzeit) : ''}: ${cap(a.text)}`, open: () => goTab('todo', 1) });
+    } else if (a.typ === 'todo_verschieben' && a.text) {
+      const k = norm(a.text), x = mine(todos).filter(y => !y.done).sort((p, q) => (norm(q.text).includes(k) || k.includes(norm(q.text))) - (norm(p.text).includes(k) || k.includes(norm(p.text))))[0];
+      if (x && (norm(x.text).includes(k) || k.includes(norm(x.text)))) { await moveTodo(x, ds); notes.push({ text: `Verschoben auf ${dl}: ${x.text}`, open: () => goTab('todo', 1) }); }
+    } else if (a.typ === 'einkauf') {
+      for (const it of a.items || []) if (it && it.name) addItem((it.menge ? it.menge + ' ' : '') + it.name);
+      if ((a.items || []).length) notes.push({ text: 'Auf der Liste: ' + a.items.map(i => i.name).join(', '), open: () => goTab('list', 1) });
+    } else if (a.typ === 'rezept' && a.rezept && a.rezept.title) {
+      const r = a.rezept, ref = db.collection('recipes').doc();
+      await ref.set({ title: cap(r.title), servings: String(r.servings || 2), source: 'Assistent', ingredients: (r.ingredients || []).filter(g => g && g.name).map(g => ({ name: cap(g.name), amount: String(g.amount || '').trim() })), steps: (r.steps || []).map(String), tags: [], off: [], mealprep: false, fav: false, thumb: null, hasPhoto: false, updated: Date.now(), created: Date.now(), by: me() });
+      notes.push({ text: `Rezept gespeichert: ${cap(r.title)}`, open: () => { const rr = recipes.find(x => x.id === ref.id); if (rr && typeof openRecipe === 'function') openRecipe(rr); else goTab('rec', 1); } });
+    } else if (a.typ === 'planen' && a.rezept_titel) {
+      const r = recipes.find(x => norm(x.title) === norm(a.rezept_titel)) || recipes.find(x => norm(x.title).includes(norm(a.rezept_titel)));
+      // Gleiches Rezept an mehreren Tagen (Meal Prep): Zutaten nur einmal auf die Liste
+      const k = r ? r.id : norm(a.rezept_titel), again = notes.some(n => n.plan === k);
+      await addPlan({ date: ds, title: r ? r.title : cap(a.rezept_titel), recipeId: r ? r.id : null, noList: again });
+      notes.push({ text: `Eingeplant ${dl}: ${r ? r.title : cap(a.rezept_titel)}`, open: () => goTab('cal', 1), plan: k });
+    } else if (a.typ === 'vorlage' && a.name && a.text) {
+      const ex = vorlagen.find(v => v.who === me() && norm(v.name) === norm(a.name));
+      await db.collection('vorlagen').doc(ex ? ex.id : undefined).set({ who: me(), name: cap(a.name), text: a.text, created: ex ? ex.created : Date.now() });
+      notes.push({ text: `Vorlage gespeichert: ${cap(a.name)}` });
+    }
+  } catch (e) { console.error(e); notes.push({ text: 'Konnte nicht alles eintragen, bitte prüfen.' }); }
+}
+
+/* ---------- Chat ---------- */
+const CHAT_KEY = () => 'ep_chat_' + slug(me() || 'x');
+function chatLoad() { try { return JSON.parse(LS.get(CHAT_KEY()) || '[]'); } catch (e) { return []; } }
+function chatSave(m) { try { LS.set(CHAT_KEY(), JSON.stringify(m.slice(-40))); } catch (e) { } }
+const IDEAS = [
+  'Gestern 7 Stunden geschlafen, Haut etwas schlechter, heute Supplemente vergessen',
+  'Asiatisches Rezept mit viel Eiweiß und wenig Kohlenhydraten, gern mit Chinakohl',
+  'Ich habe die nächsten 3 Tage keine Zeit zum Kochen, plan mir Meal Prep',
+  'Gibt es Muster zwischen meinem Essen und meiner Haut?'];
+let chatBusy = false;
+function openAssistant(prefill) {
+  if (!me()) return showWho && showWho();
+  const msgs = chatLoad(); let photo = null;
+  const list = h('div', { class: 'chat' });
+  const inp = h('textarea', { class: 'chin', rows: '1', placeholder: 'Schreib oder sprich los', enterkeyhint: 'send' });
+  const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; };
+  const mic = h('button', { class: 'chmic', type: 'button', 'aria-label': 'Sprechen' }, ic('microphone'));
+  const pic = h('button', { class: 'chpic', type: 'button', 'aria-label': 'Foto' }, ic('image'));
+  const send = h('button', { class: 'chsend', type: 'button', 'aria-label': 'Senden' }, svgEl('<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>'));
+  const picLbl = h('div', { class: 'chphoto hidden' });
+  const scroll = () => requestAnimationFrame(() => { const s = $('#sheet'); s.scrollTop = s.scrollHeight; });
+  const draw = () => {
+    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'chhello', text: 'Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.' }),
+      ...IDEAS.map(t => h('button', { class: 'chidea', onclick: () => { inp.value = t; grow(); inp.focus(); } }, t))]),
+      ...msgs.map(m => h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
+        m.img ? h('div', { class: 'cmimg', text: 'Foto' }) : null,
+        h('div', { class: 'cmt', text: m.text }),
+        ...(m.notes || []).map(n => h('button', { class: 'cmn' + (n.open || n.ds ? ' tap' : ''), onclick: () => noteOpen(n) }, n.text + (n.open || n.ds ? ' ›' : ''))))),
+      ...(chatBusy ? [h('div', { class: 'cm a' }, h('div', { class: 'cmt dim', text: 'Einen Moment …' }))] : []));
+    scroll();
+  };
+  // Hinweise nach dem Neuladen wieder antippbar machen (Funktionen gehen beim Speichern verloren)
+  const noteOpen = n => { if (n.open) return n.open(); if (n.kind === 'essen') openDiary(me(), n.ds, () => openAssistant()); else if (n.kind === 'befinden') openBefinden(n.ds); else if (n.kind === 'schlaf') openSleep(n.ds); else if (n.kind) goTab(n.kind, 1); };
+  const go = async () => {
+    const text = inp.value.trim(); if ((!text && !photo) || chatBusy) return;
+    if (dict) await stopDict();
+    const fr = photo; photo = null; picLbl.classList.add('hidden');
+    const history = msgs.slice(-14).map(m => ({ role: m.role, text: m.text + ((m.notes || []).length ? '\n[Erledigt: ' + m.notes.map(n => n.text).join('; ') + ']' : '') }));
+    msgs.push({ role: 'user', text: text || 'Schau dir das Foto an.', img: !!fr }); inp.value = ''; grow(); chatBusy = true; draw();
+    let notes = [];
+    if (fr) { try { await addSkinPhoto(today(), fr); notes.push({ text: 'Foto unter Befinden gespeichert', kind: 'befinden', ds: today() }); } catch (e) { } }
+    const d = await aiCall('chat', { text: text || 'Schau dir das Foto an.', context: aiContext(), history, frames: fr ? [fr] : [] });
+    if (!d) { chatBusy = false; msgs.push({ role: 'assistant', text: 'Ich komme gerade nicht an die KI. Prüf die Verbindung und versuch es nochmal.' }); chatSave(msgs); draw(); return; }
+    const acts = (d.aktionen || []).slice().sort((a, b) => (a.typ === 'essen') - (b.typ === 'essen'));
+    const am = { role: 'assistant', text: d.text || 'Erledigt.', notes }; msgs.push(am); chatBusy = acts.length > 0; draw();
+    for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal' }[a.typ]; } draw(); }
+    chatBusy = false; chatSave(msgs.map(m => Object.assign({}, m, { notes: (m.notes || []).filter(n => !n.busy).map(n => ({ text: n.text, kind: n.kind, ds: n.ds })) }))); draw(); render();
+  };
+  send.addEventListener('click', go);
+  inp.addEventListener('input', grow);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
+  pic.addEventListener('click', async () => { const f = await pickImage(); if (!f) return; photo = await toJpeg64(f, 1024); picLbl.textContent = 'Foto angehängt'; picLbl.classList.remove('hidden'); });
+  // Sprechen: Live-Diktat, Text erscheint im Feld; Senden schickt ab
+  let dict = null;
+  const stopDict = async () => { const c = dict; dict = null; mic.classList.remove('rec'); if (c && c.stop) { const t = await c.stop(); if (t) { inp.value = t; grow(); } } };
+  mic.addEventListener('click', async () => {
+    if (dict) return stopDict();
+    const base = inp.value.trim(); mic.classList.add('rec'); dict = {};
+    try { const c = await rtStart({ onText: t => { inp.value = [base, t].filter(Boolean).join(' '); grow(); }, onLevel: v => mic.style.setProperty('--lv', v.toFixed(3)) }); if (!dict) { c.cancel(); return; } dict = c; }
+    catch (e) {
+      dict = null; mic.classList.remove('rec');
+      // Ohne Live-Diktat: kurze Aufnahme, dann Text über die Cloud
+      try {
+        const st = await getMic(), rec = new MediaRecorder(st), ch = []; rec.ondataavailable = ev => ev.data.size && ch.push(ev.data);
+        rec.onstop = async () => { releaseMic(); mic.classList.remove('rec'); const t = await window.transcribeVideo(new Blob(ch, { type: ch[0] ? ch[0].type : 'audio/mp4' })).catch(() => ''); if (t) { inp.value = [base, t.trim()].filter(Boolean).join(' '); grow(); } };
+        rec.start(500); mic.classList.add('rec'); dict = { stop: async () => { rec.stop(); return ''; } };
+      } catch (x) { toast('Kein Zugriff aufs Mikrofon'); }
+    }
+  });
+  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, picLbl, h('div', { class: 'chrow' }, pic, h('div', { class: 'chfield' }, inp, mic), send))]);
+  $('#sheet').classList.add('fixh', 'chsheet');
+  if (msgs.length) $('#sheet').querySelector('.shead').appendChild(h('button', { class: 'chclear', onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neu'));
+  draw();
+  if (prefill) { inp.value = prefill; grow(); go(); }
+}
+
+/* ---------- Schwebende Blase ---------- */
+function mountBubble() {
+  if ($('#aib')) return;
+  const b = h('button', { id: 'aib', 'aria-label': 'Assistent', onclick: () => openAssistant() },
+    svgEl('<svg viewBox="0 0 32 32"><path d="M6 8.5C6 6.6 7.6 5 9.5 5h13C24.4 5 26 6.6 26 8.5v9c0 1.9-1.6 3.5-3.5 3.5H15l-5.5 4.6V21h0C7.6 21 6 19.4 6 17.5z"/><circle class="dot" cx="25.5" cy="6.5" r="3.4"/></svg>'));
+  document.body.appendChild(b);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBubble); else mountBubble();

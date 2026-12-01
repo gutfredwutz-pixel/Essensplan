@@ -75,7 +75,9 @@ function dayIntake(name, ds) {
   if (e) for (const f of e.foods || []) if (f.v && f.gr) add(f.name, fullV(f.v, f.src), f.gr / 100);
   const counted = !!e || planned;
   const pf = profiles[name];
-  if (counted && pf) for (const s of pf.supps || []) add(s.label + ' (Supplement)', suppVec(s), 1);
+  // An Tagen, an denen Supplemente vergessen wurden (Sammlung suppskip), zählen sie nicht
+  const skip = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || [];
+  if (counted && pf) for (const s of pf.supps || []) if (!skip.includes(s.label)) add(s.label + ' (Supplement)', suppVec(s), 1);
   const sv = counted && window.saltVec ? saltVec(pf) : null; if (sv) add('Jodsalz beim Kochen', sv, 1);
   const logged = !!e && ((e.foods || []).some(f => f.gr > 0 && f.v) || Object.values(e.plans || {}).some(x => +x > 0));
   return { tot, src, logged, counted };
@@ -342,11 +344,9 @@ function aiVec(x) { const v = new Array(NV).fill(0); [['kcal', 0], ['protein', 1
 // Ein Lebensmittel aus der KI-Antwort einem Datenbank-Eintrag zuordnen:
 // Kandidaten aus genauer Beschreibung, Name und allgemeineren Suchwörtern; passt die Kalorienzahl nicht zur Schätzung der KI,
 // wird der ähnlichste Eintrag genommen und die Hauptwerte durch die Schätzung ersetzt; gibt es gar nichts, gilt die Schätzung.
-function aiFood(x, g, tol = 0.3) {
-  const name = cap(String(x.name || '').trim()), amt = x.label || `${g} g`;
-  const local = parseFoods(`${g} g ${x.name}`, false);
-  if (local.length === 1 && /eigenes produkt/i.test(local[0].src || '')) { local[0].amt = amt; local[0].gr = g; return local; }
-  const est = x.kcal != null && +x.kcal > 0 ? aiVec(x) : null;
+// Kandidaten aus der Datenbank für ein Lebensmittel der KI: genaue Beschreibung, Name, allgemeinere Suchwörter, Alltagsliste
+function foodCands(x, g) {
+  const local = parseFoods(`${g || 100} g ${x.name}`, false);
   const seen = new Map();
   const add = (nm, v, t) => { const o = seen.get(nm); if (!o || o.t < t) seen.set(nm, { nm, v, t }); };
   for (const q of [x.bls, x.name, ...(Array.isArray(x.alt) ? x.alt : [])]) for (const c of blsCands(q, 8)) add(c.x[0], c.x[1], q === x.bls ? c.sc + 0.05 : q === x.name && x.bls ? c.sc - 0.08 : c.sc - 0.1);
@@ -354,6 +354,13 @@ function aiFood(x, g, tol = 0.3) {
   // Allgemeinere Wörter der KI auch in der eigenen Liste der Alltags-Lebensmittel suchen (Brötchen → Weizenbrötchen)
   for (const q of Array.isArray(x.alt) ? x.alt : []) { const ws = norm(String(q).replace(/[-–\/]/g, ' ')).split(' ').filter(Boolean), m = ws.length && findExact(ws);
     if (m && m.n === ws.length && !/^Ähnlich|eigenes produkt/i.test(m.f.src || '')) add(m.f.src && m.f.src !== 'BLS' ? m.f.src : m.f.name, m.f.v, 0.85); }
+  return { local, seen };
+}
+function aiFood(x, g, tol = 0.3) {
+  const name = cap(String(x.name || '').trim()), amt = x.label || `${g} g`;
+  const { local, seen } = foodCands(x, g);
+  if (local.length === 1 && /eigenes produkt/i.test(local[0].src || '')) { local[0].amt = amt; local[0].gr = g; return local; }
+  const est = x.kcal != null && +x.kcal > 0 ? aiVec(x) : null;
   // Abstand zur Schätzung der KI: Kalorien, dazu Eiweiß und Fett (damit z. B. ein Müsliriegel nicht als Proteinriegel durchgeht)
   const rel = (a, b, min) => Math.abs((a || 0) - b) / Math.max(b, min);
   const dk = c => est ? Math.max(rel(c.v[0], est[0], 40), x.protein != null ? rel(c.v[1], est[1], 8) * 0.5 : 0, x.fat != null ? rel(c.v[2], est[2], 8) * 0.4 : 0) : 0;
@@ -364,6 +371,38 @@ function aiFood(x, g, tol = 0.3) {
   if (best && best.t >= 0.5 && est) { const v = best.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${best.nm}, Werte angepasst` }]; }
   if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
   if (local.length) { if (local.length === 1) { local[0].amt = amt; local[0].gr = g; } return local; }
+  return [{ ...out, v: null, unknown: true, src: '' }];
+}
+// Zweiter Schritt (Jakob, Dez. 2026: „Apfel“ wurde „Apfel gedünstet“, Süßkartoffel „Kartoffel“, Hack „Rind Bug“):
+// Die KI sieht die Kandidaten aus der Datenbank und wählt selbst den richtigen oder keinen. Stimmt das Lebensmittel,
+// aber eine genannte Angabe nicht (Milch 0,7 %, Hack 5 % Fett), werden Kalorien und Makros aus ihrer Schätzung übernommen.
+async function aiMatch(xs) {
+  if (typeof aiCall !== 'function' || aiState === false || !xs.length) return null;
+  const lists = xs.map(x => {
+    const { local, seen } = foodCands(x, Math.max(1, Math.round(+x.grams || 100)));
+    const cs = [...seen.values()].sort((a, b) => b.t - a.t).slice(0, 7);
+    if (local.length === 1 && /eigenes produkt/i.test(local[0].src || '') && local[0].v) cs.unshift({ nm: local[0].name + ' (eigenes Produkt)', v: local[0].v, own: local[0] });
+    return cs;
+  });
+  if (!lists.some(l => l.length)) return null;
+  const n1 = v => Math.round(v || 0);
+  const txt = xs.map((x, i) => `Lebensmittel ${i}: gesagt „${x.label ? x.label + ' ' : ''}${x.name}“, gemeint „${x.bls || x.name}“, Schätzung je 100 g: ${n1(x.kcal)} kcal, ${n1(x.protein)} g Eiweiß, ${n1(x.fat)} g Fett, ${n1(x.carbs)} g KH\n` +
+    (lists[i].length ? lists[i].map((c, k) => `  ${k}: ${c.nm} (${n1(c.v[0])} kcal, ${n1(c.v[1])} g Eiweiß, ${n1(c.v[2])} g Fett, ${n1(c.v[3])} g KH)`).join('\n') : '  keine Kandidaten')).join('\n');
+  const d = await aiCall('match', { text: txt }).catch(() => null);
+  if (!d || !Array.isArray(d.picks)) return null;
+  return xs.map((x, i) => { const p = d.picks.find(q => +q.i === i); return { cands: lists[i], wahl: p ? +p.wahl : null, anpassen: !!(p && p.anpassen) }; });
+}
+// Ergebnis der Zuordnung in einen Eintrag umwandeln; ohne Ergebnis wie bisher (aiFood)
+function aiFoodPicked(x, g, m) {
+  if (!m || m.wahl == null || isNaN(m.wahl)) return aiFood(x, g);
+  const name = cap(String(x.name || '').trim()), amt = x.label || `${g} g`;
+  const out = { name, amt, gr: g, portion: g, piece: g, check: x.sicher === false };
+  const est = x.kcal != null && +x.kcal > 0 ? aiVec(x) : null;
+  const c = m.wahl >= 0 ? m.cands[m.wahl] : null;
+  if (c && c.own) { const f = Object.assign({}, c.own, { amt, gr: g }); return [f]; }
+  if (c && m.anpassen && est) { const v = c.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${c.nm}, Werte angepasst` }]; }
+  if (c) return [{ ...out, v: c.v, src: c.nm }];
+  if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
   return [{ ...out, v: null, unknown: true, src: '' }];
 }
 function findFuzzy(words) {
@@ -450,6 +489,65 @@ function regrams(f) {
 // Live-Diktat des Geräts nur für diese Sitzung abschalten, wenn es verweigert wird (früher dauerhaft, dann kam der Text nur noch stückweise)
 const kcalAt = (v, g) => v && g ? Math.round(v[0] * g / 100) : 0;
 let LIVE_OFF = false; try { if (LS.get('ep_livesr') === 'off') LS.set('ep_livesr', ''); } catch (x) { }
+// KI-Zeilen in Einträge umwandeln: Datenbank-Zuordnung, Gruppe (Bratfett gehört zum Gericht), Rückfrage mit Auswahl
+async function buildFoodsFor(xs) {
+  const out = [], gidOf = {};
+  const ms = await aiMatch(xs).catch(() => null);
+  for (const [k, x] of xs.entries()) {
+    const g = Math.max(1, Math.round(+x.grams || 100)), gid = Math.random().toString(36).slice(2, 9), fs = ms ? aiFoodPicked(x, g, ms[k]) : aiFood(x, g);
+    fs.forEach(f => { f.gid = gid; f.check = false; });
+    if (fs.length === 1) { const q = makeFoodQ(x, fs[0]); if (q) fs[0].q = q; }
+    gidOf[norm(x.name || '')] = gid; out.push(...fs.map(f => [f, x]));
+  }
+  for (const [f, x] of out) if (x.zu && gidOf[norm(x.zu)]) f.gid = gidOf[norm(x.zu)];
+  return out.map(([f]) => f);
+}
+function makeFoodQ(x, f) {
+  if (!x.frage) return null;
+  const opts = (x.optionen || []).filter(o => o && o.label).map(o => {
+    const gr = o.grams ? Math.max(1, Math.round(+o.grams)) : null; let v = f.v, src = f.src;
+    if (o.bls || o.kcal != null) { const m = aiFood({ name: x.name, bls: o.bls || x.bls, alt: x.alt, kcal: o.kcal != null ? o.kcal : x.kcal, protein: o.protein != null ? o.protein : x.protein, fat: o.fat != null ? o.fat : x.fat, carbs: o.carbs != null ? o.carbs : x.carbs }, gr || f.gr, 0.1)[0]; if (m && m.v) { v = m.v; src = m.src; } }
+    return { label: o.label, v, src, gr };
+  }).filter(o => o.v);
+  // Nur fragen, wenn es bei der gegessenen Menge mehr als 30 kcal ausmacht (Jakob)
+  if (opts.length >= 2) { const ks = opts.map(o => kcalAt(o.v, o.gr || f.gr)); if (Math.max(...ks) - Math.min(...ks) <= 30) return null; }
+  return { text: x.frage, opts };
+}
+
+// Essen ohne Fenster eintragen (Assistent): gleiche Auswertung wie im Eintragen-Fenster, Rückfragen bleiben am Eintrag
+// und erscheinen beim nächsten Öffnen. Vorher den Stand aus der Datenbank holen, damit nichts überschrieben wird.
+async function logFoodText(name, ds, said) {
+  await loadBls().catch(() => { });
+  let r = null;
+  if (typeof aiCall === 'function' && aiState !== false) {
+    const ps = planOn(ds), rs = recipes.filter(x => recipeNutrition(x).ok);
+    const ctx = (ps.length ? 'Geplant für diesen Tag:\n' + ps.map(p => `- ${p.title} (id ${p.id})`).join('\n') + '\n' : '') + (rs.length ? 'Eigene Rezepte: ' + rs.map(x => x.title).slice(0, 80).join(', ') : '') + (myFoods.length ? '\n' + myFoodsContext() : '');
+    const d = await aiCall('diary', { text: said, context: ctx }).catch(() => null);
+    if (d) {
+      r = { foods: [], plans: {} };
+      for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
+      for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
+      r.foods.push(...await buildFoodsFor(d.foods || []));
+    }
+  }
+  if (!r) r = parseDiary(said, ds);
+  for (const f of r.foods) if (f.unknown && !f.q) f.q = { text: 'Nicht gefunden. Was genau war das?', opts: [] };
+  const id = name + '_' + ds, ref = db.collection('diary').doc(id);
+  const cur = (await ref.get()).data() || diary[id] || { person: name, date: ds, text: '', foods: [], plans: {} };
+  const e = JSON.parse(JSON.stringify(cur)); e.foods = e.foods || []; e.plans = e.plans || {};
+  e.foods.unshift(...r.foods); Object.assign(e.plans, r.plans); e.text = [e.text, said].filter(Boolean).join('\n');
+  await ref.set(e); diary[id] = e;
+  return r;
+}
+
+// Vorlage anlegen oder ändern: Name und was drin ist (mit Mengen)
+function newTpl(name, text, v) {
+  const ni = h('input', { class: 'inp', value: v ? v.name : '', placeholder: 'Name, z. B. Standard-Frühstück' });
+  const ti = h('textarea', { class: 'inp', rows: '3', placeholder: 'z. B. 80 g Haferflocken, 250 ml Milch 1,5 %, 1 Apfel' }); ti.value = v ? v.text : text;
+  const save = () => { const n = cap(ni.value.trim()), t = ti.value.trim(); if (!n || !t) return toast('Name und Inhalt eingeben');
+    db.collection('vorlagen').doc(v ? v.id : undefined).set({ who: name, name: n, text: t, created: v ? v.created || Date.now() : Date.now() }); closeSheet(); toast('Vorlage gespeichert'); };
+  openSheet(v ? 'Vorlage ändern' : 'Neue Vorlage', [h('div', { class: 'form' }, ni, ti, h('button', { class: 'btn p done', onclick: save }, 'Speichern'))]);
+}
 function openDiary(name, ds, back) {
   const id = name + '_' + ds; const old = diary[id];
   const e = old ? JSON.parse(JSON.stringify(old)) : { person: name, date: ds, text: '', foods: [], plans: {} };
@@ -562,7 +660,7 @@ function openDiary(name, ds, back) {
       await loadBls().catch(() => { });
       const ctx = `Rückfrage zu einem Eintrag. Bisherige Zeilen: ${grp.map(x => `${x.name}, ${fmtInt(x.gr || 0)} g (${x.src || 'unbekannt'})`).join('; ')}. Frage: ${f.q.text}` + (myFoods.length ? '\n' + myFoodsContext() : '');
       const d = await aiCall('diary', { text: 'Antwort: ' + ans, context: ctx }).catch(() => null);
-      if (d && (d.foods || []).length) repl = buildFoods(d.foods);
+      if (d && (d.foods || []).length) repl = await buildFoods(d.foods);
     }
     if (!repl) {
       const m = ans.match(/(\d+(?:[.,]\d+)?)/);
@@ -573,29 +671,7 @@ function openDiary(name, ds, back) {
     else if (f.q) { setStatus('Das habe ich nicht verstanden. Wähl oben etwas aus oder such es.'); return; }
     drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`);
   };
-  // KI-Zeilen in Einträge umwandeln: Datenbank-Zuordnung, Gruppe (Bratfett gehört zum Gericht), Rückfrage mit Auswahl
-  const buildFoods = xs => {
-    const out = [], gidOf = {};
-    for (const x of xs) {
-      const g = Math.max(1, Math.round(+x.grams || 100)), gid = Math.random().toString(36).slice(2, 9), fs = aiFood(x, g);
-      fs.forEach(f => { f.gid = gid; f.check = false; });
-      if (fs.length === 1) { const q = makeQ(x, fs[0]); if (q) fs[0].q = q; }
-      gidOf[norm(x.name || '')] = gid; out.push(...fs.map(f => [f, x]));
-    }
-    for (const [f, x] of out) if (x.zu && gidOf[norm(x.zu)]) f.gid = gidOf[norm(x.zu)];
-    return out.map(([f]) => f);
-  };
-  const makeQ = (x, f) => {
-    if (!x.frage) return null;
-    const opts = (x.optionen || []).filter(o => o && o.label).map(o => {
-      const gr = o.grams ? Math.max(1, Math.round(+o.grams)) : null; let v = f.v, src = f.src;
-      if (o.bls || o.kcal != null) { const m = aiFood({ name: x.name, bls: o.bls || x.bls, alt: x.alt, kcal: o.kcal != null ? o.kcal : x.kcal, protein: o.protein != null ? o.protein : x.protein, fat: o.fat != null ? o.fat : x.fat, carbs: o.carbs != null ? o.carbs : x.carbs }, gr || f.gr, 0.1)[0]; if (m && m.v) { v = m.v; src = m.src; } }
-      return { label: o.label, v, src, gr };
-    }).filter(o => o.v);
-    // Nur fragen, wenn es bei der gegessenen Menge mehr als 30 kcal ausmacht (Jakob)
-    if (opts.length >= 2) { const ks = opts.map(o => kcalAt(o.v, o.gr || f.gr)); if (Math.max(...ks) - Math.min(...ks) <= 30) return null; }
-    return { text: x.frage, opts };
-  };
+  const buildFoods = buildFoodsFor, makeQ = makeFoodQ;
   // Auswerten nacheinander, nie doppelt gleichzeitig
   let queue = Promise.resolve();
   const evalText = () => { const said = txt.value.trim(); if (!said) return queue; txt.value = ''; grow(); queue = queue.then(() => evalNow(said)); return queue; };
@@ -611,7 +687,7 @@ function openDiary(name, ds, back) {
         r = { foods: [], plans: {} };
         for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
         for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
-        r.foods.push(...buildFoods(d.foods || []));
+        r.foods.push(...await buildFoods(d.foods || []));
       }
     }
     if (!r) r = parseDiary(said, ds);
@@ -665,7 +741,20 @@ function openDiary(name, ds, back) {
   // Wohin das Diktat schreibt: ins große Feld oder in die Antwort auf eine Rückfrage
   const mainTgt = { el: txt, ph: 'Oder hier eintippen', grow, mic, done: () => evalText(), lbl: m => { micLbl.textContent = m ? 'Ich höre zu. Fertig? Nochmal tippen.' : 'Tippen und sprechen'; } };
   let tgt = mainTgt;
-  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; if (SR && !LIVE_OFF) return startLive(); startRecording(); };
+  // Zuerst Live-Diktat über die Cloud (nur eine Mikrofon-Abfrage, Text fließt mit), sonst Spracherkennung des Geräts, sonst Aufnahme
+  const startRT = async () => {
+    const T = tgt, base = T.el.value.trim(); let cancel = false;
+    live = { stop: () => { cancel = true; } };
+    T.mic.classList.add('rec'); T.el.classList.add('livetxt'); T.el.placeholder = 'Was du sagst, erscheint hier'; T.lbl('rec'); setStatus('');
+    const off = () => { T.mic.classList.remove('rec'); T.el.classList.remove('livetxt'); T.el.placeholder = T.ph; T.lbl(''); T.mic.style.setProperty('--lv', '0'); };
+    const show = t => { T.el.value = [base, t].filter(Boolean).join(', '); T.grow(); };
+    let c;
+    try { c = await rtStart({ onText: show, onLevel: v => T.mic.style.setProperty('--lv', v.toFixed(3)) }); }
+    catch (err) { live = null; off(); if (cancel) return; return SR && !LIVE_OFF ? startLive() : startRecording(); }
+    if (cancel) { c.cancel(); live = null; off(); return; }
+    live = { stop: async () => { live = null; setStatus('Einen Moment …'); const t = await c.stop(); off(); show(t); setStatus(''); if (T.el.value.trim()) T.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
+  };
+  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; if (typeof rtStart === 'function' && !RT_OFF) return startRT(); if (SR && !LIVE_OFF) return startLive(); startRecording(); };
   mic.addEventListener('click', () => listen(mainTgt));
   const qTgt = { el: qIn, ph: 'Antworten …', grow: qGrow, mic: qMic, done: () => answerQ(), lbl: () => { } };
   qMic.addEventListener('click', () => listen(qTgt));
@@ -703,9 +792,15 @@ function openDiary(name, ds, back) {
   // Beim Schließen oder Tag wechseln: Aufnahme beenden, Getipptes auswerten, alles speichern
   const flush = () => { stopRec(); evalText(); const pend = !!saveT; clearTimeout(saveT); saveT = 0; queue.then(() => { if (pend || dirty) return persist(true); }); };
   const go = n => { flush(); openDiary(name, ymd(addDays(dt, n)), back); };
+  // Vorlagen (z. B. Standard-Frühstück): ein Tipp trägt sie ein, lang drücken löscht. Anlegen über den Assistenten oder „+ Vorlage“
+  function tplRow() {
+    const mine = vorlagen.filter(v => v.who === name);
+    const add = h('button', { class: 'tpl dim', onclick: () => newTpl(name, txt.value.trim() || e.text || '') }, '+ Vorlage');
+    return h('div', { class: 'tpls' }, ...mine.map(v => onLong(h('button', { class: 'tpl', onclick: () => { queue = queue.then(() => evalNow(v.text)); } }, v.name), () => actionSheet(v.name, [['Bearbeiten', () => newTpl(name, v.text, v)], ['Löschen', () => db.collection('vorlagen').doc(v.id).delete(), 'red']]))), add);
+  }
   openSheet('Was hast du gegessen?', [h('div', { class: 'dy' },
     h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => go(-1) }, ic('chevron-left')), h('div', { text: dlabel }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => go(1) }, ic('chevron-right'))),
-    h('div', { class: 'dygrp dyadd' }, h('div', { class: 'dybigwrap' }, mic, micLbl), h('div', { class: 'dyline' }, txt), status,
+    h('div', { class: 'dygrp dyadd' }, h('div', { class: 'dybigwrap' }, mic, micLbl), h('div', { class: 'dyline' }, txt), status, tplRow(),
       h('div', { class: 'dyacts' },
         h('button', { class: 'dyact', onclick: () => searchFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>'), 'Suchen'),
         h('button', { class: 'dyact', onclick: () => scanFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>'), 'Strichcode'),

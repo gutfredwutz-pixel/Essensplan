@@ -80,11 +80,25 @@ function todoRow(x, mode) {
   if (mode === 'later' && x.date) { const d = parseYmd(x.date); meta = x.date === ymd(addDays(new Date(), 1)) ? 'Morgen' : `${WD[(d.getDay() + 6) % 7]}, ${d.getDate()}. ${MON[d.getMonth()].slice(0, 3)}`; }
   if (mode === 'rep') meta = repLabel(x.repeat);
   meta = [meta, x.time || ''].filter(Boolean).join(', ');
-  return lrow({ class: 'lr' + (done ? ' done' : '') },
+  const row = lrow({ class: 'lr' + (done ? ' done' : '') },
     mode === 'rep' ? h('span', { class: 'rp' }, svgEl('<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>'))
       : h('button', { class: 'ckb' + (done ? ' x' : ''), 'aria-label': 'Erledigt', onclick: () => toggleTodo(x) }),
     h('span', { class: 'tx tap', text: x.text, onclick: () => openTodo(x) }),
     meta ? h('span', { class: 'n', text: meta }) : null);
+  return onLong(row, () => todoMenu(x));
+}
+// Lang drücken auf ein To-do: verschieben, erledigen, löschen (Jakob, Dez. 2026)
+const moveTodo = (x, ds) => db.collection('todos').doc(x.id).update({ date: ds, done: false, doneOn: '' });
+function todoMenu(x) {
+  const t = today(), tm = ymd(addDays(new Date(), 1)), ue = ymd(addDays(new Date(), 2));
+  const done = isDone(x, t), del = () => db.collection('todos').doc(x.id).delete();
+  if (x.repeat) return actionSheet(x.text, [[done ? 'Nicht erledigt' : 'Erledigt', () => toggleTodo(x)], ['Bearbeiten', () => openTodo(x)], ['Löschen', del, 'red']]);
+  actionSheet(x.text, [
+    (x.date || t) <= t ? ['Auf morgen', () => { moveTodo(x, tm); toast('Auf morgen verschoben'); }] : ['Auf heute', () => moveTodo(x, t)],
+    ['Auf übermorgen', () => { moveTodo(x, ue); toast('Auf ' + WDL[parseYmd(ue).getDay()] + ' verschoben'); }],
+    ['Anderer Tag', () => openTodo(x)],
+    [done ? 'Nicht erledigt' : 'Erledigt', () => toggleTodo(x)],
+    ['Löschen', del, 'red']]);
 }
 // „+ Neu“: ganze Zeile antippbar, öffnet das Fenster zum Anlegen
 function addRow(ph, onAdd, kind) {
@@ -128,14 +142,15 @@ function addTodo(text, date) { db.collection('todos').doc().set({ who: me(), tex
 function openTodo(x) {
   const up = o => { Object.assign(x, o); db.collection('todos').doc(x.id).update(o); };
   const ti = h('input', { class: 'nwin', value: x.text, onchange: e => e.target.value.trim() && up({ text: cap(e.target.value.trim()) }) });
-  const di = h('input', { class: 'nwtime', type: 'date', value: x.date || today(), onchange: e => up({ date: e.target.value || today() }) });
+  const di = h('input', { class: 'nwtime', type: 'date', value: x.date || today(), onchange: e => { up({ date: e.target.value || today() }); draw(); } });
   const hi = h('input', { class: 'nwtime', type: 'time', value: x.time || '', onchange: e => { up({ time: e.target.value }); draw(); } });
   const body = h('div', { class: 'nwbody' });
   const opts = (list, cur, fn) => h('div', { class: 'nwopts' }, ...list.map(([k, l]) => h('button', { class: k === cur ? 'on' : '', onclick: () => fn(k) }, l)));
   const draw = () => {
     const cur = x.remind === undefined || x.remind === '' ? '15' : String(x.remind);
     body.replaceChildren(...[
-      h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: x.repeat ? 'Ab' : 'Tag' }), di),
+      x.repeat ? null : h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }), opts([[today(), 'Heute'], [ymd(addDays(new Date(), 1)), 'Morgen'], [ymd(addDays(new Date(), 2)), 'Übermorgen']], x.date || today(), k => { up({ date: k, done: false, doneOn: '' }); di.value = k; draw(); })),
+      h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: x.repeat ? 'Ab' : 'Datum' }), di),
       h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: 'Uhrzeit' }), hi),
       x.time ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Erinnern' }), opts(REMIND, cur, k => { up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
       h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wiederholen' }), opts(REPEAT, x.repeat || '', k => { up({ repeat: k }); draw(); })),
@@ -189,6 +204,7 @@ function inputBlock() {
   const row = (label, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: label }), h('span', { class: 'n', text: val || 'Eintragen' }), h('span', { class: 'chev', text: '›' }));
   return [secHead('Eintragen'), h('div', { class: 'ln' },
     row('Training', trTxt, () => openTraining()),
+    row('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)),
     row('Gegessen', logged ? ((n => n === 1 ? '1 Eintrag' : `${n} Einträge`)((diary[me() + '_' + t].foods || []).length)) : '', () => openDiary(me(), t, render)))];
 }
 // Start: Kalorien und Makros von heute auf einen Blick, Antippen öffnet alle Nährwerte des Tages

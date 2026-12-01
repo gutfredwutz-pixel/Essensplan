@@ -45,6 +45,23 @@ async function getMic() {
   MIC = await navigator.mediaDevices.getUserMedia({ audio: true }); return MIC;
 }
 function releaseMic() { clearTimeout(micT); if (MIC) MIC.getAudioTracks().forEach(t => t.enabled = false); micT = setTimeout(() => { if (MIC) MIC.getTracks().forEach(t => t.stop()); MIC = null; }, 180000); }
+// Lang drücken (Jakob, Dez. 2026): kurzes Menü mit den häufigsten Aktionen. Ein danach folgender Tipp wird geschluckt.
+function onLong(el, fn) {
+  let t = 0, x0 = 0, y0 = 0, fired = false;
+  const go = (x, y) => { fired = false; x0 = x; y0 = y; clearTimeout(t); t = setTimeout(() => { fired = true; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } fn(); }, 450); };
+  const mv = (x, y) => { if (Math.abs(x - x0) > 8 || Math.abs(y - y0) > 8) clearTimeout(t); };
+  el.addEventListener('touchstart', e => go(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.addEventListener('touchmove', e => mv(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.addEventListener('touchend', e => { clearTimeout(t); if (fired) { e.preventDefault(); } }, { passive: false });
+  el.addEventListener('touchcancel', () => clearTimeout(t));
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!fired) { fired = true; fn(); } });
+  el.addEventListener('click', e => { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  return el;
+}
+// Menü als schlichte Textzeilen von unten (Apple-Sheet), letzte Zeile darf rot sein (Löschen)
+function actionSheet(title, acts) {
+  openSheet(title, [h('div', { class: 'acts' }, ...acts.filter(Boolean).map(([label, fn, cls]) => h('button', { class: 'act' + (cls ? ' ' + cls : ''), onclick: () => { closeSheet(); fn(); } }, label)))]);
+}
 function svgEl(markup) { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; }
 const norm = s => (s || '').toLowerCase().trim().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ');
 const slug = s => norm(s).replace(/ /g, '-').slice(0, 80) || 'x';
@@ -88,7 +105,7 @@ function catOf(name) {
 /* ============ Zustand ============ */
 let db = null, sample = null, dict = null, userCap = null, canWrite = true;
 let items = [], plan = [], recipes = [], known = new Map(), profiles = {}, diary = {};
-let todos = [], goals = [], sleeps = [], trainings = [], pushes = null; const PAGES = {}; // Seiten aus start.js
+let todos = [], goals = [], sleeps = [], trainings = [], pushes = null, journal = [], suppSkips = [], vorlagen = []; const PAGES = {}; // Seiten aus start.js
 let tab = 'start', view = 'week', anchor = (() => { const t = dayOnly(new Date()); try { return localStorage.getItem('ep_weekstart') === 'mo' ? new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((t.getDay() + 6) % 7)) : t; } catch (e) { return t; } })(), monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let loaded = { items: false, plan: false, recipes: false };
 try { const s = localStorage.getItem('ep_view'); if (s === 'month' || s === 'week') view = s; } catch (e) { }
@@ -150,6 +167,7 @@ function startData() {
   const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; done(); render(); }, e => { lastErr = (e && (e.message || e.code)) || ''; setStatus('Fehler beim Laden'); console.error(e); });
   sub('items', v => items = v); sub('plan', v => plan = v); sub('recipes', v => recipes = v);
   sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
+  sub('journal', v => journal = v); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
   db.collection('push').onSnapshot(snap => { const first = pushes === null; pushes = snap.docs.map(x => ({ id: x.id, ...x.data() })); if (first) pushSync(); });
   db.collection('known').onSnapshot(snap => { known = new Map(snap.docs.map(x => [x.id, x.data()])); });
   db.collection('settings').onSnapshot(snap => { const d = snap.docs.find(x => x.id === 'household'); hhSet = d ? d.data() : {}; if (tab === 'set') render(); });
@@ -1016,12 +1034,26 @@ function itemRow(i) {
     setTimeout(() => { wrap.style.transition = 'height .24s cubic-bezier(.4,0,.2,1), opacity .2s'; wrap.style.height = '0px'; wrap.style.opacity = '0'; }, 170);
     setTimeout(toggle, 420);
   }
-  makeSwipe(wrap, row, intoCart, del);
+  makeSwipe(wrap, row, intoCart, del, () => itemMenu(i, intoCart, del));
   return wrap;
 }
+function itemMenu(i, intoCart, del) {
+  actionSheet(i.name + (i.qty ? ' / ' + i.qty : ''), [
+    ['Menge ändern', () => editQty(i)],
+    ['Umbenennen', () => renameItem(i)],
+    ['In den Wagen', intoCart],
+    ['Löschen', del, 'red']]);
+}
+function renameItem(i) {
+  const q = h('input', { class: 'inp', value: i.name, enterkeyhint: 'done' });
+  const save = () => { const v = cap(q.value.trim()); closeSheet(); if (v && v !== i.name) queue('items/' + i.id, () => db.collection('items').doc(i.id).update({ name: v, category: catOf(v) })); };
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+  openSheet('Umbenennen', [q, h('div', { class: 'actions' }, h('button', { class: 'btn p', onclick: save }, 'Speichern'))]);
+  setTimeout(() => q.focus(), 250);
+}
 function closeSwipe() { if (openSwipe) { const w = openSwipe; openSwipe = null; w._set(0, true); } }
-function makeSwipe(wrap, row, onTap, onDelete) {
-  const OPEN = 176;
+function makeSwipe(wrap, row, onTap, onDelete, onLongPress) {
+  const OPEN = 176; let lpT = 0, lp = false;
   let sx = 0, sy = 0, dx = 0, base = 0, mode = 0, t0 = 0; // mode: 0 offen, 1 waagerecht, -1 senkrecht
   const set = (x, anim) => {
     dx = Math.max(0, x);
@@ -1031,9 +1063,10 @@ function makeSwipe(wrap, row, onTap, onDelete) {
     wrap.classList.toggle('far', dx > wrap.offsetWidth * 0.6);
   };
   wrap._set = set;
-  const start = (x, y, target) => { if (target.closest('.cb,.note-line')) return false; sx = x; sy = y; t0 = Date.now(); mode = 0; base = dx; return true; };
+  const start = (x, y, target) => { if (target.closest('.cb,.note-line')) return false; sx = x; sy = y; t0 = Date.now(); mode = 0; base = dx; lp = false; clearTimeout(lpT); if (onLongPress) lpT = setTimeout(() => { if (mode === 0 && !dx) { lp = true; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } onLongPress(); } }, 450); return true; };
   const move = (x, y, ev) => {
     const mx = sx - x, my = y - sy;
+    if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(lpT);
     if (mode === 0) { if (Math.abs(mx) > 5 && Math.abs(mx) > Math.abs(my)) { mode = 1; if (openSwipe && openSwipe !== wrap) closeSwipe(); } else if (Math.abs(my) > 8) mode = -1; }
     if (mode !== 1) return;
     if (ev && ev.cancelable) ev.preventDefault();
@@ -1041,6 +1074,7 @@ function makeSwipe(wrap, row, onTap, onDelete) {
     set(v, false);
   };
   const end = () => {
+    clearTimeout(lpT); if (lp) { lp = false; return; }
     if (mode === -1) return;
     if (mode === 0) { if (dx > 0) { closeSwipe(); set(0, true); } else onTap(); return; }
     const w = wrap.offsetWidth, flick = Date.now() - t0 < 300;
@@ -1269,7 +1303,7 @@ function openRecipeView(r) {
 let sheetStack = []; let sheetBack = null;
 function openSheet(title, content) {
   sheetBack = null;
-  const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh');
+  const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh', 'chsheet');
   s.replaceChildren(h('div', { class: 'grab' }), h('div', { class: 'shead' }, h('h2', { text: title }), h('button', { class: 'ib xclose', 'aria-label': 'Schließen', onclick: closeSheet }, ic('xmark'))), ...content.filter(Boolean));
   s.style.transition = ''; s.style.transform = ''; ov.style.removeProperty('--ovo'); ov.classList.remove('out');
   s.classList.toggle('full', !!topSheet); ov.classList.add('on'); s.scrollTop = 0; lockBody(true); barColor();
@@ -1343,7 +1377,7 @@ async function addPlan(p) {
   const body = { date: p.date, meal: p.meal || '', title: p.title, recipeId: p.recipeId || null, listed: false, by: me(), created: Date.now() };
   await queue('plan/' + ref.id, () => ref.set(body));
   const r = recipeOf(body);
-  if (r && (r.ingredients || []).length) await listForPlans([{ planId: ref.id, r }]);
+  if (r && (r.ingredients || []).length && !p.noList) await listForPlans([{ planId: ref.id, r }]);
   else toast(body.title + ' eingetragen');
 }
 // Zutaten mehrerer eingeplanter Rezepte auf die Liste; Gewürze vorher abfragen

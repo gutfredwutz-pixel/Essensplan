@@ -1765,6 +1765,61 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 .dyqmic{flex:none;border:0;background:none;color:var(--ink);width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
 .dyqmic .fa,.dyqmic svg{width:20px;height:20px;fill:currentColor}
 .dyqmic.rec{color:#ff7aa8}
+/* Assistent, Befinden, Lang-Drücken-Menü, Vorlagen (Dez. 2026) */
+#aib{position:fixed;right:16px;bottom:calc(var(--bot) + 90px);z-index:21;width:50px;height:50px;border:0;border-radius:50%;background:#F2F2F4;color:#000;display:grid;place-items:center;cursor:pointer;transition:transform .12s ease,opacity .12s}
+#aib:active{transform:scale(.94);opacity:.85}
+#aib svg{width:27px;height:27px;fill:#000}
+#aib svg .dot{fill:#ff7aa8}
+.acts{display:flex;flex-direction:column;padding:0 0 10px}
+.act{border:0;background:none;text-align:left;font:inherit;font-size:17.5px;color:var(--ink);padding:14px 2px;cursor:pointer}
+.act:active{opacity:.6}
+.act.red{color:#ff6b6b}
+.tpls{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 0}
+.tpl{border:0;background:none;padding:4px 0;font:inherit;font-size:15.5px;color:var(--ink);font-weight:600;cursor:pointer}
+.tpl.dim{color:var(--ink3);font-weight:500}
+.tpl:active{opacity:.6}
+.bf .pnav{margin-bottom:6px}
+.bfsc{display:flex;align-items:center;gap:16px}
+.bfsc .nwopts{gap:6px 18px}
+.bfsc .nwopts button{min-width:16px;font-variant-numeric:tabular-nums}
+.bfe{font-size:13px;color:var(--ink3);min-width:52px}
+.bfe:last-child{min-width:0}
+.bfin{text-align:left!important;width:100%;resize:none;line-height:1.4;padding:4px 0;outline:0}
+.bfin::placeholder{color:var(--ink3)}
+.bfpics{display:flex;flex-wrap:wrap;gap:10px}
+.bfpic{width:76px;height:76px;border-radius:50%;overflow:hidden;border:0;padding:0;background:#1C1C1E;color:var(--ink3);font-size:28px;cursor:pointer}
+.bfpic img{width:100%;height:100%;object-fit:cover;display:block}
+.bfbig{width:100%;border-radius:18px;display:block}
+.bflink{align-self:flex-start;border:0;background:none;padding:4px 0;font:inherit;font-size:16.5px;color:var(--ink);font-weight:600;cursor:pointer}
+.sheet.chsheet{display:flex;flex-direction:column;padding-bottom:0}
+.chwrap{flex:1}
+.chat{display:flex;flex-direction:column;gap:22px;padding:4px 0 24px}
+.chhello{font-size:19px;font-weight:600;line-height:1.4;color:var(--ink);margin-bottom:6px}
+.chidea{border:0;background:none;text-align:left;font:inherit;font-size:16px;line-height:1.4;color:var(--ink2);padding:6px 0;cursor:pointer}
+.chidea:active{opacity:.6}
+.cm{display:flex;flex-direction:column;gap:6px;max-width:100%}
+.cm.u{align-items:flex-end;padding-left:44px}
+.cm.u .cmt{color:var(--ink2);text-align:right}
+.cm.a{padding-right:16px}
+.cmt{font-size:16.5px;line-height:1.5;color:var(--ink);white-space:pre-wrap}
+.cmt.dim{color:var(--ink3)}
+.cmimg{font-size:13px;color:var(--ink3)}
+.cmn{align-self:flex-start;border:0;background:none;text-align:left;font:inherit;font-size:14.5px;line-height:1.4;color:var(--ink3);padding:2px 0}
+.cmn.tap{color:var(--ink);cursor:pointer}
+.chbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(var(--bot) + 14px);border-top:1px solid var(--line)}
+.chrow{display:flex;align-items:flex-end;gap:10px}
+.chfield{flex:1;display:flex;align-items:flex-end;gap:6px;min-width:0;border-bottom:1px solid #3A3A3C}
+.chin{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16.5px;line-height:1.4;resize:none;outline:0;padding:9px 0}
+.chin::placeholder{color:var(--ink3)}
+.chmic,.chpic,.chsend{flex:none;border:0;background:none;color:var(--ink);width:40px;height:40px;display:grid;place-items:center;cursor:pointer;position:relative}
+.chmic .fa,.chpic .fa{width:19px;height:19px;fill:currentColor}
+.chpic{color:var(--ink3)}
+.chmic.rec{color:#ff7aa8}
+.chmic.rec::after{content:'';position:absolute;inset:4px;border-radius:50%;border:1.5px solid #ff7aa8;transform:scale(calc(1 + var(--lv,0) * .5));opacity:calc(.3 + var(--lv,0))}
+.chsend{background:#F2F2F4;color:#000;border-radius:50%;width:36px;height:36px;margin-bottom:2px}
+.chsend svg{width:20px;height:20px;fill:none;stroke:#000;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chphoto{font-size:13.5px;color:var(--ink3);margin:0 0 6px 50px}
+.chclear{border:0;background:none;font:inherit;font-size:15.5px;color:var(--ink3);padding:4px 0;cursor:pointer}
 </style>
 </head>
 <body data-tab="start">
@@ -1798,6 +1853,7 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 <script src="nutridesc.js"></script>
 <script src="variants.js"></script>
 <script src="app.js"></script>
+<script src="diktat.js"></script>
 <script src="diaryfoods.js"></script>
 <script src="tagebuch.js"></script>
 <script src="produkte.js"></script>
@@ -1805,5 +1861,6 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 <script src="news.js"></script>
 <script src="vorrat.js"></script>
 <script src="supplemente.js"></script>
+<script src="assistent.js"></script>
 </body>
 </html>
