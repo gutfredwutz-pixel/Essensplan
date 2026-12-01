@@ -1822,6 +1822,40 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 .chclear{border:0;background:none;font:inherit;font-size:15.5px;color:var(--ink3);padding:4px 0;cursor:pointer}
 /* Rezeptansicht: die spätere Balken-Regel .mb (Nährwert-Zeilen) hat die Kreise im Rezept verformt */
 .nutri2 .mb{width:auto;height:auto;background:none;margin:0;border-radius:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+/* ===== Dez. 2026: Überarbeitung nach Jakobs Liste ===== */
+/* Feste Seiten: nichts lässt sich verschieben, keine Scrollbalken, kein Markieren beim Drücken */
+html,body{overscroll-behavior:none;scrollbar-width:none}
+::-webkit-scrollbar{display:none;width:0;height:0}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable],.art,.chmsg,.chm{-webkit-user-select:text;user-select:text}
+/* Knöpfe: Rechtecke mit leicht runden Ecken (Jakob), Antippen = kurz kleiner und heller */
+.qbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 4px 44px}
+.qb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0;border-radius:10px;background:#1C1C1E;color:#F2F2F4;padding:14px 12px 13px;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s;min-width:0}
+.qb:active,.box:active,.tpl:active,.nwopts button:active{transform:scale(.97);background:#2C2C2E!important}
+.qbl{font-size:16px;font-weight:650}
+.qbv{font-size:13.5px;color:#8E8E93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html .ln.pad.box,html .ln.box{background:#1C1C1E!important;border-radius:10px!important;padding:16px 16px 18px!important;transition:transform .12s,background .12s}
+.ln.box .big{align-items:center}.ln.box .big .chev{margin-left:auto;color:#8E8E93;font-size:22px}
+/* Nährstoff-Gruppen: zugeklappt mit Bewertung und Balken, Antippen klappt auf */
+.grps{margin:0 4px 44px}
+.grph{display:flex;align-items:center;gap:12px;padding:13px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.grph:active{opacity:.7}
+.grph .gt{flex:1;min-width:0;font-size:16px;font-weight:600;color:#F2F2F4}
+.grph .gw{font-size:14.5px}
+.gw.g{color:var(--lv-g)}.gw.y{color:var(--lv-y)}.gw.o{color:var(--lv-o)}.gw.r{color:var(--lv-r)}
+.grph .mb{width:72px;margin-left:0}
+.gchev{width:9px;height:9px;border:solid #8E8E93;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s;flex:none;margin-right:2px}
+.grph.open .gchev{transform:rotate(-135deg) translate(-2px,-2px)}
+html .grp .ln.nutl{margin:0 0 10px!important;padding:0 0 0 2px!important}
+.grp .ln.nutl .lr{padding:9px 0!important}
+.grp .ln.nutl .tx{color:#C7C7CC}
+/* Balken in der Monatsansicht alle gleich breit (vorher machte die Zahl unter einem Balken ihn breiter) */
+.bars>div{flex:1 1 0!important;min-width:0}
+.bars>div>span{white-space:nowrap;overflow:visible;width:0;display:flex;justify-content:center}
+/* Standard-Mahlzeiten im Eintragen-Fenster */
+.dy .tpls{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.dy .tpl{border:0;border-radius:10px;background:#1C1C1E;color:#F2F2F4;font:inherit;font-size:15px;font-weight:600;padding:10px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s}
+.nwtext{width:100%;box-sizing:border-box;border:0;background:none;color:#F2F2F4;font:inherit;font-size:16.5px;line-height:1.45;padding:6px 0;resize:none;outline:0;min-height:80px}
 </style>
 </head>
 <body data-tab="start">

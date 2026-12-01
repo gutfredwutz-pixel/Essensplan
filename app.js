@@ -333,6 +333,7 @@ function renderSettings() {
     ['Gewürze aus Rezepten', sp, () => [seg('ep_spices', [['ask', 'Nachfragen'], ['all', 'Immer'], ['none', 'Nie']], 'ask'), note('Ob Gewürze beim Einplanen eines Rezepts auf die Einkaufsliste kommen.')]],
     ['Nie auf die Liste', `${nv} Sachen`, () => SUBNEVER()],
     ['Mitteilungen', pushDoc() ? 'An' : '', () => pushPage(note, seg)],
+    ['Standard-Mahlzeiten', (n => n ? String(n) : '')(vorlagen.filter(v => v.who === who).length), () => tplPage(who)],
     ['Meine Lebensmittel', myFoods.length ? `${myFoods.length}` : '', () => myFoodsPage(note)],
     ['KI', '', () => [aiCard()]],
     ['Spracherkennung', LS.get('ep_asr') ? 'Geladen' : '', () => [note('Fürs Diktieren und für Videos. Am besten einmal im WLAN laden, danach geht es auch offline.'), asrBtn, asrProg]]];
@@ -1013,7 +1014,7 @@ function listNutrition() {
   const onList = n => items.some(it => canon(it.name) === canon(n));
   const score = new Map();
   const every = new Set(EVERYDAY.map(canon)), jodOk = (pf || {}).jodsalz !== 'ja';
-  low.filter(r => !NO_FOOD_TIP.has(r.i)).forEach(r => (GOOD_SRC[r.i] || []).forEach(([n], j) => { if (!(every.has(canon(n)) || (n === 'Jodsalz' && jodOk)) || !dietOk(n) || onList(n) || (typeof inPantry === 'function' && inPantry(n))) return; const s = score.get(n) || { n, w: 0, for: [], rows: [] }; s.w += (6 - Math.min(5, j)) * (1 + (60 - r.pct) / 60); s.for.push(r.name); s.rows.push(r); score.set(n, s); }));
+  low.filter(r => !NO_FOOD_TIP.has(r.i) || (r.i === 22 && jodOk)).forEach(r => (GOOD_SRC[r.i] || []).forEach(([n], j) => { if (r.i === 22 && n !== 'Jodsalz') return; if (!(every.has(canon(n)) || (n === 'Jodsalz' && jodOk)) || !dietOk(n) || onList(n) || (typeof inPantry === 'function' && inPantry(n))) return; const s = score.get(n) || { n, w: 0, for: [], rows: [] }; s.w += (6 - Math.min(5, j)) * (1 + (60 - r.pct) / 60); s.for.push(r.name); s.rows.push(r); score.set(n, s); }));
   const best = [...score.values()].sort((x, y) => y.w - x.w).slice(0, 8);
   return { cov, rows, low, best, counted, who, nDays: days.length, hasProfile: !!pf };
 }
@@ -1863,7 +1864,7 @@ const EVERYDAY = ['Haferflocken', 'Vollkornbrot', 'Naturreis', 'Vollkornnudeln',
   'Brokkoli', 'Spinat', 'Paprika rot', 'Karotten', 'Tomaten', 'Zucchini', 'Champignons', 'Feldsalat', 'Rucola', 'Grünkohl', 'Rosenkohl', 'Blumenkohl', 'Erbsen', 'Edamame',
   'Bananen', 'Äpfel', 'Orangen', 'Kiwis', 'Himbeeren', 'Heidelbeeren', 'Mandeln', 'Walnüsse', 'Haselnüsse', 'Kürbiskerne', 'Sonnenblumenkerne', 'Leinsamen', 'Erdnüsse', 'Avocado', 'Rapsöl'];
 // Für diese Nährstoffe ist ein Lebensmittel nicht die richtige Antwort (Sonne, Jodsalz, Supplement)
-const NO_FOOD_TIP = new Set([9]);
+const NO_FOOD_TIP = new Set([9, 22]); // Vitamin D über Sonne/Supplement, Jod über Jodsalz (Jakob: Eier, Quark, Muscheln für Jod sind Quatsch)
 function dietOk(name) {
   const pf = profiles[me()] || {}, cat = catOf(canonName(name));
   if (isNever(name)) return false;

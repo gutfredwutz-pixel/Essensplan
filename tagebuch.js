@@ -490,13 +490,46 @@ function regrams(f) {
 const kcalAt = (v, g) => v && g ? Math.round(v[0] * g / 100) : 0;
 let LIVE_OFF = false; try { if (LS.get('ep_livesr') === 'off') LS.set('ep_livesr', ''); } catch (x) { }
 // KI-Zeilen in Einträge umwandeln: Datenbank-Zuordnung, Gruppe (Bratfett gehört zum Gericht), Rückfrage mit Auswahl
+// Stückzahl ohne Gewicht („2 Äpfel“, „1 Ei“): Gramm aus der eigenen Liste der Stückgewichte statt aus der Schätzung der KI
+// (Jakob, Dez. 2026: aus 2 Äpfeln wurden 300 g). Gibt die Gramm zurück oder null.
+function pieceGrams(x) {
+  const lab = norm(String(x.label || '').replace(/(\d),(\d)/g, '$1.$2').replace(/½/g, '0.5'));
+  if (!lab || /\b(g|gr|gramm|kg|ml|l|liter|el|tl|essloffel|teeloffel|handvoll|portion|portionen|teller|becher|glas|tasse|schale|schussel|scheibe|scheiben|packung|dose|flasche|riegel|tafel|kugel|scoop|messloffel)\b/.test(lab)) return null;
+  const w = lab.split(' ').find(t => /^\d+(\.\d+)?$/.test(t) || DNUM[t] != null); if (!w) return null;
+  const num = /^\d/.test(w) ? +w : DNUM[w]; if (!(num > 0) || num > 20) return null;
+  const ws = norm(String(x.name || '')).split(' ').filter(Boolean); if (!ws.length) return null;
+  const m = findExact(ws); if (!m || m.n !== ws.length || /^Ähnlich/.test(m.f.src || '')) return null;
+  const pc = m.f.piece; if (!pc || pc === 100 && !DF_IDX.has(ws.join(' '))) return null;
+  const size = /\b(gross|grosse|grossen|grosser|riesig)/.test(lab) ? 1.3 : /\bklein/.test(lab) ? 0.75 : 1;
+  return Math.round(num * pc * size);
+}
+// Markenprodukte (z. B. „ESN Designer Bar“): Werte von der Packung über Open Food Facts statt einer Schätzung
+async function brandFood(x) {
+  if (!x.marke || typeof offSearch !== 'function') return null;
+  const q = String(x.marke).trim(); if (q.length < 3) return null;
+  const r = await Promise.race([offSearch(q), new Promise(res => setTimeout(() => res(null), 5000))]).catch(() => null);
+  if (!r || !r.length) return null;
+  const ws = norm(q).split(' ').filter(w => w.length >= 3);
+  const ok = r.filter(p => { const k = norm(`${p.brand} ${p.name}`); return ws.filter(w => k.includes(w)).length >= Math.max(1, Math.ceil(ws.length * 0.6)); });
+  if (!ok.length) return null;
+  const est = +x.kcal || 0;
+  ok.sort((a, b) => (est ? Math.abs(a.v[0] - est) - Math.abs(b.v[0] - est) : 0));
+  return ok[0];
+}
 async function buildFoodsFor(xs) {
   const out = [], gidOf = {};
-  const ms = await aiMatch(xs).catch(() => null);
+  for (const x of xs) { const pg = pieceGrams(x); if (pg) { x.grams = pg; x.stueck = true; } }
+  const [ms, brands] = await Promise.all([aiMatch(xs).catch(() => null), Promise.all(xs.map(x => brandFood(x).catch(() => null)))]);
   for (const [k, x] of xs.entries()) {
-    const g = Math.max(1, Math.round(+x.grams || 100)), gid = Math.random().toString(36).slice(2, 9), fs = ms ? aiFoodPicked(x, g, ms[k]) : aiFood(x, g);
+    let g = Math.max(1, Math.round(+x.grams || 100)), fs;
+    const gid = Math.random().toString(36).slice(2, 9), b = brands[k], own = typeof findMine === 'function' && findMine(norm(x.name || '').split(' '));
+    if (b && !own) {
+      const cnt = (String(x.label || '').match(/^\s*(\d+)/) || [])[1];
+      if (b.portion && cnt && !/\d\s*(g|ml)\b/i.test(x.label || '')) g = +cnt * b.portion;
+      fs = [{ name: cap(String(x.name || b.name).trim()), amt: x.label || `${g} g`, gr: g, portion: b.portion || g, piece: b.portion || g, v: b.v, src: `${b.brand ? b.brand + ' ' : ''}${b.name} (Packungswerte, Open Food Facts)` }];
+    } else fs = ms ? aiFoodPicked(x, g, ms[k]) : aiFood(x, g);
     fs.forEach(f => { f.gid = gid; f.check = false; });
-    if (fs.length === 1) { const q = makeFoodQ(x, fs[0]); if (q) fs[0].q = q; }
+    if (fs.length === 1 && !(b && !own)) { const q = makeFoodQ(x, fs[0]); if (q) fs[0].q = q; }
     gidOf[norm(x.name || '')] = gid; out.push(...fs.map(f => [f, x]));
   }
   for (const [f, x] of out) if (x.zu && gidOf[norm(x.zu)]) f.gid = gidOf[norm(x.zu)];
@@ -504,6 +537,8 @@ async function buildFoodsFor(xs) {
 }
 function makeFoodQ(x, f) {
   if (!x.frage) return null;
+  // Stückzahl mit Standardgewicht gerechnet: keine reine Größen-Frage (Jakob: lieber vernünftiger Standard als Nachfragen)
+  if (x.stueck && (x.optionen || []).every(o => o && o.grams && !o.bls && o.kcal == null)) return null;
   const opts = (x.optionen || []).filter(o => o && o.label).map(o => {
     const gr = o.grams ? Math.max(1, Math.round(+o.grams)) : null; let v = f.v, src = f.src;
     if (o.bls || o.kcal != null) { const m = aiFood({ name: x.name, bls: o.bls || x.bls, alt: x.alt, kcal: o.kcal != null ? o.kcal : x.kcal, protein: o.protein != null ? o.protein : x.protein, fat: o.fat != null ? o.fat : x.fat, carbs: o.carbs != null ? o.carbs : x.carbs }, gr || f.gr, 0.1)[0]; if (m && m.v) { v = m.v; src = m.src; } }
@@ -540,13 +575,30 @@ async function logFoodText(name, ds, said) {
   return r;
 }
 
-// Vorlage anlegen oder ändern: Name und was drin ist (mit Mengen)
-function newTpl(name, text, v) {
-  const ni = h('input', { class: 'inp', value: v ? v.name : '', placeholder: 'Name, z. B. Standard-Frühstück' });
-  const ti = h('textarea', { class: 'inp', rows: '3', placeholder: 'z. B. 80 g Haferflocken, 250 ml Milch 1,5 %, 1 Apfel' }); ti.value = v ? v.text : text;
-  const save = () => { const n = cap(ni.value.trim()), t = ti.value.trim(); if (!n || !t) return toast('Name und Inhalt eingeben');
-    db.collection('vorlagen').doc(v ? v.id : undefined).set({ who: name, name: n, text: t, created: v ? v.created || Date.now() : Date.now() }); closeSheet(); toast('Vorlage gespeichert'); };
-  openSheet(v ? 'Vorlage ändern' : 'Neue Vorlage', [h('div', { class: 'form' }, ni, ti, h('button', { class: 'btn p done', onclick: save }, 'Speichern'))]);
+// Standard-Mahlzeiten (Sammlung `vorlagen`): Name und was drin ist (mit Mengen). Speichert sich beim Tippen,
+// öffnet sich als Unterseite, damit Wischen zurück dorthin führt, wo man herkam (Jakob, Dez. 2026)
+function tplEdit(name, v, text0, onBack) {
+  const id = v ? v.id : 'v' + Date.now().toString(36); let saved = !!v;
+  const ni = h('input', { class: 'nwin', value: v ? v.name : '', placeholder: 'Name, z. B. Frühstück', autocomplete: 'off', enterkeyhint: 'next' });
+  const ti = h('textarea', { class: 'nwtext', rows: '4', placeholder: 'Was drin ist, mit Mengen. z. B. 80 g Haferflocken, 250 ml Milch 1,5 %, 1 Apfel' }); ti.value = v ? v.text : (text0 || '');
+  const save = () => { const n = cap(ni.value.trim()), t = ti.value.trim(); if (!n || !t) return;
+    db.collection('vorlagen').doc(id).set({ who: name, name: n, text: t, created: v ? v.created || Date.now() : Date.now() }); saved = true; };
+  let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(save, 400); };
+  ni.addEventListener('input', later); ti.addEventListener('input', later);
+  const grow = () => { ti.style.height = 'auto'; ti.style.height = ti.scrollHeight + 'px'; }; ti.addEventListener('input', grow);
+  const back = subSheet(v ? v.name : 'Neue Mahlzeit', [h('div', { class: 'nw' }, ni, h('div', { class: 'nwbody' }, h('div', { class: 'nwlbl', text: 'Inhalt' }), ti,
+    h('div', { class: 'nwnote', text: 'Im Eintragen-Fenster trägt ein Tipp auf den Namen alles auf einmal ein.' }),
+    saved ? h('button', { class: 'nwdel', onclick: () => { db.collection('vorlagen').doc(id).delete(); vorlagen = vorlagen.filter(x => x.id !== id); back(); } }, 'Löschen') : null))],
+    () => { clearTimeout(tm); save(); if (onBack) setTimeout(onBack, 0); });
+  setTimeout(grow, 0); if (!v) setTimeout(() => ni.focus(), 250);
+}
+// Einstellungen > Standard-Mahlzeiten
+function tplPage(name) {
+  const mine = vorlagen.filter(v => v.who === name).sort((a, b) => (a.created || 0) - (b.created || 0));
+  return [h('div', { class: 'ln' }, ...mine.map(v => lrow({ class: 'lr col tap', onclick: () => tplEdit(name, v, '', refreshSet) },
+      h('div', { class: 'top' }, h('span', { class: 'tx', text: v.name }), h('span', { class: 'chev', text: '›' })), h('div', { class: 'sub', text: v.text }))),
+    lrow({ class: 'lr tap addr', onclick: () => tplEdit(name, null, '', refreshSet) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))),
+    h('div', { class: 'sheetnote', text: 'Zum Beispiel dein Standard-Frühstück. Im Eintragen-Fenster stehen sie als Knöpfe, ein Tipp trägt alles ein. Der Assistent kennt sie auch.' })];
 }
 function openDiary(name, ds, back) {
   const id = name + '_' + ds; const old = diary[id];
@@ -793,10 +845,11 @@ function openDiary(name, ds, back) {
   const flush = () => { stopRec(); evalText(); const pend = !!saveT; clearTimeout(saveT); saveT = 0; queue.then(() => { if (pend || dirty) return persist(true); }); };
   const go = n => { flush(); openDiary(name, ymd(addDays(dt, n)), back); };
   // Vorlagen (z. B. Standard-Frühstück): ein Tipp trägt sie ein, lang drücken löscht. Anlegen über den Assistenten oder „+ Vorlage“
+  // Standard-Mahlzeiten: ein Tipp trägt sie ein, lang drücken = ändern (als Unterseite, Wischen führt hierher zurück)
   function tplRow() {
-    const mine = vorlagen.filter(v => v.who === name);
-    const add = h('button', { class: 'tpl dim', onclick: () => newTpl(name, txt.value.trim() || e.text || '') }, '+ Vorlage');
-    return h('div', { class: 'tpls' }, ...mine.map(v => onLong(h('button', { class: 'tpl', onclick: () => { queue = queue.then(() => evalNow(v.text)); } }, v.name), () => actionSheet(v.name, [['Bearbeiten', () => newTpl(name, v.text, v)], ['Löschen', () => db.collection('vorlagen').doc(v.id).delete(), 'red']]))), add);
+    const mine = vorlagen.filter(v => v.who === name).sort((a, b) => (a.created || 0) - (b.created || 0));
+    if (!mine.length) return null;
+    return h('div', { class: 'tpls' }, ...mine.map(v => onLong(h('button', { class: 'tpl', onclick: () => { queue = queue.then(() => evalNow(v.text)); } }, v.name), () => tplEdit(name, v, ''))));
   }
   openSheet('Was hast du gegessen?', [h('div', { class: 'dy' },
     h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => go(-1) }, ic('chevron-left')), h('div', { text: dlabel }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => go(1) }, ic('chevron-right'))),

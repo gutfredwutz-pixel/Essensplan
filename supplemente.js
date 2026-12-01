@@ -1,9 +1,12 @@
 'use strict';
 /* Supplemente prüfen und empfehlen, mit kurzen Rückfragen (Jodsalz, Salzmenge, Sonne).
-   Feste Regeln, keine KI. Bedarf nach DGE, Höchstmengen für Supplemente nach BfR (Stellungnahme 2024).
-   Nur Werte, die belegt sind; für andere Nährstoffe gibt es keine „zu viel“-Warnung. */
+   Feste Regeln, keine KI. Bedarf nach DGE. Jakob (Dez. 2026) will das Maximum herausholen, nicht nur „empfohlen“:
+   Gewarnt wird erst über der sicheren Höchstmenge (EFSA, Tolerable Upper Intake Level), gerechnet aus Essen plus Supplementen.
+   Bei Magnesium und Folsäure zählt nur das Supplement (so legt es die EFSA fest). Ohne belegten Wert keine Warnung. */
 
-const SUPP_MAX = { 9: 20, 22: 100, 20: 6, 19: 250, 21: 6.5, 14: 200 }; // pro Tag aus Supplementen
+// [Höchstmenge pro Tag, nur Supplement zählt?, Quelle]
+const SUPP_UL = { 9: [100, false, 'EFSA 2023'], 22: [600, false, 'EFSA 2006'], 20: [40, false, 'EFSA 2024'], 19: [250, true, 'EFSA 2006'], 21: [25, false, 'EFSA 2006'], 14: [1000, true, 'EFSA 2006, Folsäure'],
+  18: [2500, false, 'EFSA 2012'], 13: [12, false, 'EFSA 2023'], 8: [3000, false, 'EFSA 2006, Retinol'], 10: [300, false, 'EFSA 2006'], 23: [5, true, 'EFSA 2012, EPA und DHA'] };
 const SALT_G = { wenig: 1, normal: 2.5, viel: 4 }; // Gramm Salz beim Kochen und Würzen am Tag
 const JOD_PER_G = 20; // µg Jod pro Gramm Jodsalz (Durchschnitt Deutschland)
 const QUESTIONS = {
@@ -39,26 +42,28 @@ function suppCheck(name) {
   const pct = i => refs[i] ? Math.round(food(i) / refs[i][0] * 100) : 0;
   const unit = i => (refs[i] || REF[i] || [0, '', ''])[2];
   const hints = [], recs = [], asks = [];
-  // 1. Was du schon nimmst
+  // 1. Was du schon nimmst: über der sicheren Höchstmenge (Essen plus Supplement) oder eher unnötig
+  const total = i => (SUPP_UL[i] && SUPP_UL[i][1] ? 0 : food(i)) + dose[i];
   const mine = supps.map(s => {
     const v = suppVec(s), keys = v.map((x, i) => x > 0 ? i : -1).filter(i => i >= 0);
     let state = 'ok', txt = '';
-    const high = keys.find(i => SUPP_MAX[i] && dose[i] > SUPP_MAX[i] * 1.05);
+    const high = keys.find(i => SUPP_UL[i] && total(i) > SUPP_UL[i][0] * 1.02);
     if (high != null) {
-      state = 'high'; const both = supps.filter(t => suppVec(t)[high] > 0).length > 1;
-      txt = `${both ? 'Zusammen mit deinen anderen Supplementen' : 'Damit'} ${de(dose[high], 1)} ${unit(high)} ${refs[high][1]} am Tag. Empfohlen sind höchstens ${de(SUPP_MAX[high], 1)} ${unit(high)} aus Supplementen.`;
-    } else if (s.i !== 'multi' && enough && s.i !== 9 && !(s.i === 15 && pf.diet === 'vegan') && pct(s.i) >= 100) {
-      state = 'extra'; txt = `Übers Essen hattest du im Schnitt schon ${pct(s.i)} % vom Bedarf. Das Supplement brauchst du dafür eigentlich nicht.`;
+      state = 'high'; const [ul, only] = SUPP_UL[high];
+      txt = `${only ? 'Aus Supplementen' : 'Mit dem Essen zusammen'} ${de(total(high), 1)} ${unit(high)} am Tag. Als sicher gelten höchstens ${de(ul, 1)} ${unit(high)}${only ? ' aus Supplementen' : ''}.`;
+    } else if (s.i !== 'multi' && enough && s.i !== 9 && !(s.i === 15 && pf.diet === 'vegan') && pct(s.i) >= 150 && !SUPP_UL[s.i]) {
+      state = 'extra'; txt = `Übers Essen hattest du im Schnitt schon ${pct(s.i)} % vom Bedarf. Das Supplement bringt dir dafür kaum mehr.`;
     } else if (s.i !== 'multi' && refs[s.i]) {
-      txt = d.n ? `Mit Supplement im Schnitt ${Math.min(999, pct(s.i) + Math.round(dose[s.i] / refs[s.i][0] * 100))} % vom Bedarf.` : 'Passt.';
-    } else txt = 'Keine Werte über den Höchstmengen.';
-    if (state === 'high') hints.push({ kind: 'high', title: `${s.label}: mehr als empfohlen`, txt });
-    return { s, state, txt };
+      const ul = SUPP_UL[s.i];
+      txt = (d.n ? `Zusammen im Schnitt ${Math.min(999, pct(s.i) + Math.round(dose[s.i] / refs[s.i][0] * 100))} % vom Bedarf.` : '') + (ul ? ` Sicher bis ${de(ul[0], 1)} ${unit(s.i)} am Tag${ul[1] ? ' aus Supplementen' : ''}.` : '');
+    } else txt = 'Nichts über den sicheren Höchstmengen.';
+    if (state === 'high') hints.push({ kind: 'high', title: `${s.label}: über der sicheren Höchstmenge`, txt });
+    return { s, state, txt: txt.trim(), keys };
   });
-  // 2. Vitamin D: im Winter für fast alle, im Sommer je nach Sonne
-  if (dose[9] < 10) {
+  // 2. Vitamin D: im Winter für fast alle, im Sommer je nach Sonne. Sicher bis 100 µg (4000 IE) am Tag.
+  if (dose[9] < 20) {
     const need = winterNow() || pf.sonne === 'kaum';
-    if (need) recs.push({ i: 9, title: 'Vitamin D: 20 µg (800 IE) am Tag', txt: winterNow() ? 'Von Oktober bis März bildet die Haut in Deutschland kaum Vitamin D, übers Essen kommen nur wenige µg.' : 'Ohne viel Sonne bildet die Haut zu wenig Vitamin D.' });
+    if (need) recs.push({ i: 9, title: 'Vitamin D im Winter', txt: (winterNow() ? 'Von Oktober bis März bildet die Haut in Deutschland kaum Vitamin D, übers Essen kommen nur wenige µg. ' : 'Ohne viel Sonne bildet die Haut zu wenig Vitamin D. ') + 'Die DGE rechnet mit 20 µg (800 IE) am Tag, viele Fachleute halten 25 bis 50 µg (1000 bis 2000 IE) für sinnvoller. Sicher sind bis 100 µg (4000 IE) am Tag (EFSA). Am genauesten: einmal den Blutwert messen lassen, gut sind 30 bis 50 ng/ml.' });
     else if (!pf.sonne) asks.push('sonne');
   }
   // 3. Jod: erst Jodsalz und Seefisch, Supplement nur, wenn das nicht reicht
@@ -75,19 +80,33 @@ function suppCheck(name) {
     recs.push({ i: 23, title: 'Omega-3', txt: pf.diet === 'alles' || !pf.diet ? `1 bis 2 Mal pro Woche fetter Fisch wie Lachs, Hering oder Makrele. Im Schnitt hattest du ${pct(23)} %.` : 'Leinöl, Walnüsse oder Leinsamen. Für EPA und DHA gibt es Algenöl als Supplement.' });
   if (enough && dose[20] <= 0 && pct(20) < 60)
     recs.push({ i: 20, title: 'Eisen', txt: `Im Schnitt ${pct(20)} %. Besser übers Essen, etwa Linsen oder Haferflocken mit etwas Vitamin C dazu. Eisen nur nach einem Bluttest einnehmen, zu viel schadet.` });
-  return { pf, mine, recs, asks, hints, enough, logged: d.logged };
+  return { pf, mine, recs, asks, hints, enough, logged: d.logged, food, dose, refs, unit, n: d.n };
 }
 function suppCount(c) { return c ? c.hints.length + c.recs.length + c.mine.filter(m => m.state === 'extra').length : 0; }
 
+// Zahlen zu einem Supplement: Dosis, Essen, zusammen, Bedarf, sichere Höchstmenge
+function suppInfo(c, m) {
+  const ks = m.s.i === 'multi' ? m.keys : [m.s.i];
+  const rows = ks.filter(i => c.refs[i]).map(i => {
+    const u = c.unit(i), ul = SUPP_UL[i], tot = c.food(i) + c.dose[i];
+    return [secHead(c.refs[i][1]), h('div', { class: 'ln' },
+      nutLine('Aus Supplementen', `${nf(c.dose[i])} ${u}`, null, null),
+      nutLine('Aus dem Essen', c.n ? `${nf(c.food(i))} ${u}` : 'noch nichts eingetragen', null, null),
+      nutLine('Zusammen', `${nf(tot)} ${u}`, null, null),
+      nutLine('Bedarf (DGE)', `${nf(c.refs[i][0])} ${u}`, Math.min(100, tot / c.refs[i][0] * 100), lvl(tot / c.refs[i][0] * 100)),
+      ul ? nutLine('Sicher bis', `${nf(ul[0])} ${u}${ul[1] ? ' aus Supplementen' : ''}`, Math.min(100, (ul[1] ? c.dose[i] : tot) / ul[0] * 100), (ul[1] ? c.dose[i] : tot) > ul[0] ? 'r' : 'g', `${ul[2]}. Bis hierhin ist auch dauerhaft kein Schaden zu erwarten.`) : nutLine('Sicher bis', 'keine Obergrenze festgelegt', null, null))];
+  }).flat();
+  subSheet(m.s.label, [h('p', { class: 'slinfo', text: m.txt }), ...rows, h('div', { class: 'sheetnote', text: 'Werte aus dem Essen: Schnitt der eingetragenen Tage der letzten 14 Tage.' })]);
+}
 let suppOpen = false;
 function openSuppCheck() {
   const name = me(), c = suppCheck(name); if (!c) return openProfileEdit(name, () => render());
   const rowOf = (title, txt, strong) => h('div', { class: 'lr col' }, h('span', { class: 'tx' + (strong ? ' strong' : ''), text: title }), txt ? h('span', { class: 'sub', text: txt }) : null);
-  const word = { ok: 'passt', high: 'mehr als empfohlen', extra: 'eher unnötig' };
+  const word = { ok: 'passt', high: 'zu viel', extra: 'eher unnötig' };
   const content = [
     c.mine.length ? secHead('Was du nimmst') : null,
-    c.mine.length ? h('div', { class: 'ln' }, ...c.mine.map(m => h('div', { class: 'lr col' },
-      h('div', { class: 'top' }, h('span', { class: 'tx', text: `${m.s.label}, ${de(m.s.amt, 1)} ${m.s.i === 'multi' ? 'Tablette' : REF[m.s.i][2]}${Math.abs((+m.s.freq || 1) - 1) > 0.01 ? ' ' + (FREQ.find(f => Math.abs(f[0] - m.s.freq) < 0.01) || ['', ''])[1].toLowerCase() : ''}` }), h('span', { class: 'n' + (m.state === 'high' ? ' strong' : ''), text: word[m.state] })),
+    c.mine.length ? h('div', { class: 'ln' }, ...c.mine.map(m => h('div', { class: 'lr col tap', onclick: () => suppInfo(c, m) },
+      h('div', { class: 'top' }, h('span', { class: 'tx', text: `${m.s.label}, ${de(m.s.amt, 1)} ${m.s.i === 'multi' ? 'Tablette' : REF[m.s.i][2]}${Math.abs((+m.s.freq || 1) - 1) > 0.01 ? ' ' + (FREQ.find(f => Math.abs(f[0] - m.s.freq) < 0.01) || ['', ''])[1].toLowerCase() : ''}` }), h('span', { class: 'n' + (m.state === 'high' ? ' strong' : ''), text: word[m.state] }), h('span', { class: 'chev', text: '›' })),
       h('span', { class: 'sub', text: m.txt })))) : null,
     secHead('Empfehlung'),
     h('div', { class: 'ln' }, ...(c.recs.length ? c.recs.map(r => rowOf(r.title, r.txt)) : [rowOf('Gerade nichts', c.enough ? 'Was du isst und nimmst, passt.' : '')]),
@@ -96,7 +115,7 @@ function openSuppCheck() {
       lrow({ class: 'lr tap', onclick: () => { suppOpen = false; openProfileEdit(name, () => openSuppCheck()); } }, h('span', { class: 'tx', text: 'Supplemente eintragen oder ändern' }), h('span', { class: 'chev', text: '›' }))),
     secHead('Deine Angaben'),
     h('div', { class: 'ln' }, ...[...c.asks, ...['jodsalz', 'salz', 'sonne'].filter(k => !c.asks.includes(k) && (k !== 'salz' || c.pf.jodsalz === 'ja'))].map(askRow)),
-    h('div', { class: 'greytxt sm', text: 'Ersetzt keinen Arzt. Bedarf nach DGE, Höchstmengen für Supplemente nach BfR.' }),
+    h('div', { class: 'greytxt sm', text: 'Ersetzt keinen Arzt. Bedarf nach DGE, sichere Höchstmengen nach EFSA.' }),
   ];
   suppOpen = true; const sc = $('#ov').classList.contains('on') ? $('#sheet').scrollTop : 0;
   openSheet('Supplemente', content); $('#sheet').scrollTop = sc;

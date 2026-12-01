@@ -41,6 +41,7 @@ function openSleep(d0) {
     const wi = h('input', { class: 'inp', type: 'time', value: s.wake || '07:00', onchange: save });
     openSheet('Schlaf', [h('div', { class: 'form' },
       h('label', { class: 'fl' }, h('span', { text: 'Nacht auf' }), dayPicker(d, v => { d = v; draw(); })),
+      h('div', { class: 'sheetnote', text: `Von ${WDL[addDays(parseYmd(d), -1).getDay()]} auf ${WDL[parseYmd(d).getDay()]}. Wie in Apple Health zählt eine Nacht zu dem Tag, an dem du aufwachst.` }),
       h('label', { class: 'fl' }, h('span', { text: 'Eingeschlafen' }), bi),
       h('label', { class: 'fl' }, h('span', { text: 'Aufgewacht' }), wi),
       h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig'))]);
@@ -197,15 +198,15 @@ function mealTip() {
 const TRAIN = [['kraft', 'Kraft'], ['ausdauer', 'Ausdauer'], ['sonst', 'Sonstiges']];
 function trainOf(date) { return trainings.filter(x => x.who === me() && x.date === date); }
 function trainMin(date) { return trainOf(date).reduce((a, x) => a + (x.min || 0), 0); }
+// Drei Knöpfe nebeneinander (Jakob, Dez. 2026: Rechtecke mit leicht runden Ecken, keine Pillen)
 function inputBlock() {
-  const t = today(), sm = sleepMinutes(sleepOf(t)), tr = trainOf(t), pf = profiles[me()];
-  const kc = pf ? Math.round(dayIntake(me(), t).tot[0]) : 0, logged = !!diary[me() + '_' + t];
-  const trTxt = tr.length ? tr.map(x => `${x.min} min ${(TRAIN.find(k => k[0] === x.kind) || ['', ''])[1]}`).join(', ') : '';
-  const row = (label, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: label }), h('span', { class: 'n', text: val || 'Eintragen' }), h('span', { class: 'chev', text: '›' }));
-  return [secHead('Eintragen'), h('div', { class: 'ln' },
-    row('Training', trTxt, () => openTraining()),
-    row('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)),
-    row('Gegessen', logged ? ((n => n === 1 ? '1 Eintrag' : `${n} Einträge`)((diary[me() + '_' + t].foods || []).length)) : '', () => openDiary(me(), t, render)))];
+  const t = today(), tr = trainOf(t), e = diary[me() + '_' + t], n = e ? (e.foods || []).length : 0;
+  const trTxt = tr.length ? `${tr.reduce((a, x) => a + (x.min || 0), 0)} min` : '';
+  const btn = (label, val, fn) => h('button', { class: 'qb', onclick: fn }, h('span', { class: 'qbl', text: label }), h('span', { class: 'qbv', text: val || 'Eintragen' }));
+  return [h('div', { class: 'qbs' },
+    btn('Gegessen', n ? (n === 1 ? '1 Eintrag' : `${n} Einträge`) : '', () => openDiary(me(), t, render)),
+    btn('Training', trTxt, () => openTraining()),
+    btn('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)))];
 }
 // Start: Kalorien und Makros von heute auf einen Blick, Antippen öffnet alle Nährwerte des Tages
 function kcalBlock() {
@@ -260,7 +261,7 @@ PAGES.start = function () {
     ...sleepBlock(),
     ...kcalBlock(),
     ...inputBlock(),
-    secHead('Heute', all ? `${all - open} von ${all}` : null),
+    secHead('Heutige To-dos', all ? `${all - open} von ${all}` : null),
     h('div', { class: 'ln todo' }, ...openT.map(x => todoRow(x)), ...openG.map(goalRow), addRow('Neu', null)),
     ...foodTips(),
     ...suppTip(),
@@ -331,7 +332,7 @@ const DETAIL = new Set([1, 2, 3, 23]);
 const nf = v => (v < 1 ? Math.round(v * 100) / 100 : v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('de-DE');
 const amtTxt = r => `${nf(r.v)} / ${nf(r.ref)} ${r.unit}`;
 function nutRowsList(rs, ctx) { return rs.map(r => { const tap = !!ctx; return lrow(tap ? { class: 'lr tap nr', onclick: () => openNutDetail(r.i, ctx) } : { class: 'lr nr' }, h('span', { class: 'tx', text: r.nm }), h('span', { class: 'n', text: r.amt || amtTxt(r) }), h('span', { class: 'mb ' + r.st }, h('i', { style: `width:${Math.min(100, r.bar != null ? r.bar : r.pct)}%` })), tap ? h('span', { class: 'chev', text: '›' }) : null); }); }
-function openNutList(title, rs, note, ctx) { if (ctx) ctx.back = () => openNutList(title, rs, note, ctx); const lim = rs.every(r => LIMIT_KEYS.has(r.i)); openSheet(title, [note ? h('div', { class: 'sheetnote', text: note }) : null, nutLegend(lim), h('div', { class: 'ln' }, ...nutRowsList(rs, ctx))]); if (ctx && ctx.home) sheetBack = ctx.home; }
+function openNutList(title, rs, note, ctx) { if (ctx) ctx.back = () => openNutList(title, rs, note, ctx); const lim = rs.every(r => LIMIT_KEYS.has(r.i)); openSheet(title, [note ? h('div', { class: 'sheetnote', text: note }) : null, h('div', { class: 'ln' }, ...nutRowsList(rs, ctx))]); if (ctx && ctx.home) sheetBack = ctx.home; }
 function nutLegend(lim) { return h('div', { class: 'nlegend' }, ...(lim ? [['g', 'im Rahmen'], ['y', 'etwas zu viel'], ['r', 'zu viel']] : [['g', 'gut'], ['y', 'knapp'], ['r', 'zu wenig']]).map(([c, t]) => h('span', { class: c }, h('i'), t))); }
 
 /* ---- Details zu Fett, Omega-3, Kohlenhydraten und Eiweiß (Werte im Schnitt pro eingetragenem Tag) ---- */
@@ -433,41 +434,57 @@ function fatQuality(d, refs) {
   const hSt = hp >= 80 ? 'g' : hp >= 50 ? 'y' : 'r', sfaSt = sfaPct <= 10 ? 'g' : sfaPct <= 12.5 ? 'y' : 'r';
   return { hp, healthy, target, sfaPct, hSt, sfaSt, st: worst([hSt, sfaSt]) };
 }
-function nutStats(days, home) {
+function nutStats(days, home, opts) {
   const name = me(), pf = profiles[name];
-  if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' })))];
+  if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' }))), ...((opts && opts.afterKcal) || [])];
   const d = rangeData(name, days), refs = allRefs(needsOf(pf));
-  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' })))];
+  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && opts.afterKcal) || [])];
   const rows = {};
   for (const [, keys] of NUT_GROUPS) for (const i of keys) if (refs[i]) {
     const [ref, nm, unit] = refs[i], v = d.total[i] / d.n, pct = Math.round(v / ref * 100), st0 = nutState(i, pct);
     rows[i] = { i, nm, unit, v, ref, pct, st: lvl(pct, LIMIT_KEYS.has(i)) };
   }
   const k = rows[0], out = [];
-  out.push(secHead('Kalorien', days.length === 1 ? 'antippen zum Ändern' : d.n === 1 ? 'an 1 Tag eingetragen' : `Schnitt aus ${d.n} eingetragenen Tagen`));
-  out.push(h('div', { class: 'ln pad kcal tap', onclick: days.length === 1 ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) }, h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)} am Tag` })), h('span', { class: 'mb wide ' + (days.length === 1 && days[0] === today() ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` }))));
-  // Makros: bewertet werden nur Eiweiß und gute Fette; Kohlenhydrate und Kalorien bestimmen die Farbe nicht
+  const one = days.length === 1, isToday = one && days[0] === today();
+  const avgWord = statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt';
+  out.push(secHead('Kalorien', one ? null : avgWord));
+  // Ein Tag: der Block ist ein Knopf (Antippen = Gegessenes ändern), mehrere Tage: Antippen = Infos zum Bedarf
+  const kc = h('div', { class: 'ln pad kcal tap' + (one ? ' box' : ''), onclick: one ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) },
+    h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)}${one ? '' : ' am Tag'}` }), one ? h('span', { class: 'chev', text: '›' }) : null),
+    h('span', { class: 'mb wide ' + (isToday ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` })));
+  out.push(kc);
+  if (opts && opts.afterKcal) out.push(...opts.afterKcal);
+  // Makros: bewertet werden nur Eiweiß und gute Fette; Kohlenhydrate bestimmen die Farbe nicht
   const fq = fatQuality(d, refs);
   if (rows[1]) { rows[1].st = rows[1].pct >= 90 ? 'g' : rows[1].pct >= 70 ? 'y' : 'r'; }
-  if (rows[2]) { rows[2] = { ...rows[2], st: fq.st, pct: fq.hp }; }
+  if (rows[2]) { rows[2] = { ...rows[2], st: fq.st, pct: fq.hp, bar: rows[2].v / rows[2].ref * 100 }; }
   if (rows[3]) rows[3].st = 'n';
-  const macroSt = worst([rows[1] && rows[1].st, fq.st]);
-  const macroTxt = macroSt === 'g' ? 'passt' : rows[1] && rows[1].st !== 'g' && rows[1].st === worst([rows[1].st, fq.st]) ? 'Eiweiß knapp' : fq.sfaSt !== 'g' && fq.sfaSt === fq.st ? 'viel gesättigtes Fett' : 'wenig gute Fette';
   const grp = keys => keys.map(i => rows[i]).filter(Boolean);
   const vit = NUT_GROUPS.find(g => g[0] === 'Vitamine')[1], min = NUT_GROUPS.find(g => g[0] === 'Mineralstoffe')[1];
   const ctx = { d, refs, home };
-  // Fett: Menge in Gramm, Farbe nach Fett-Qualität; Kohlenhydrate grau
-  if (rows[2]) rows[2].bar = rows[2].v / rows[2].ref * 100;
-  const sec = (title, meta, rs) => [secHead(title, meta), h('div', { class: 'ln nutl' }, ...nutRowsList(rs, ctx))];
-  const gsum = rs => { const bad = rs.filter(r => r.st === 'r').length; return bad ? `${bad} von ${rs.length} zu wenig` : rs.some(r => r.st === 'y') ? 'fast alles gedeckt' : 'alles gedeckt'; };
-  const lim = grp([7, 5, 6]), much = lim.filter(r => r.st !== 'g').map(r => r.nm);
-  out.push(nutLegend(false));
-  out.push(...sec('Makros', macroTxt === 'passt' ? null : macroTxt, grp([1, 2, 23, 3, 4])));
-  out.push(...sec('Lieber nicht zu viel', much.length ? `${much.join(', ')} zu viel` : 'im Rahmen', lim));
-  out.push(...sec('Vitamine', gsum(grp(vit)), grp(vit)));
-  out.push(...sec('Mineralstoffe', gsum(grp(min)), grp(min)));
+  // Gruppen zugeklappt: Name, Bewertung in Farbe und ein Balken, wie viel insgesamt gedeckt ist. Antippen klappt auf.
+  const WORD = { g: 'gut', y: 'geht so', o: 'geht so', r: 'zu wenig' }, WORDL = { g: 'im Rahmen', y: 'etwas viel', o: 'zu viel', r: 'zu viel' };
+  const group = (id, title, rs, lim) => {
+    if (!rs.length) return [];
+    const scored = rs.filter(r => r.st !== 'n'), st = lim ? worst(rs.map(r => r.st)) : groupSt(scored.length ? scored : rs);
+    const pct = lim ? Math.max(...rs.map(r => r.pct)) : Math.round(scored.reduce((a, r) => a + Math.min(100, r.pct), 0) / Math.max(1, scored.length));
+    const open = openGroups.has(id);
+    const list = h('div', { class: 'ln nutl' + (open ? '' : ' hidden') }, ...nutRowsList(rs, ctx));
+    const head = h('div', { class: 'grph tap' + (open ? ' open' : '') },
+      h('span', { class: 'gt', text: title }), h('span', { class: 'gw ' + st, text: (lim ? WORDL : WORD)[st] }),
+      h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })), h('span', { class: 'gchev' }));
+    head.onclick = () => { const o = !openGroups.has(id); if (o) openGroups.add(id); else openGroups.delete(id); head.classList.toggle('open', o); list.classList.toggle('hidden', !o); };
+    return [h('div', { class: 'grp' }, head, list)];
+  };
+  const groups = h('div', { class: 'grps' },
+    ...group('makro', 'Makros', grp([1, 2, 3])),
+    ...group('fett', 'Ballaststoffe, Omega-3', grp([4, 23])),
+    ...group('vit', 'Vitamine', grp(vit)),
+    ...group('min', 'Mineralstoffe', grp(min)),
+    ...group('lim', 'Lieber nicht zu viel', grp([7, 5, 6]), true));
+  out.push(secHead('Nährstoffe', one ? null : avgWord), groups);
   const menu = (title, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: title }), val, h('span', { class: 'chev', text: '›' }));
-  out.push(secHead('Mehr'), h('div', { class: 'ln menu' },
+  if (!(opts && opts.noMore)) out.push(secHead('Mehr'), h('div', { class: 'ln menu' },
     days.length > 1 ? menu('Einzelne Tage', h('span', { class: 'n', text: 'Tag für Tag' }), () => openDayNut(0)) : null,
     (() => { const c = suppCheck(name), n = suppCount(c); return menu('Supplemente', h('span', { class: 'n', text: n ? (n === 1 ? '1 Hinweis' : `${n} Hinweise`) : 'passt' }), () => { openSuppCheck(); if (home) sheetBack = home; }); })()));
   return out;
@@ -567,4 +584,4 @@ function openKcalInfo(days) {
   out.push(h('div', { class: 'links' }, h('button', { onclick: () => openProfileEdit(name, me0) }, 'Angaben ändern')));
   openSheet('Kalorien', out);
 }
-PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days), ...trainBars(days), ...goalStats(days)); };
+PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days, null, { afterKcal: trainBars(days) }), ...goalStats(days)); };
