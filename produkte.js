@@ -148,7 +148,7 @@ function openProductSheet(p, onUse, opts = {}) {
   const back = subSheet(p.brand ? p.brand : opts.edit ? 'Selbst anlegen' : p.src === 'BLS' ? 'Lebensmittel' : 'Produkt', [
     h('div', { class: 'pd' },
       name,
-      h('div', { class: 'pdsrc', text: p.src === 'Foto' ? 'Von deinem Foto der Nährwerttabelle' : p.src === 'Strichcode' ? `Strichcode ${p.code || ''}, Werte von Open Food Facts` : p.src === 'OFF' ? 'Herstellerangaben von Open Food Facts' : p.src === 'BLS' ? `Lebensmittel-Datenbank: ${p.bls || p.name}` : p.src === 'KI' ? (p.bls || 'Von der KI geschätzt') : opts.edit ? 'Trag die Werte pro 100 g von der Packung ein' : 'Eigenes Lebensmittel' }),
+      h('div', { class: 'pdsrc', text: p.src === 'Foto' ? 'Von deinem Foto der Nährwerttabelle' : p.src === 'Strichcode' ? `Strichcode ${p.code || ''}, Werte von Open Food Facts` : p.src === 'OFF' ? 'Herstellerangaben von Open Food Facts' : p.src === 'BLS' ? `Lebensmittel-Datenbank: ${p.bls || p.name}${window.MARKT && window.MARKT[p.bls || p.name] ? ', Kalorien und Makros wie auf Etiketten (USDA)' : ''}` : p.src === 'KI' ? (p.bls || 'Von der KI geschätzt') : opts.edit ? 'Trag die Werte pro 100 g von der Packung ein' : 'Eigenes Lebensmittel' }),
       onUse ? h('div', { class: 'pdline' }, h('span', { text: 'Gegessen' }), amount, h('span', { class: 'dim', text: 'g' }), h('span', { class: 'pdsp' }), useBtn) : null,
       secHead('Pro 100 g'), h('div', { class: 'ln' }, ...rows),
       micro.length ? secHead('Vitamine und Mineralstoffe') : null, micro.length ? h('div', { class: 'ln' }, ...micro) : null,
@@ -167,17 +167,34 @@ function foodFromProduct(p, g) {
 function foodSearch(q) {
   const words = norm(q).split(' ').filter(w => w.length >= 2); if (!words.length) return [];
   const has = t => { const k = norm(t); return words.every(w => k.includes(w)); };
-  const out = [], seen = new Set();
-  const push = (x) => { const k = norm(x.name); if (seen.has(k)) return; seen.add(k); out.push(x); };
-  for (const p of myFoods) if (p.v && has(`${p.name} ${p.brand || ''} ${p.alias || ''}`)) push({ ...p, mine: true });
-  for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) push({ name: deUml(al.split('|').find(a => has(a)) || al.split('|')[0]), bls, v, portion, src: 'BLS' });
-  for (const [k, v] of Object.entries(window.NUTRI || {})) { const ds = (window.NUTRI_DESC || {})[k] || ''; if (has(k + ' ' + ds)) { const b = baseByKey.get(k); push({ name: b ? b.name : cap(k), bls: ds, v, portion: PIECE[k] || 100, src: 'BLS' }); if (out.length > 40) break; } }
-  if (blsAll) blsAll.filter(([n]) => has(n) && !isComposite(n)).map(x => [x, blsRank(x[0], words)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 30).forEach(([n, v]) => push({ name: n, bls: n, v, portion: 100, src: 'BLS' }));
+  // Rangfolge (Jakob: „Lachs“ zeigte Fisch, Schweinelachs, Lachs im Blätterteig): Treffer im Namen vor Treffern nur in der Beschreibung,
+  // Name beginnt mit dem Wort vor Wort mittendrin, Grundlebensmittel (roh, natur) vor Zubereitetem, kurze Namen vor langen
+  const score = (name, desc, mine) => {
+    const n = norm(name), d = norm(desc || ''), w0 = words[0];
+    let r = mine ? -3 : 0;
+    if (!words.every(w => n.includes(w))) r += 6;
+    if (n === words.join(' ') || n.replace(/(n|en|e|s)$/, '') === w0.replace(/(n|en|e|s)$/, '')) r -= 3;
+    else if (n.startsWith(w0)) r -= 1;
+    else if (new RegExp('(^| )' + w0).test(n)) r += 0.5; else r += 2.5;
+    const full = name + ' ' + (desc || '');
+    if (BLS_ODD.test(full) && !BLS_ODD.test(q)) r += 4;
+    if (PREP.test(full) && !PREP.test(q)) r += 1.5; PREP.lastIndex = 0;
+    if (/\broh\b/.test(desc || name) && !/frittiert|gesalzen|getrocknet/.test(desc || name)) r -= 0.5;
+    return r + Math.min(3, (desc || name).length / 30);
+  };
+  const out = [], seen = new Set(), seenBls = new Set();
+  const push = (x) => { const k = norm(x.name), kb = x.bls ? norm(x.bls) : ''; if (seen.has(k) || (kb && seenBls.has(kb) && !x.mine)) return; seen.add(k); if (kb) seenBls.add(kb); out.push(x); };
+  const cand = [];
+  for (const p of myFoods) if (p.v && has(`${p.name} ${p.brand || ''} ${p.alias || ''}`)) cand.push([{ ...p, mine: true }, score(p.name + ' ' + (p.alias || ''), '', true)]);
+  for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) { const nm = deUml(al.split('|').find(a => has(a)) || al.split('|')[0]); cand.push([{ name: cap(nm), bls, v, portion, src: 'BLS' }, score(nm, bls) - 0.3]); }
+  for (const [k, v] of Object.entries(window.NUTRI || {})) { const ds = (window.NUTRI_DESC || {})[k] || ''; if (has(k + ' ' + ds)) { const b = baseByKey.get(k); const nm = b ? b.name : cap(k); cand.push([{ name: nm, bls: ds, v, portion: PIECE[k] || 100, src: 'BLS' }, score(nm, ds) - 0.3]); } }
+  if (blsAll) for (const [n, v] of blsAll) if (has(n) && !isComposite(n)) cand.push([{ name: n, bls: n, v, portion: 100, src: 'BLS' }, score(n, '')]);
+  cand.sort((a, b) => a[1] - b[1]).forEach(([x]) => push(x));
   // Nichts oder wenig gefunden bei einem zusammengesetzten Wort: hinteren Teil suchen (Brombeermarmelade → Marmelade)
   if (out.length < 3 && words.length === 1 && words[0].length >= 7 && !q.__tail) for (let k = 1; k <= words[0].length - 4; k++) {
     const t = new String(words[0].slice(k)); t.__tail = 1; const r = foodSearch(t); if (r.length) { r.forEach(push); break; }
   }
-  return out.slice(0, 50);
+  return out.slice(0, 40);
 }
 async function offSearch(q) {
   const u = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=20&lc=de&cc=de&fields=code,product_name,product_name_de,brands,nutriments,serving_quantity&search_terms=' + encodeURIComponent(q);
@@ -188,7 +205,7 @@ function searchFlow(onUse0, q0) {
   loadBls().catch(() => { });
   let backS = null; const onUse = onUse0 ? f => { if (backS) backS(); onUse0(f); } : null;
   const q = h('input', { class: 'scannum', placeholder: 'Lebensmittel oder Produkt', enterkeyhint: 'search', autocomplete: 'off' });
-  const res = h('div', { class: 'ln' }), more = h('div', { class: 'ln' });
+  const res = h('div', { class: 'ln sep' }), more = h('div', { class: 'ln sep' });
   const row = x => lrow({ class: 'lr tap', onclick: () => openProductSheet({ ...x }, onUse, { autoSave: !!(x.src === 'OFF') }) },
     h('span', { class: 'tx' }, h('span', { text: x.name }), x.bls && norm(x.bls) !== norm(x.name) ? h('span', { class: 'desc', text: x.bls }) : null), h('span', { class: 'n', text: x.mine ? (x.brand || 'Meins') : x.brand || `${fmtInt(x.v[0])} kcal` }), h('span', { class: 'chev', text: '›' }));
   let t = 0;

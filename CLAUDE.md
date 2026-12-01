@@ -14,6 +14,8 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 - **Keine Kästen, keine runden Pillen-Knöpfe.** Zwischen Themen (Abschnitten) eine feine, dezente Linie (Jakob, Ende Nov. 2026: sonst unübersichtlich), aber keine Linien zwischen einzelnen Zeilen. Inhalte stehen als reine Textzeilen auf Schwarz, mit Abstand statt Rahmen (Look wie iOS-Notizen, aber ohne gruppierte Kästen). Abgerundete Karten mit Inhalt drauf wirken für Jakob nach KI-Look; sie wurden zweimal abgelehnt. Hervorgehobenes und Auswahl in Weiß, nicht in Farbe (kein Gelb, kein Orange); Auswahl-Knöpfe als Text. Haken: weißer Kreis, schwarzer Haken, kein Orange.
 
+- Lange Listen zum Auswählen (z. B. Suche) bekommen feine Linien zwischen den Zeilen (`.ln.sep`, Jakob Dez. 2026: sonst „unclean“). Eingabefelder ohne Kasten, kein Plus daneben: reiner Text mit grauem Platzhalter, Enter übernimmt.
+- Unterseiten in Sheets haben oben links „‹ Zurück“ (erscheint automatisch, sobald `sheetBack` gesetzt ist, `showSheetBack` in `app.js`) und führen zur vorigen Seite, nie zum Start. Die Pille oben bleibt beim Scrollen stehen (`.sheet .grab` sticky mit schwarzem Streifen).
 - Kein typischer KI-Look: keine Mittelpunkte (·) als Trenner, lieber Slash oder Bindestrich; keine Rauten (#); keine überflüssigen Icons, Untertitel oder Texte, die nur wiederholen; keine ALL-CAPS-Labels.
 - **Nichts bewegt sich von selbst.** Keine Dauer-Animationen, keine animierten Icons, kein Hochzählen. Bewegung nur als Antwort auf eine Aktion (Antippen, Wischen, Seitenwechsel, kurz Ring/Balken füllen beim Tageswechsel).
 - **Symmetrie und Einheitlichkeit selbst prüfen**, auf allen Seiten, hell und dunkel, bevor etwas an Jakob geht. Gleiche Abstände unter Überschriften, gleiche Ränder, gleiche Elemente gleich gestaltet. Jakob hat „gedrungen“ sehr oft bemängelt: lieber großzügige Abstände.
@@ -184,6 +186,13 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Wenn Jakob Videos oder Screenshots schickt: Bild für Bild ansehen und alle Punkte der Reihe nach abarbeiten, nichts auslassen. Bei unklaren Punkten nachfragen statt raten.
 - Kein Fachjargon gegenüber Jakob. Wenn er etwas einrichten muss: nummerierte Schritte mit genauen Namen und Links.
 
+## Dez. 2026 (2): Diktat, Supermarkt-Werte, Rückgängig
+
+- Live-Diktat (ElevenLabs Realtime, `diktat.js`) und Spracherkennung des Geräts sind aus (`RT_OFF = true`): liefen auf dem iPhone nicht zuverlässig, Aufnahme brach ab. Jetzt: Mikrofon tippen = Aufnahme, nochmal tippen = auf einmal aufschreiben lassen (ElevenLabs Batch, Rückfall Whisper). Wort für Wort geht über das Mikrofon der iPhone-Tastatur.
+- `markt.js`: Für 17 Grundlebensmittel, bei denen der BLS mehr als 12 % von USDA FoodData Central abweicht (Süßkartoffel 119 → 81, Banane, Kartoffel, Avocado, Datteln, Lachs roh 202, Wildlachs 136 u. a.), gelten Kalorien und Makros nach USDA (kcal nach EU-Regel, KH ohne Ballaststoffe). Wirkt auf `NUTRI`, `DIARY_FOODS`, `VARIANTS` und `bls.json` (in `loadBls`). Erzeugt mit `dev/markt_build.py`.
+- Suche (`foodSearch`) neu sortiert: Treffer im Namen vor Treffern nur in der Beschreibung, Wortanfang vor Wortmitte, roh/natur vor Zubereitetem, doppelte BLS-Einträge nur einmal.
+- Eintragen-Fenster: Auswahl bei Rückfragen, „Passt so“, Antwort und die Varianten-Zeile (z. B. Lachs Zucht/Wild) haben danach „Rückgängig“ (`snap`). Nennt jemand selbst Nährwerte, gelten diese, keine weitere Rückfrage (App und `diary`-Anweisung).
+- Vorlagen: gelten jetzt als „Standard-Mahlzeiten“ (siehe unten). `newTpl` gibt es noch, das Eintragen-Fenster nutzt aber `tplEdit`/`tplPage`.
 ## Überarbeitung nach Jakobs langer Liste (1. Dez. 2026)
 
 - **Knöpfe**: Jakob will jetzt ausdrücklich Rechtecke mit leicht runden Ecken (10 px, `#1C1C1E`, Auswahl weiß mit schwarzer Schrift) für Knöpfe und Auswahl: Start (`.qb`: Gegessen / Training / Befinden), Rezept-Kategorien (`.rcat`), Auswahl in To-do-/Befinden-Fenstern (`.nwopts` als Raster), Standard-Mahlzeiten im Eintragen-Fenster, Kalorien-Block im Tages-Fenster (`.box`, Antippen = Gegessenes ändern). Inhalte bleiben Textzeilen ohne Kästen. Nichts abschneiden: lieber kürzere Namen („Fleisch“ statt „Fleischgerichte“, `TAG_LABEL`).
@@ -199,3 +208,11 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - **Eintragen genauer**: Stückzahl ohne Gewicht („2 Äpfel“) rechnet die App mit den Stückgewichten aus `diaryfoods.js` (`pieceGrams`, Apfel 125 g, Ei 55 g, Birne 140 g …), keine reine Größen-Rückfrage dann. Markenprodukte: KI liefert `marke`, App holt Packungswerte bei Open Food Facts (`brandFood`), keine Rückfrage. KI-Regeln: Optionen nur dasselbe Lebensmittel (Riegel nie Proteinpulver), `match` prüft Produktart. Funktion `ai` Version 14.
 - **Assistent**: Knopf im Logo-Stil (zwei Striche, rosa Punkt), keine Standardsätze, kein Mikrofon im Chat (Diktieren über die iPhone-Tastatur).
 - **News**: Bereichs-Überschriften größer (22 px).
+
+## Termine, Erinnerungen, Zurückholen (1. Dez. 2026, abends)
+
+- Assistent kann Termine: `todo` mit `uhrzeit`, `erinnern` (Minuten vorher oder „aus“, Standard 15) und `wiederholen`; `todo_aendern` (Alias `todo_verschieben`) ändert Datum, Uhrzeit, Erinnerung, Text, erledigt oder löscht. Hinweiszeile führt in Planung > Kalender auf den Tag (`openPlanDay`). Kontext enthält alle offenen Termine mit Erinnerung und ob Mitteilungen auf dem Gerät an sind. Funktion `ai` Version 17.
+- Erinnerungen kommen über die vorhandenen Mitteilungen (Web Push, `push_tick` jede Minute). Planung zeigt oben „Erinnerungen einschalten“, solange es Termine mit Uhrzeit gibt und Mitteilungen auf dem Gerät aus sind. Erinnern-Auswahl im To-do-Fenster mit kurzen Namen (5 Min., 1 Std.).
+- **Zuletzt gelöscht**: Datenbank-Funktionen `history_list(household, tage, sammlung)` und `history_restore(hid)` (`supabase-history.sql`, nur für Mitglieder des eigenen Haushalts). Einstellungen > Zuletzt gelöscht (`trashPage`) zeigt gelöschte Dinge und aus „Gegessen“ entfernte Lebensmittel der letzten 30 Tage, Antippen holt zurück (bei Gegessenem werden nur die fehlenden Lebensmittel wieder eingefügt). Der Assistent kann es auch (`wiederherstellen`, `restoreByText`). Aufbewahrt wird 60 Tage.
+- Standard-Mahlzeiten im Eintragen-Fenster: fertige als Knöpfe, dahinter grau „Bearbeiten“ bzw. „Standard-Mahlzeit anlegen“ (öffnet Unterseite, Wischen führt zurück).
+- Rückfragen bei Datenbank-Werkzeugen abschalten kann nur Jakob selbst (Regel in `.claude/settings.json`, `permissions.allow`); Claude darf sich das nicht selbst eintragen.

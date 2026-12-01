@@ -9,6 +9,7 @@ function fullIdx() {
   for (const v of Object.values(window.NUTRI || {})) FULLV.set(VKEY(v), v);
   for (const f of window.DIARY_FOODS || []) FULLV.set(VKEY(f[4]), f[4]);
   for (const g of window.VARIANTS || []) for (const o of g.o) FULLV.set(VKEY(o[1]), o[1]);
+  for (const v of window.MARKT_OLD || []) if (!FULLV.has(VKEY(v))) FULLV.set(VKEY(v), v);
   return FULLV;
 }
 function fullV(v, src) {
@@ -314,7 +315,7 @@ function renderSettings() {
   // Nie auf die Liste
   const never = hhSet.never || [];
   const saveNever = list => db && db.collection('settings').doc('household').set({ ...hhSet, never: list }).catch(showErr);
-  const nin = h('input', { class: 'inp', placeholder: 'z. B. Zucker', autocomplete: 'off', enterkeyhint: 'done' });
+  const nin = h('input', { class: 'inp', placeholder: 'Hinzufügen, z. B. Zucker', autocomplete: 'off', enterkeyhint: 'done' });
   const addNever = () => { const v = cap(nin.value.trim()); if (!v || never.some(x => norm(x) === norm(v))) { nin.value = ''; return; } hhSet = { ...hhSet, never: [...never, v] }; saveNever(hhSet.never); refreshSet(); };
   nin.addEventListener('keydown', e => { if (e.key === 'Enter') addNever(); });
   // Spracherkennung
@@ -346,7 +347,7 @@ function renderSettings() {
     card('b', 'Gewürze aus Rezepten', seg('ep_spices', [['ask', 'Nachfragen'], ['all', 'Immer'], ['none', 'Nie']], 'ask'), note('Ob Gewürze beim Einplanen eines Rezepts auf die Einkaufsliste kommen.')),
     card('a', 'Nie auf die Liste', note('Salz, Pfeffer, Öl und Wasser kommen nie aus Rezepten auf die Liste. Hier könnt ihr weitere Sachen ergänzen, die ihr immer daheim habt.'),
       never.length ? h('div', { class: 'tagbox', style: 'justify-content:center;margin-bottom:10px' }, ...never.map(x => h('button', { class: 'pill addp', onclick: () => { hhSet = { ...hhSet, never: never.filter(y => y !== x) }; saveNever(hhSet.never); refreshSet(); } }, x + '  ×'))) : null,
-      h('div', { class: 'row', style: 'gap:8px' }, nin, h('button', { class: 'ib p', 'aria-label': 'Hinzufügen', onclick: addNever }, ic('plus')))),
+      nin),
     aiCard(),
     card('b', 'Spracherkennung', note('Fürs Diktieren und für Videos. Am besten einmal im WLAN laden, danach geht es auch offline.'), asrBtn, asrProg),
     ];
@@ -355,7 +356,7 @@ function renderSettings() {
   if (cur && cur[2]) return h('div', { class: 'setpage setsub' }, ...cur[2]());
   return h('div', { class: 'setpage' },
     h('div', { class: 'ln setmenu' }, ...ENTRIES.map(([t, v, f, act]) => h('div', { class: 'lr tap', onclick: act || (() => { setSub = t; openTop('set'); }) }, h('span', { class: 'tx', text: t }), v ? h('span', { class: 'n', text: v }) : null, h('span', { class: 'chev', text: '›' })))),
-    h('div', { class: 'setfoot' }, h('div', { class: 'greytxt', text: 'Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut. Markenprodukte: Open Food Facts. Alle Werte sind Schätzungen und ersetzen keine Ernährungsberatung.' })));
+    h('div', { class: 'setfoot' }, h('div', { class: 'greytxt', text: 'Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut. Kalorien und Makros einiger Grundlebensmittel: USDA FoodData Central. Markenprodukte: Open Food Facts. Alle Werte sind Schätzungen und ersetzen keine Ernährungsberatung.' })));
 }
 function openProfile() {
   if (!household) return;
@@ -1337,7 +1338,18 @@ function openRecipeView(r) {
 }
 
 /* ============ Sheet ============ */
-let sheetStack = []; let sheetBack = null;
+let sheetStack = [];
+// Zurück in Unterseiten (Jakob, Dez. 2026: nur Wischen war nicht zu erkennen): sobald es einen Weg zurück gibt,
+// steht oben links „‹ Zurück“, das genau dorthin führt (zur vorigen Seite, nicht zum Start)
+let _sheetBack = null;
+function showSheetBack() {
+  const hd = document.querySelector('#sheet .shead'); if (!hd) return;
+  let b = hd.querySelector('.shback');
+  if (!_sheetBack) { if (b) b.remove(); return; }
+  if (!b) { b = h('button', { class: 'shback', type: 'button' }, h('span', { class: 'shbc', text: '‹' }), 'Zurück'); hd.prepend(b); }
+  b.onclick = () => { const f = _sheetBack; if (f) f(); };
+}
+Object.defineProperty(window, 'sheetBack', { get: () => _sheetBack, set: v => { _sheetBack = v; showSheetBack(); }, configurable: true });
 function openSheet(title, content) {
   sheetBack = null;
   const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh', 'chsheet', 'shop');
@@ -1615,7 +1627,7 @@ async function imgToData(file, max, q) {
 
 /* ============ Nährwerte zuordnen: BLS oder Markenprodukt ============ */
 let blsAll = null;
-async function loadBls() { if (blsAll) return blsAll; const r = await fetch('bls.json'); blsAll = await r.json(); BLSNAME = new Map(blsAll.map(([n, v]) => [n, v])); const m = fullIdx(); for (const [, v] of blsAll) { const k = VKEY(v); if (!m.has(k)) m.set(k, v); } return blsAll; }
+async function loadBls() { if (blsAll) return blsAll; const r = await fetch('bls.json'); blsAll = await r.json(); if (typeof marktV === 'function') blsAll = blsAll.map(([n, v]) => [n, marktV(n, v)]); BLSNAME = new Map(blsAll.map(([n, v]) => [n, v])); const m = fullIdx(); for (const [, v] of blsAll) { const k = VKEY(v); if (!m.has(k)) m.set(k, v); } return blsAll; }
 // Nährwerte für ein Lebensmittel oder eine Zutat wählen: dieselbe Suche wie beim Eintragen, mit dem Namen vorausgefüllt
 function pickProduct(g, done) {
   searchFlow(f => {

@@ -51,7 +51,7 @@ function openSleep(d0) {
 
 /* ---------- To-dos ---------- */
 const REPEAT = [['', 'Nie'], ['daily', 'Täglich'], ['workdays', 'Werktags'], ['weekly', 'Wöchentlich'], ['monthly', 'Monatlich']];
-const REMIND = [['off', 'Nicht'], ['0', 'Zur Uhrzeit'], ['5', '5 Min. vorher'], ['15', '15 Min. vorher'], ['30', '30 Min. vorher'], ['60', '1 Std. vorher']];
+const REMIND = [['off', 'Nicht'], ['0', 'Zur Zeit'], ['5', '5 Min.'], ['15', '15 Min.'], ['30', '30 Min.'], ['60', '1 Std.']]; // kurz, damit nichts abgeschnitten wird
 const repLabel = r => (REPEAT.find(x => x[0] === r) || ['', ''])[1];
 function dueOn(x, ds) { // gilt dieses wiederkehrende To-do an diesem Tag?
   const start = x.date || ds; if (!x.repeat || ds < start) return false;
@@ -153,7 +153,7 @@ function openTodo(x) {
       x.repeat ? null : h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }), opts([[today(), 'Heute'], [ymd(addDays(new Date(), 1)), 'Morgen'], [ymd(addDays(new Date(), 2)), 'Übermorgen']], x.date || today(), k => { up({ date: k, done: false, doneOn: '' }); di.value = k; draw(); })),
       h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: x.repeat ? 'Ab' : 'Datum' }), di),
       h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: 'Uhrzeit' }), hi),
-      x.time ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Erinnern' }), opts(REMIND, cur, k => { up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
+      x.time ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Erinnern, so lange vorher' }), opts(REMIND, cur, k => { up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
       h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wiederholen' }), opts(REPEAT, x.repeat || '', k => { up({ repeat: k }); draw(); })),
       h('button', { class: 'nwdel', onclick: () => { db.collection('todos').doc(x.id).delete(); closeSheet(); } }, 'Löschen')].filter(Boolean));
   };
@@ -288,7 +288,7 @@ function planTodos() {
   const td = todayTodos(), gl = mine(goals), rep = repeatTodos(), t = today(), out = [];
   const tm = ymd(addDays(new Date(), 1));
   // Termine mit Uhrzeit, aber Mitteilungen auf diesem Gerät aus: einmal oben darauf hinweisen
-  if (mine(todos).some(x => x.time && !x.done) && typeof pushDoc === 'function' && !pushDoc()) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Mitteilungen'; openTop('set'); } }, h('span', { class: 'tx', text: 'Erinnerungen bekommen' }), h('span', { class: 'n', text: 'Mitteilungen einschalten' }), h('span', { class: 'chev', text: '›' }))));
+  if (mine(todos).some(x => x.time && !x.done) && typeof pushDoc === 'function' && !pushDoc()) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Mitteilungen'; openTop('set'); } }, h('span', { class: 'tx', text: 'Erinnerungen einschalten' }), h('span', { class: 'chev', text: '›' }))));
   out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
     h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
   const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm);
@@ -449,7 +449,7 @@ function openNutDetail(i, ctx) {
     const good = !lim ? (GOOD_SRC[i] || []) : [];
     if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Der Wagen setzt es auf die Einkaufsliste.' }));
   }
-  out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0). Referenzwerte: DGE, EFSA, WHO.' }));
+  out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), für einige Grundlebensmittel Kalorien und Makros aus USDA FoodData Central. Referenzwerte: DGE, EFSA, WHO.' }));
   openSheet({ 2: 'Fett', 23: 'Omega-3', 3: 'Kohlenhydrate', 1: 'Eiweiß' }[i] || (ctx.refs[i] || REF[i] || [0, 'Nährstoff'])[1], out);
   if (ctx.back) sheetBack = ctx.back;
 }
