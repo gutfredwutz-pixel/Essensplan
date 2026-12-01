@@ -246,7 +246,8 @@ function trainBars(days) {
   else groups = days.map((d, i) => ({ lbl: statRange === 'week' ? WD[(parseYmd(d).getDay() + 6) % 7] : (i % 5 === 4 ? String(parseYmd(d).getDate()) : ''), days: [d] }));
   const vals = groups.map(g => g.days.reduce((a, d) => a + trainMin(d), 0)), total = vals.reduce((a, b) => a + b, 0);
   const n = days.reduce((a, d) => a + trainOf(d).length, 0), max = Math.max(60, ...vals);
-  const head = secHead('Training', total ? `${n} mal, ${hm(total)}` : null);
+  const perDay = total / days.length, avgTxt = perDay < 60 ? `${Math.round(perDay)} min` : hm(Math.round(perDay));
+  const head = secHead('Training', total ? `im Schnitt ${avgTxt} am Tag` : null);
   const box = h('div', { class: 'ln tap train', onclick: () => openTrainInfo(days) }, total ? h('div', { class: 'bars' + (statRange === 'month' ? ' thin' : '') }, ...groups.map((g, k) => h('div', {}, h('b', { style: `height:${vals[k] ? Math.max(4, vals[k] / max * 96) : 0}px` }), h('span', { text: g.lbl }))))
       : h('div', { class: 'add', text: 'Noch kein Training eingetragen' }));
   barScrub(head, box, groups.map((g, k) => `${barLabel(g)}: ${!vals[k] ? 'kein Training' : vals[k] < 60 ? vals[k] + ' min' : hm(vals[k])}`));
@@ -486,9 +487,9 @@ function fatQuality(d, refs) {
 }
 function nutStats(days, home, opts) {
   const name = me(), pf = profiles[name];
-  if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' }))), ...((opts && opts.afterKcal) || [])];
+  if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
   const d = rangeData(name, days), refs = allRefs(needsOf(pf));
-  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && opts.afterKcal) || [])];
+  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
   const rows = {};
   for (const [, keys] of NUT_GROUPS) for (const i of keys) if (refs[i]) {
     const [ref, nm, unit] = refs[i], v = d.total[i] / d.n, pct = Math.round(v / ref * 100), st0 = nutState(i, pct);
@@ -529,7 +530,8 @@ function nutStats(days, home, opts) {
     ...group('min', 'Mineralstoffe', grp(min)),
     ...group('fett', 'Ballaststoffe, Omega-3', grp([4, 23])),
     ...group('lim', 'Lieber nicht zu viel', grp([7, 5, 6]), true));
-  out.push(secHead('Nährstoffe', one ? null : avgWord), groups);
+  const nh = secHead('Nährstoffe'); nh.classList.add('join'); out.push(nh, groups);
+  if (opts && opts.afterNut) out.push(...opts.afterNut);
   const menu = (title, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: title }), val, h('span', { class: 'chev', text: '›' }));
   if (!(opts && opts.noMore)) out.push(secHead('Mehr'), h('div', { class: 'ln menu' },
     days.length > 1 ? menu('Einzelne Tage', h('span', { class: 'n', text: 'Tag für Tag' }), () => openDayNut(0)) : null,
@@ -631,4 +633,4 @@ function openKcalInfo(days) {
   out.push(h('div', { class: 'links' }, h('button', { onclick: () => openProfileEdit(name, me0) }, 'Angaben ändern')));
   openSheet('Kalorien', out);
 }
-PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days, null, { afterKcal: trainBars(days) }), ...goalStats(days)); };
+PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days, null, { afterNut: trainBars(days) }), ...goalStats(days)); };
