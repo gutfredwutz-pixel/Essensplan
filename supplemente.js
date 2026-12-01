@@ -14,6 +14,31 @@ const QUESTIONS = {
   salz: ['Wie viel salzt du beim Kochen?', [['wenig', 'Wenig'], ['normal', 'Normal'], ['viel', 'Viel']]],
   sonne: ['Wie oft bist du mittags draußen in der Sonne?', [['kaum', 'Kaum'], ['etwas', 'Manchmal'], ['viel', 'Fast täglich']]],
 };
+// Form des Supplements (Jakob, Dez. 2026): je nach Verbindung nimmt der Körper unterschiedlich viel auf.
+// Die Menge auf der Packung zählt weiter voll, die Form bekommt nur einen Hinweis. [Schlüssel, Name, gut?, Hinweis]
+const SUPP_FORMS = {
+  19: [['citrat', 'Citrat', true, 'Wird gut aufgenommen.'], ['bisglycinat', 'Bisglycinat', true, 'Wird gut aufgenommen und ist magenschonend, gut am Abend.'], ['malat', 'Malat', true, 'Wird gut aufgenommen.'], ['oxid', 'Oxid', false, 'Viel Magnesium pro Tablette, der Körper nimmt davon aber nur wenig auf und es wirkt eher abführend. Citrat oder Bisglycinat sind besser.'], ['carbonat', 'Carbonat', null, 'Mittel, braucht Magensäure, also lieber zum Essen nehmen.']],
+  21: [['bisglycinat', 'Bisglycinat', true, 'Wird gut aufgenommen.'], ['gluconat', 'Gluconat', true, 'Wird gut aufgenommen.'], ['citrat', 'Citrat', true, 'Wird gut aufgenommen.'], ['picolinat', 'Picolinat', true, 'Wird gut aufgenommen.'], ['oxid', 'Oxid', false, 'Wird schlechter aufgenommen als Gluconat oder Bisglycinat.']],
+  20: [['bisglycinat', 'Bisglycinat', true, 'Gut verträglich, wird gut aufgenommen.'], ['fumarat', 'Fumarat', null, 'Wirkt gut, macht aber öfter Magenprobleme.'], ['sulfat', 'Sulfat', null, 'Wirkt gut, macht aber öfter Magenprobleme.']],
+  9: [['d3', 'D3', true, 'Die wirksamere Form, am besten zu einer Mahlzeit mit etwas Fett.'], ['d2', 'D2', false, 'Hebt den Blutwert schwächer und kürzer als D3.']],
+  15: [['cyano', 'Cyanocobalamin', true, 'Stabil und am besten untersucht.'], ['methyl', 'Methylcobalamin', true, 'Wirkt genauso, ist nur weniger stabil.'], ['hydroxo', 'Hydroxocobalamin', true, 'Wird gut gespeichert.']],
+  14: [['folsaeure', 'Folsäure', true, 'Wird sehr gut aufgenommen.'], ['methylfolat', 'Methylfolat', true, 'Die fertige Form, wirkt auch, wenn der Körper Folsäure schlecht umwandelt.']],
+  18: [['citrat', 'Citrat', true, 'Wirkt auch ohne Essen.'], ['carbonat', 'Carbonat', null, 'Nur zusammen mit dem Essen gut aufgenommen.']],
+  23: [['tg', 'Fischöl (Triglycerid)', true, 'Wird gut aufgenommen.'], ['ee', 'Fischöl (Ethylester)', null, 'Wird etwas schlechter aufgenommen, am besten zu einer fettreichen Mahlzeit.'], ['alge', 'Algenöl', true, 'Vegan und wird gut aufgenommen.']],
+};
+const formOf = s => (SUPP_FORMS[s.i] || []).find(f => f[0] === s.form);
+function setSuppForm(label, form) {
+  const name = me(), pf = profiles[name]; if (!pf) return;
+  const supps = (pf.supps || []).map(x => x.label === label ? Object.assign({}, x, { form }) : x);
+  profiles[name] = Object.assign({}, pf, { supps }); db.collection('profiles').doc(name).update({ supps });
+  render(); if ($('#ov').classList.contains('on') && suppOpen) openSuppCheck();
+}
+function formRow(s) {
+  const fs = SUPP_FORMS[s.i], cur = formOf(s);
+  return h('div', { class: 'lr col ask' }, h('span', { class: 'tx', text: `${s.label}: welche Form?` }),
+    h('div', { class: 'chips' }, ...fs.map(([k, l]) => h('button', { class: 'cp' + (s.form === k ? ' on' : ''), onclick: e => { e.stopPropagation(); setSuppForm(s.label, k); } }, l))),
+    cur ? h('span', { class: 'sub', text: cur[3] }) : null);
+}
 const winterNow = () => { const m = new Date().getMonth() + 1; return m >= 10 || m <= 3; };
 function setAnswer(key, val) {
   const name = me(); if (!profiles[name]) return;
@@ -57,6 +82,7 @@ function suppCheck(name) {
       const ul = SUPP_UL[s.i];
       txt = (d.n ? `Zusammen im Schnitt ${Math.min(999, pct(s.i) + Math.round(dose[s.i] / refs[s.i][0] * 100))} % vom Bedarf.` : '') + (ul ? ` Sicher bis ${de(ul[0], 1)} ${unit(s.i)} am Tag${ul[1] ? ' aus Supplementen' : ''}.` : '');
     } else txt = 'Nichts über den sicheren Höchstmengen.';
+    const fo = formOf(s); if (fo && fo[2] === false) { txt = (txt + ' ' + fo[1] + ': ' + fo[3]).trim(); if (state === 'ok') hints.push({ kind: 'form', title: `${s.label}: schlecht aufnehmbare Form`, txt: fo[3] }); }
     if (state === 'high') hints.push({ kind: 'high', title: `${s.label}: über der sicheren Höchstmenge`, txt });
     return { s, state, txt: txt.trim(), keys };
   });
@@ -96,7 +122,7 @@ function suppInfo(c, m) {
       nutLine('Bedarf (DGE)', `${nf(c.refs[i][0])} ${u}`, Math.min(100, tot / c.refs[i][0] * 100), lvl(tot / c.refs[i][0] * 100)),
       ul ? nutLine('Sicher bis', `${nf(ul[0])} ${u}${ul[1] ? ' aus Supplementen' : ''}`, Math.min(100, (ul[1] ? c.dose[i] : tot) / ul[0] * 100), (ul[1] ? c.dose[i] : tot) > ul[0] ? 'r' : 'g', `${ul[2]}. Bis hierhin ist auch dauerhaft kein Schaden zu erwarten.`) : nutLine('Sicher bis', 'keine Obergrenze festgelegt', null, null))];
   }).flat();
-  subSheet(m.s.label, [h('p', { class: 'slinfo', text: m.txt }), ...rows, h('div', { class: 'sheetnote', text: 'Werte aus dem Essen: Schnitt der eingetragenen Tage der letzten 14 Tage.' })]);
+  subSheet(m.s.label, [h('p', { class: 'slinfo', text: m.txt }), ...(SUPP_FORMS[m.s.i] ? [secHead('Form'), h('div', { class: 'ln' }, formRow(m.s))] : []), ...rows, h('div', { class: 'sheetnote', text: 'Werte aus dem Essen: Schnitt der eingetragenen Tage der letzten 14 Tage.' })]);
 }
 let suppOpen = false;
 function openSuppCheck() {
@@ -114,7 +140,7 @@ function openSuppCheck() {
     h('div', { class: 'ln' },
       lrow({ class: 'lr tap', onclick: () => { suppOpen = false; openProfileEdit(name, () => openSuppCheck()); } }, h('span', { class: 'tx', text: 'Supplemente eintragen oder ändern' }), h('span', { class: 'chev', text: '›' }))),
     secHead('Deine Angaben'),
-    h('div', { class: 'ln' }, ...[...c.asks, ...['jodsalz', 'salz', 'sonne'].filter(k => !c.asks.includes(k) && (k !== 'salz' || c.pf.jodsalz === 'ja'))].map(askRow)),
+    h('div', { class: 'ln' }, ...(c.pf.supps || []).filter(x => SUPP_FORMS[x.i]).map(formRow), ...[...c.asks, ...['jodsalz', 'salz', 'sonne'].filter(k => !c.asks.includes(k) && (k !== 'salz' || c.pf.jodsalz === 'ja'))].map(askRow)),
     h('div', { class: 'greytxt sm', text: 'Ersetzt keinen Arzt. Bedarf nach DGE, sichere Höchstmengen nach EFSA.' }),
   ];
   suppOpen = true; const sc = $('#ov').classList.contains('on') ? $('#sheet').scrollTop : 0;
@@ -127,6 +153,7 @@ function suppTip() {
   let row = null;
   if (c.hints[0]) row = lrow({ class: 'lr tap', onclick: openSuppCheck }, h('span', { class: 'tx', text: c.hints[0].title }), h('span', { class: 'chev', text: '›' }));
   else if (c.asks[0]) row = askRow(c.asks[0]);
+  else if ((c.pf.supps || []).some(x => SUPP_FORMS[x.i] && !x.form)) row = formRow(c.pf.supps.find(x => SUPP_FORMS[x.i] && !x.form));
   else if (c.recs[0]) row = lrow({ class: 'lr tap', onclick: openSuppCheck }, h('span', { class: 'tx', text: c.recs[0].title }), h('span', { class: 'chev', text: '›' }));
   return row ? [secHead('Supplemente'), h('div', { class: 'ln' }, row)] : [];
 }

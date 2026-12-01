@@ -392,6 +392,9 @@ const AA = [[40, 'Histidin', 15], [41, 'Isoleucin', 30], [42, 'Leucin', 59], [43
 const g1 = x => (x >= 10 ? fmtInt(x) : String(Math.round(x * 10) / 10).replace('.', ','));
 function topSrc(d, i, n = 3) { const m = d.src[i] || {}; const tot = Object.values(m).reduce((a, b) => a + b, 0); return Object.entries(m).filter(([, x]) => x >= tot * 0.05).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k.replace(/ \(Supplement\)$/, '')).join(', '); }
 function nutLine(name, val, pct, st, sub) {
+  const el = nutLine0(name, val, pct, st, sub); el._x = { name, val, pct, st, sub }; return el;
+}
+function nutLine0(name, val, pct, st, sub) {
   return lrow({ class: sub ? 'lr col' : 'lr' }, sub ? h('div', { class: 'top' }, h('span', { class: 'tx', text: name }), h('span', { class: 'n', text: val }), pct != null ? h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })) : null) : null,
     sub ? h('div', { class: 'sub', text: sub }) : h('span', { class: 'tx', text: name }), sub ? null : h('span', { class: 'n', text: val }), !sub && pct != null ? h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })) : null);
 }
@@ -471,8 +474,70 @@ function openNutDetail(i, ctx) {
     if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Der Wagen setzt es auf die Einkaufsliste.' }));
   }
   out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), für einige Grundlebensmittel Kalorien und Makros aus USDA FoodData Central. Referenzwerte: DGE, EFSA, WHO.' }));
-  openSheet({ 2: 'Fett', 23: 'Omega-3', 3: 'Kohlenhydrate', 1: 'Eiweiß' }[i] || (ctx.refs[i] || REF[i] || [0, 'Nährstoff'])[1], out);
+  openSheet({ 2: 'Fett', 23: 'Omega-3', 3: 'Kohlenhydrate', 1: 'Eiweiß' }[i] || (ctx.refs[i] || REF[i] || [0, 'Nährstoff'])[1], detailLayout(out, DETAIL.has(i) ? nutAnalysis(i, ctx) : []));
   if (ctx.back) sheetBack = ctx.back;
+}
+/* Detailseiten (Jakob, Dez. 2026): oben ein Kasten mit allen Werten auf einen Blick, darunter die Erklärungen,
+   ganz unten „Genauer hingeschaut“ mit einer Auswertung. Text und Zahlen nicht mehr durcheinander. */
+function detailLayout(out, analysis) {
+  const box = h('div', { class: 'nbox' }), pre = [], expl = [], post = [];
+  let label = null, inBox = false;
+  const isSrc = e => e.classList.contains('sheetnote') && /Bundeslebensmittelschlüssel/.test(e.textContent);
+  for (const el of out) {
+    if (!el) continue;
+    if (el.classList.contains('sh')) { label = el; continue; }
+    const rows = el.classList.contains('ln') ? [...el.children] : null;
+    if (rows && rows.some(r => r._x || r.classList.contains('tap'))) {
+      const ex = [];
+      if (label) box.append(h('div', { class: 'nbl' }, ...[...label.childNodes].map(c => c.cloneNode(true))));
+      for (const r of rows) {
+        if (!r._x) { box.append(r); continue; }
+        const x = r._x; box.append(x.val || x.pct != null ? nutLine0(x.name, x.val, x.pct, x.st) : lrow({}, h('span', { class: 'tx', text: x.name })));
+        if (x.sub) ex.push(h('div', { class: 'nex' }, h('b', { text: x.name }), h('p', { text: x.sub })));
+      }
+      if (ex.length) expl.push(...(label ? [h('div', { class: 'nexh', text: label.firstChild.textContent })] : []), ...ex);
+      label = null; inBox = true; continue;
+    }
+    const part = label ? [label, el] : [el]; label = null;
+    if (!inBox) pre.push(...part);
+    else if (!post.length && el.classList.contains('sheetnote') && !isSrc(el)) expl.push(...part);
+    else post.push(...part);
+  }
+  return [...pre.filter(e => e.classList.contains('slinfo') ? false : true), box.children.length ? box : null, ...pre.filter(e => e.classList.contains('slinfo')),
+    expl.length ? h('div', { class: 'nexs' }, ...expl) : null,
+    ...(analysis.length ? [secHead('Genauer hingeschaut'), h('div', { class: 'nan' }, ...analysis.map(t => h('p', { text: t })))] : []),
+    ...post.filter(e => !isSrc(e)), ...post.filter(isSrc)];
+}
+// Tiefere Auswertung je Makro, feste Regeln mit Rechenbeispielen (keine KI)
+function nutAnalysis(i, ctx) {
+  const d = ctx.d, n = Math.max(1, d.n), avg = k => (d.total[k] || 0) / n, kcal = Math.max(1, avg(0)), pc = g => g * 9 / kcal * 100, out = [];
+  const pf = profiles[me()] || {}, kg = +pf.weight || 0;
+  if (i === 2 || i === 23) {
+    const sfa = avg(6), mufa = avg(24), pufa = avg(25), n6 = avg(26), n3 = avg(23), ala = avg(27), ed = (avg(28) + avg(29)) * 1000;
+    if (i === 2) {
+      const top = [['einfach ungesättigte', mufa], ['gesättigte', sfa], ['mehrfach ungesättigte', pufa]].sort((a, b) => b[1] - a[1])[0];
+      if (top[0] === 'einfach ungesättigte') out.push(`Bei dir überwiegen einfach ungesättigte Fette (${g1(mufa)} g). Das ist das Muster der Mittelmeerküche. Ersetzen sie gesättigte Fette, sinkt das LDL-Cholesterin, das als Hauptrisiko für Herz und Gefäße gilt.`);
+      else if (top[0] === 'gesättigte') out.push(`Bei dir überwiegen gesättigte Fette (${g1(sfa)} g, ${g1(pc(sfa))} % der Kalorien). Sie heben das LDL-Cholesterin. Tauschst du 10 g Butter gegen 10 g Rapsöl, sinkt der Anteil um etwa ${g1(pc(4.5))} Prozentpunkte und du bekommst knapp 1 g Omega-3 dazu.`);
+      else out.push(`Bei dir überwiegen mehrfach ungesättigte Fette (${g1(pufa)} g). Die sind gut fürs Cholesterin, solange Omega-6 nicht zu weit vorne liegt.`);
+      if (pc(sfa) > 10) out.push(`Gesättigte Fette liegen bei ${g1(pc(sfa))} % statt höchstens 10 %. Größte Quellen bei dir: ${topSrc(d, 6) || '-'}. Hier lohnt sich ein Tausch am meisten.`);
+    }
+    const ratio = n3 > 0 ? n6 / n3 : null;
+    if (ratio != null && ratio > 5) { const r2 = (n6 + 0.7) / (n3 + 2.7); out.push(`Omega-6 zu Omega-3 steht bei ${g1(ratio)} zu 1. Ein Teelöffel Leinöl (5 g) am Tag, etwa im Quark oder Salat, brächte das auf ${g1(r2)} zu 1. Ein besseres Verhältnis wirkt eher entzündungshemmend.`); }
+    else if (ratio != null) out.push(`Omega-6 zu Omega-3 liegt bei ${g1(ratio)} zu 1, das ist im grünen Bereich.`);
+    if (ed < 250) out.push(`EPA und DHA: ${fmtInt(ed)} mg am Tag statt etwa 250 mg. Eine Portion Lachs (150 g) pro Woche bringt im Schnitt rund 400 mg am Tag dazu. EPA und DHA senken die Blutfette (Triglyceride) und sind Baustein von Gehirn und Augen.${ala > 1 ? ' Dein pflanzliches ALA hilft nur wenig, weil der Körper davon unter 10 % umwandelt.' : ''}`);
+    else out.push(`EPA und DHA: ${fmtInt(ed)} mg am Tag, das reicht. Gut für Herz, Blutfette, Gehirn und Augen.`);
+  } else if (i === 3) {
+    const carb = avg(3), fib = avg(4), sug = avg(5), need = 30 - fib;
+    out.push(`Auf 10 g Kohlenhydrate kommen bei dir ${g1(carb > 0 ? fib / carb * 10 : 0)} g Ballaststoffe. Ab 1 g gilt die Mischung als hochwertig: Sie sättigt länger, der Blutzucker steigt langsamer und die Darmbakterien bekommen Futter.`);
+    if (need > 3) out.push(`Bis 30 g Ballaststoffe fehlen dir etwa ${fmtInt(need)} g. Zum Beispiel: 150 g Linsen gekocht bringen rund 8 g, 2 Scheiben Vollkornbrot rund 6 g, 50 g Haferflocken rund 5 g.`);
+    if (pc(sug) / 9 * 4 > 10) out.push(`Zucker macht ${fmtInt(sug * 4 / kcal * 100)} % deiner Kalorien aus. Größte Quellen: ${topSrc(d, 5) || '-'}. Obst und Milch zählen hier mit, sind aber weniger problematisch als Süßes und Säfte.`);
+  } else if (i === 1) {
+    const prot = avg(1), ref = (ctx.refs[1] || [0])[0];
+    if (kg) out.push(`Das sind ${g1(prot / kg)} g Eiweiß je kg Körpergewicht. Für Muskelaufbau mit Krafttraining gelten 1,6 bis 2,2 g je kg als sinnvoll, ohne Sport reichen etwa 0,8 g.`);
+    if (prot < ref) out.push(`Bis zu deinem Ziel fehlen etwa ${fmtInt(ref - prot)} g am Tag. Zum Beispiel: 250 g Magerquark bringen rund 30 g, 150 g Hähnchenbrust rund 35 g, ein Shake mit 30 g Whey rund 24 g.`);
+    out.push('Besser verteilt als gebündelt: Etwa 30 bis 40 g pro Mahlzeit nutzt der Körper für den Muskelaufbau am besten, dazu am besten eine Portion nach dem Training.');
+  }
+  return out;
 }
 // Gruppenfarbe aus den Einzelfarben: gelb zählt 1, rot 2, geteilt durch die Anzahl.
 // Beispiele bei 3 Werten: grün grün gelb oder grün grün rot = gelb, grün gelb rot = orange, zwei rot = rot.
@@ -490,7 +555,7 @@ function nutStats(days, home, opts) {
   const name = me(), pf = profiles[name];
   if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
   const d = rangeData(name, days), refs = allRefs(needsOf(pf));
-  if (!d.n) return [secHead('Kalorien'), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
+  if (!d.n) return [(() => { const kh = secHead('Kalorien'); if (opts && opts.toggle) kh.append(h('button', { class: 'mtog qbox', onclick: () => { statNutDay = !statNutDay; render(); } }, statNutDay ? 'Heute' : opts.toggle)); return kh; })(), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
   const rows = {};
   for (const [, keys] of NUT_GROUPS) for (const i of keys) if (refs[i]) {
     const [ref, nm, unit] = refs[i], v = d.total[i] / d.n, pct = Math.round(v / ref * 100), st0 = nutState(i, pct);
@@ -499,7 +564,10 @@ function nutStats(days, home, opts) {
   const k = rows[0], out = [];
   const one = days.length === 1, isToday = one && days[0] === today();
   const avgWord = statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt';
-  out.push(secHead('Kalorien', one ? null : avgWord));
+  const kh = secHead('Kalorien', opts && opts.toggle ? null : one ? null : avgWord);
+  // Statistik: „Wochenschnitt“ antippen wechselt zu „Heute“ und zurück (Jakob, Dez. 2026)
+  if (opts && opts.toggle) kh.append(h('button', { class: 'mtog qbox', onclick: () => { statNutDay = !statNutDay; render(); } }, statNutDay ? 'Heute' : opts.toggle));
+  out.push(kh);
   // Ein Tag: der Block ist ein Knopf (Antippen = Gegessenes ändern), mehrere Tage: Antippen = Infos zum Bedarf
   const kc = h('div', { class: 'ln pad kcal tap' + (one ? ' box' : ''), onclick: one ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) },
     h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)}${one ? '' : ' am Tag'}` }), one ? h('span', { class: 'chev', text: '›' }) : null),
@@ -634,4 +702,5 @@ function openKcalInfo(days) {
   out.push(h('div', { class: 'links' }, h('button', { onclick: () => openProfileEdit(name, me0) }, 'Angaben ändern')));
   openSheet('Kalorien', out);
 }
-PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(days, null, { afterNut: trainBars(days) }), ...goalStats(days)); };
+let statNutDay = false;
+PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(statNutDay ? [today()] : days, null, { afterNut: trainBars(days), toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }), ...goalStats(days)); };

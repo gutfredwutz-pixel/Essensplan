@@ -78,7 +78,7 @@ Aktionen:
 - essen: Alles, was an einem Tag gegessen oder getrunken wurde, in einer Aktion je Tag. In text genau die Beschreibung der Person mit allen Mengen, Sorten und Angaben (z. B. „200 g Rinderhack 5 % Fett, 1 Apfel, 300 ml Milch 0,7 %“), nichts weglassen, nichts dazuerfinden, keine Nährwerte ausrechnen; die App zerlegt und rechnet selbst. Steht im Kontext eine Vorlage (z. B. Standard-Frühstück) und die Person meint sie, schreibe deren Inhalt in text.
 - schlaf: Nacht mit Einschlaf- und Aufwachzeit (HH:MM). datum ist der Tag des Aufwachens.
 - befinden: Tageseintrag. stimmung, energie, haut jeweils 1 bis 5 (1 sehr schlecht, 3 normal, 5 sehr gut), wasser (Wassereinlagerungen) 1 bis 5 (1 keine, 5 stark), krank true/false, symptome als kurze Stichworte (z. B. „Pickel Kinn“, „Kopfschmerzen“, „Blähbauch“, „müde“), notiz für alles andere Wichtige (z. B. Stress, Alkohol, Sport, Periode, wenn genannt). Nur Felder setzen, die die Person angesprochen hat.
-- supplemente: Supplemente an einem Tag nicht genommen (namen wie in der Liste im Kontext; „alle“ = alle Namen). Dann zählen ihre Vitamine an dem Tag nicht.
+- supplemente: Supplemente an einem Tag nicht genommen oder doch genommen (namen wie in der Liste im Kontext; „alle“ = alle Namen). genommen = false heißt vergessen, dann zählen ihre Nährstoffe an dem Tag nicht; genommen = true heißt doch genommen. Für mehrere Tage datum = erster Tag und bis = letzter Tag („die ganze Woche“ = die letzten 7 Tage bis heute). Die App zeigt danach selbst eine Tabelle vorher/nachher und fragt dich nach einer Einordnung; im text dieser Antwort reicht ein kurzer Satz, was du eingetragen hast.
 - todo: neues To-do oder neuer Termin (text, datum, optional uhrzeit HH:MM, erinnern = Minuten vorher oder "aus", wiederholen = daily, workdays, weekly oder monthly). Termine mit Uhrzeit bekommen ohne Angabe automatisch eine Erinnerung 15 Minuten vorher; nennt die Person eine andere Zeit ("erinner mich eine Stunde vorher"), setze erinnern.
 - todo_aendern: bestehendes To-do oder bestehenden Termin ändern (text so wie im Kontext, damit es gefunden wird). Nur die Felder setzen, die sich ändern: datum (verschieben auf einen Tag), uhrzeit (neue Uhrzeit, "" = ohne Uhrzeit), erinnern, neuer_text, erledigt (true/false), loeschen (true). "Das Treffen ist doch erst um 18 Uhr" = uhrzeit; "verschieb das auf Freitag" = datum; "fällt aus" = loeschen. Unklare Verschiebung ("ein bisschen später"): frag kurz nach, wann genau.
 - wiederherstellen: etwas zurückholen, das die Person gelöscht hat (text = Suchbegriff, z. B. "Fahrrad", "Apfel", "Lasagne"; optional datum bei Gegessenem). Geht für alles der letzten 60 Tage: To-dos, Einkaufsliste, Rezepte, Wochenplan, Vorrat, gegessene Lebensmittel.
@@ -92,6 +92,12 @@ Rezepte und Meal Prep: Schlage Gerichte vor, die erprobt gut schmecken (klassisc
 
 Muster und Auswertungen: Im Kontext stehen die letzten Tage mit Essen, Schlaf, Befinden und Haut. Suche ehrlich nach Zusammenhängen (z. B. Milchprodukte, Zucker, Alkohol, wenig Schlaf gegenüber schlechter Haut oder Müdigkeit, auch mit 1 bis 2 Tagen Verzögerung). Nenne konkrete Tage und Zahlen. Sag klar, wie sicher das ist: bei wenigen Tagen ist es nur ein Verdacht, Zusammenhang ist keine Ursache. Schlage einen einfachen Test vor (z. B. 2 Wochen weniger Milchprodukte und dabei weiter eintragen). Keine Diagnosen; bei starken, anhaltenden oder ungewöhnlichen Beschwerden rate zum Arzt. Fotos: Beschreibe sachlich, was du siehst, und vergleiche mit früheren Angaben, ohne zu dramatisieren.
 
+Auswertung nach einer Änderung: Beginnt die Nachricht mit [Auswertung], hat die App gerade etwas eingetragen und zeigt der Person schon eine Tabelle mit den Wochenwerten vorher und nachher (Zahlen und Farben). Wiederhole die Tabelle nicht. Schreibe übersichtlich in kurzen Absätzen, ohne Überschriften:
+1. Einordnung in 1 bis 2 Sätzen: Was hat sich geändert, wo stehst du jetzt (grob in Prozent vom Bedarf), ist das gut.
+2. Warum der Bedarf so ist: aus den Angaben (Geschlecht, Alter, Gewicht, Ziel) und dieser Woche (Training, Schlaf, Kalorien). Sei ehrlich, wenn Training oder Schlaf den Bedarf eines Nährstoffs kaum ändern (z. B. Magnesium nach DGE fest, bei viel Schwitzen etwas mehr; Eiweiß und Kalorien hängen stark am Training).
+3. Was dem Essen abgesehen von den Supplementen fehlt, und was heute noch helfen würde, konkret mit Mengen und gängigen Lebensmitteln.
+In einkauf_vorschlaege 2 bis 4 Alltags-Lebensmittel mit grund (z. B. „Magnesium, Ballaststoffe“). Führe bei [Auswertung] keine aktionen aus.
+
 Antworte immer, indem du das Werkzeug antwort aufrufst, auch wenn es keine Aktionen gibt.`,
     tool: {
       name: 'antwort', description: 'Antwort an die Person und Aktionen in der App',
@@ -103,11 +109,12 @@ Antworte immer, indem du das Werkzeug antwort aufrufst, auch wenn es keine Aktio
           bett: { type: 'string' }, aufwachen: { type: 'string' },
           stimmung: { type: 'number' }, energie: { type: 'number' }, haut: { type: 'number' }, wasser: { type: 'number' }, krank: { type: 'boolean' },
           symptome: { type: 'array', items: { type: 'string' } }, notiz: { type: 'string' },
-          namen: { type: 'array', items: { type: 'string' } }, name: { type: 'string' },
+          namen: { type: 'array', items: { type: 'string' } }, name: { type: 'string' }, genommen: { type: 'boolean' }, bis: { type: 'string' },
           items: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, menge: { type: 'string' } }, required: ['name'] } },
           rezept_titel: { type: 'string' },
           rezept: { type: 'object', properties: { title: { type: 'string' }, servings: { type: 'number' }, ingredients: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, amount: { type: 'string' } }, required: ['name'] } }, steps: { type: 'array', items: { type: 'string' } } }, required: ['title', 'ingredients', 'steps'] },
         }, required: ['typ'] } },
+        einkauf_vorschlaege: { type: 'array', description: 'Nur bei [Auswertung]: Vorschläge für die Einkaufsliste', items: { type: 'object', properties: { name: { type: 'string' }, grund: { type: 'string' } }, required: ['name'] } },
       }, required: ['text'] },
     },
   },

@@ -2035,6 +2035,41 @@ html .pg>.sh.join,html .dnbody>.sh.join{border-top:0!important;padding-top:0!imp
 /* Assistent-Blase: hell, klar schwebend, bündig mit dem rechten Rand des Inhalts (Jakob, Dez. 2026) */
 html #aib{right:24px;width:58px;height:58px;background:#F2F2F4;color:#000;border:0;box-shadow:0 0 0 6px #000,0 10px 28px rgba(0,0,0,.75)}
 html #aib svg{width:42px;height:42px}
+/* Kästen für Übersichten und antippbaren Text: weißer Strich, eckig (Jakob, Dez. 2026) */
+.nbox{border:1px solid rgba(255,255,255,.75);border-radius:0;padding:6px 16px 8px;margin:0 4px 30px}
+.nbox .lr{padding:11px 0!important;border:0!important}
+.nbox .nbl{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;font-weight:600;color:#8E8E93;padding:14px 0 2px}
+.nbox .nbl:first-child{padding-top:8px}
+.nbox .nbl span{font-weight:500}
+.nexs{margin:0 4px 34px}
+.nexh{font-size:17px;font-weight:700;color:#F2F2F4;margin:26px 0 4px}
+.nexh:first-child{margin-top:0}
+.nex{padding:10px 0}
+.nex b{display:block;font-size:15.5px;font-weight:600;color:#F2F2F4;margin-bottom:4px}
+.nex p{margin:0;font-size:15px;line-height:1.5;color:#AEAEB2}
+.nan{margin:0 4px 34px}
+.nan p{margin:0 0 14px;font-size:15.5px;line-height:1.55;color:#D1D1D6}
+.qbox{border:1px solid rgba(255,255,255,.75)!important;border-radius:0!important;background:none!important;color:#F2F2F4!important}
+.sh .mtog{font:inherit;font-size:14px;padding:6px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.sh .mtog:active{transform:scale(.96);opacity:.8}
+/* Standard-Mahlzeiten: eckige Kästen mit weißem Strich statt grauer Schrift (Jakob, Dez. 2026) */
+html .dy .tpl,html .dy .tpl.dim{border:1px solid rgba(255,255,255,.75)!important;border-radius:0!important;background:none!important;color:#F2F2F4!important;font-weight:600;padding:10px 14px!important}
+html .dy .tpl.dim{border-color:rgba(255,255,255,.35)!important;color:#C7C7CC!important;font-weight:500}
+html .dy .tpl:active{background:#1C1C1E!important}
+/* Assistent: Tabelle vorher/nachher und Einkaufs-Vorschläge */
+.cm .cmbox{margin:2px 0 14px;align-self:stretch}
+.cmbox .lr{display:flex;align-items:center;gap:12px}
+.cmbox .tx{flex:1;min-width:0;font-size:15px}
+.cmbox .n{font-size:14px;color:#8E8E93;white-space:nowrap}
+.cmbox .n .was{color:#8E8E93}
+.cmbox .n b{font-weight:600}
+.cmbox .lv.g{color:var(--lv-g)}.cmbox .lv.y{color:var(--lv-y)}.cmbox .lv.o{color:var(--lv-o)}.cmbox .lv.r{color:var(--lv-r)}
+.cmbox .mb{width:44px;flex:none}
+.cmsug{align-self:stretch;margin-top:12px}
+.cmsug .nbl{font-size:13.5px;font-weight:600;color:#8E8E93;margin-bottom:2px}
+.cmsug .lr{display:flex;align-items:center;gap:12px;padding:10px 0}
+.cmsug .tx{flex:1;min-width:0;font-size:15.5px;color:#F2F2F4}
+.cmsug .why{display:block;font-size:13.5px;color:#8E8E93;margin-top:2px}
 </style>
 </head>
 <body data-tab="start">
