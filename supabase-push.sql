@@ -50,7 +50,12 @@ begin
       'goals', coalesce((select jsonb_agg(g.data || jsonb_build_object('id', g.id)) from public.docs g
         where g.household = s.household and g.coll = 'goals' and g.data->>'who' = s.data->>'who'), '[]'::jsonb),
       'sent', coalesce((select jsonb_agg(jsonb_build_object('key', l.key, 'kind', l.kind, 'at', l.sent_at)) from public.push_log l
-        where l.sub = s.id and l.sent_at > now() - interval '26 hours'), '[]'::jsonb)))
+        where l.sub = s.id and l.sent_at > now() - interval '26 hours'), '[]'::jsonb),
+      'review', (select p.data->'review' from public.docs p
+        where p.household = s.household and p.coll = 'profiles' and p.id = s.data->>'who'),
+      'reviewsDone', coalesce((select jsonb_agg(r.data->>'week') from public.docs r
+        where r.household = s.household and r.coll = 'reviews' and r.data->>'who' = s.data->>'who'
+          and coalesce((r.data->>'done')::boolean, false)), '[]'::jsonb)))
     into v_subs from public.docs s where s.coll = 'push' and (p_test is null or s.id = p_test);
   if v_subs is null then return; end if;
   v_token := replace(gen_random_uuid()::text, '-', '');

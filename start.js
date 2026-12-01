@@ -292,6 +292,9 @@ function planTodos() {
   const tm = ymd(addDays(new Date(), 1));
   // Termine mit Uhrzeit, aber Mitteilungen auf diesem Gerät aus: einmal oben darauf hinweisen
   if (mine(todos).some(x => x.time && !x.done) && typeof pushDoc === 'function' && !pushDoc()) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Mitteilungen'; openTop('set'); } }, h('span', { class: 'tx', text: 'Erinnerungen einschalten' }), h('span', { class: 'chev', text: '›' }))));
+  // Wochenreview fällig: ganz oben eine Zeile
+  const rvDue = typeof reviewDue === 'function' ? reviewDue() : null;
+  if (rvDue) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => openReview(rvDue) }, h('span', { class: 'tx', text: 'Wochenreview' }), h('span', { class: 'n', text: '20 Min.' }), h('span', { class: 'chev', text: '›' }))));
   out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
     h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
   const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm);
@@ -305,6 +308,11 @@ function planTodos() {
   if (later.length) out.push(dayHead('Später'), h('div', { class: 'ln todo' }, ...later.map(x => todoRow(x, 'later'))));
   if (gl.length) out.push(h('div', { class: 'plsep' }), dayHead('Ziele jeden Tag', 'diese Woche'), h('div', { class: 'ln goals' }, ...gl.map(goalRow)));
   if (rep.length) out.push(dayHead('Wiederkehrend'), h('div', { class: 'ln todo' }, ...rep.map(x => todoRow(x, 'rep'))));
+  if (typeof openReview === 'function') {
+    const wk = reviewWeek(), done = reviewDone(reviewOf(wk)), c = reviewCfg();
+    const meta = done ? 'erledigt' : c && c.on ? `${(RV_DAYS.find(x => x[0] === c.day) || [0, 'So'])[1]}, ${c.time || '19:00'}` : '';
+    out.push(h('div', { class: 'plsep' }), dayHead('Woche'), h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => openReview() }, h('span', { class: 'tx', text: 'Wochenreview' }), meta ? h('span', { class: 'n', text: meta }) : null, h('span', { class: 'chev', text: '›' }))));
+  }
   return h('div', { class: 'pg plan' }, ...out);
 }
 // Kalender: Monat als Raster, Punkte an Tagen mit To-dos; Antippen zeigt den Tag darunter

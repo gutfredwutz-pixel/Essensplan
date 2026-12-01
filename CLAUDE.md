@@ -229,3 +229,11 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 - Supplemente haben `form` (`SUPP_FORMS` in `supplemente.js`: Magnesium Citrat/Bisglycinat/Malat/Oxid/Carbonat, Zink, Eisen, D3/D2, B12, Folat, Calcium, Omega-3). Gefragt auf Start (eine Zeile, solange eine fehlt), im Sheet „Supplemente“ unter „Deine Angaben“ und im Supplement-Fenster. Menge zählt weiter voll, schlecht aufnehmbare Form (z. B. Oxid) gibt einen Hinweis. Die Form geht in den KI-Kontext.
 - Assistent `supplemente` hat `genommen` (true = doch genommen) und `bis` (mehrere Tage). Nach Aktionen `essen`/`supplemente` zeigt der Chat einen Kasten „Wochenschnitt vorher → jetzt“ (`weekSnap`, `snapRows`, `boxView`, nur geänderte Nährstoffe bzw. die des Supplements) und fragt die KI mit `[Auswertung] …` nach Einordnung, Begründung des Bedarfs (Training/Schlaf der Woche, `weekFacts`) und was heute hilft; `einkauf_vorschlaege` erscheinen mit Wagen. Funktion `ai` Version 18.
+
+## Wochenreview (`review.js`, 1. Dez. 2026)
+
+- Jakob will einmal pro Woche ca. 20 Minuten Rückblick. Sammlung `reviews`, Doc `<person>_<Montag der Woche>` (`who`, `week`, Textfelder `geschafft`, `beweis`, `lernen`, `idee`, `eins`, `prios`, `antrieb`, `energie` 1–10, `done` = irgendein Text ausgefüllt). Speichert beim Tippen.
+- Welche Woche dran ist (`reviewWeek`, gleich in der Funktion `push`): Montag und Dienstag noch die vergangene, ab Mittwoch die laufende.
+- Fenster `openReview(week)`: Pfeile für Wochen, oben „Letztes Mal vorgenommen“ (die eine Sache vom letzten Review), „Als To-do anlegen“ für die wichtigste Sache (nächster Montag), unten Erinnerung (Aus/Wochentag + Uhrzeit, im Profil `review = { on, day, time }`, beim ersten Öffnen So 19:00).
+- Planung: ganz unten „Woche > Wochenreview“; ist es fällig (`reviewDue`, bis 3 Tage nach dem Termin), zusätzlich ganz oben.
+- Mitteilung: `push_tick` gibt `review` (aus dem Profil) und `reviewsDone` mit, `plan` schickt am gewählten Tag ab der Uhrzeit (bis 3 Std. später) einmal pro Woche (Schlüssel `w:<Woche>`), Link `./?tab=todo&review=1` öffnet das Fenster.

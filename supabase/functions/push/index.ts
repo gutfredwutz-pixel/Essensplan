@@ -5,7 +5,8 @@
 
 type Todo = { id: string; text?: string; date?: string; time?: string; repeat?: string; done?: boolean; doneDays?: Record<string, boolean>; remind?: number | string; created?: number };
 type Goal = { id: string; title?: string; days?: Record<string, boolean>; created?: number };
-type Sub = { id: string; sub: { endpoint: string; keys: { p256dh: string; auth: string } }; tz?: string; nudge?: boolean; todos: Todo[]; goals: Goal[]; sent: { key: string; at: string; kind: string }[] };
+type Review = { on?: boolean; day?: number; time?: string };
+type Sub = { id: string; sub: { endpoint: string; keys: { p256dh: string; auth: string } }; tz?: string; nudge?: boolean; todos: Todo[]; goals: Goal[]; sent: { key: string; at: string; kind: string }[]; review?: Review | null; reviewsDone?: string[] };
 
 const enc = new TextEncoder();
 const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -74,6 +75,12 @@ function dueOn(x: Todo, ds: string) { // wie in start.js
   if (x.repeat === 'monthly') return d.getUTCDate() === s.getUTCDate();
   return false;
 }
+// Woche fürs Review (wie reviewWeek in review.js): Montag und Dienstag noch die vergangene, ab Mittwoch die laufende
+export function reviewWeek(ds: string) {
+  const d = ymdDate(ds), wd = d.getUTCDay();
+  d.setUTCDate(d.getUTCDate() - ((wd + 6) % 7) - (wd === 1 || wd === 2 ? 7 : 0));
+  return d.toISOString().slice(0, 10);
+}
 const openToday = (x: Todo, ds: string) => x.repeat ? dueOn(x, ds) && !(x.doneDays || {})[ds] : !x.done && (x.date || ds) <= ds;
 export const remindOf = (x: Todo) => x.remind === 'off' ? -1 : (x.remind === undefined || x.remind === '' ? 15 : Number(x.remind));
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -116,6 +123,13 @@ export function plan(s: Sub, now = new Date()) {
         out.push({ key: `n:${ds}:${pick.id}`, kind: 'nudge', msg: { title: pick.text, body, tag: 'nudge', url: './?tab=todo' } });
       }
     }
+  }
+  // 3. Wochenreview: am gewählten Tag ab der Uhrzeit (höchstens 3 Std. später), nur wenn das Review der Woche noch leer ist
+  const rv = s.review;
+  if (rv && rv.on && typeof rv.day === 'number' && ymdDate(ds).getUTCDay() === rv.day) {
+    const at = toMin(rv.time || '19:00'), wk = reviewWeek(ds), key = `w:${wk}`;
+    if (at >= 0 && min >= at && min - at <= 180 && !sent.has(key) && !(s.reviewsDone || []).includes(wk))
+      out.push({ key, kind: 'review', msg: { title: 'Wochenreview', body: '20 Minuten für deine Woche: Was lief gut, was kommt als Nächstes?', tag: 'review', url: './?tab=todo&review=1' } });
   }
   return out;
 }

@@ -181,7 +181,7 @@ function startData() {
   const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; done(); render(); }, e => { lastErr = (e && (e.message || e.code)) || ''; setStatus('Fehler beim Laden'); console.error(e); });
   sub('items', v => items = v); sub('plan', v => plan = v); sub('recipes', v => recipes = v);
   sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
-  sub('journal', v => journal = v); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
+  sub('journal', v => journal = v); sub('reviews', v => { reviews = v; if (openReviewAtStart) { openReviewAtStart = false; setTimeout(() => openReview(), 600); } }); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
   db.collection('push').onSnapshot(snap => { const first = pushes === null; pushes = snap.docs.map(x => ({ id: x.id, ...x.data() })); if (first) pushSync(); });
   db.collection('known').onSnapshot(snap => { known = new Map(snap.docs.map(x => [x.id, x.data()])); });
   db.collection('settings').onSnapshot(snap => { const d = snap.docs.find(x => x.id === 'household'); hhSet = d ? d.data() : {}; if (tab === 'set') render(); setTimeout(seedRecipes, 1500); });
@@ -2307,9 +2307,10 @@ async function transcribeLocal(file, onProg) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => { });
-  navigator.serviceWorker.addEventListener('message', e => { const u = e.data && e.data.type === 'open' && new URL(e.data.url).searchParams.get('tab'); if (u && PAGES[u]) { if (topSheet || $('#ov').classList.contains('on')) closeSheet(); goTab(u, 1); } });
+  navigator.serviceWorker.addEventListener('message', e => { const q = e.data && e.data.type === 'open' && new URL(e.data.url).searchParams, u = q && q.get('tab'); if (u && PAGES[u]) { if (topSheet || $('#ov').classList.contains('on')) closeSheet(); goTab(u, 1); if (q.get('review')) setTimeout(() => openReview(), 300); } });
 }
-{ const qt = new URLSearchParams(location.search).get('tab'); if (qt) { if (PAGES[qt]) tab = qt; history.replaceState(null, '', location.pathname); } }
+let openReviewAtStart = false;
+{ const q = new URLSearchParams(location.search), qt = q.get('tab'); if (qt) { if (PAGES[qt]) tab = qt; openReviewAtStart = !!q.get('review'); history.replaceState(null, '', location.pathname); } }
 // erst starten, wenn alle Skripte (start.js, news.js usw.) geladen sind, sonst blitzt kurz die Rezeptseite auf
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
