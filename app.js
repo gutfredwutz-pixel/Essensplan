@@ -335,6 +335,7 @@ function renderSettings() {
     ['Mitteilungen', pushDoc() ? 'An' : '', () => pushPage(note, seg)],
     ['Standard-Mahlzeiten', (n => n ? String(n) : '')(vorlagen.filter(v => v.who === who).length), () => tplPage(who)],
     ['Meine Lebensmittel', myFoods.length ? `${myFoods.length}` : '', () => myFoodsPage(note)],
+    ['Zuletzt gelöscht', '', () => trashPage()],
     ['KI', '', () => [aiCard()]],
     ['Spracherkennung', LS.get('ep_asr') ? 'Geladen' : '', () => [note('Fürs Diktieren und für Videos. Am besten einmal im WLAN laden, danach geht es auch offline.'), asrBtn, asrProg]]];
   const OLD_CARDS = () => [

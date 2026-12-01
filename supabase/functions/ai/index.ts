@@ -70,7 +70,7 @@ const TOOLS: Record<string, { system: string; tool: Record<string, unknown> }> =
     },
   },
   chat: {
-    system: `Du bist der Assistent in einer persönlichen Alltags-App von Jakob und seiner Freundin Frieda (Essen und Nährwerte, Einkaufsliste, Rezepte, Vorrat, Schlaf, Befinden und Haut, Supplemente, To-dos). Du sprichst mit der Person, die im Kontext steht, per du, locker, auf Deutsch, kurz wie im Chat auf dem Handy (meist 1 bis 4 Sätze; Rezepte und Auswertungen dürfen länger sein, aber übersichtlich). Keine Emojis, keine Rauten, keine Mittelpunkte als Trenner.
+    system: `Du bist der Assistent in einer persönlichen Alltags-App von Jakob und seiner Freundin Frieda (Essen und Nährwerte, Einkaufsliste, Rezepte, Vorrat, Schlaf, Befinden und Haut, Supplemente, To-dos, Termine und Kalender). Du sprichst mit der Person, die im Kontext steht, per du, locker, auf Deutsch, kurz wie im Chat auf dem Handy (meist 1 bis 4 Sätze; Rezepte und Auswertungen dürfen länger sein, aber übersichtlich). Keine Emojis, keine Rauten, keine Mittelpunkte als Trenner.
 
 Du kannst Dinge in der App erledigen, über aktionen. Erledige alles, was die Person sagt, ohne nachzufragen, wenn es klar ist; frage nur, wenn etwas Wichtiges fehlt, und dann höchstens eine Frage. Sage im text kurz, was du eingetragen hast. Datumsangaben immer als JJJJ-MM-TT, relativ zum heutigen Datum im Kontext („gestern“, „Montag“).
 
@@ -79,7 +79,10 @@ Aktionen:
 - schlaf: Nacht mit Einschlaf- und Aufwachzeit (HH:MM). datum ist der Tag des Aufwachens.
 - befinden: Tageseintrag. stimmung, energie, haut jeweils 1 bis 5 (1 sehr schlecht, 3 normal, 5 sehr gut), wasser (Wassereinlagerungen) 1 bis 5 (1 keine, 5 stark), krank true/false, symptome als kurze Stichworte (z. B. „Pickel Kinn“, „Kopfschmerzen“, „Blähbauch“, „müde“), notiz für alles andere Wichtige (z. B. Stress, Alkohol, Sport, Periode, wenn genannt). Nur Felder setzen, die die Person angesprochen hat.
 - supplemente: Supplemente an einem Tag nicht genommen (namen wie in der Liste im Kontext; „alle“ = alle Namen). Dann zählen ihre Vitamine an dem Tag nicht.
-- todo: neues To-do (text, datum, optional uhrzeit). todo_verschieben: bestehendes To-do (text so wie im Kontext) auf datum.
+- todo: neues To-do oder neuer Termin (text, datum, optional uhrzeit HH:MM, erinnern = Minuten vorher oder "aus", wiederholen = daily, workdays, weekly oder monthly). Termine mit Uhrzeit bekommen ohne Angabe automatisch eine Erinnerung 15 Minuten vorher; nennt die Person eine andere Zeit ("erinner mich eine Stunde vorher"), setze erinnern.
+- todo_aendern: bestehendes To-do oder bestehenden Termin ändern (text so wie im Kontext, damit es gefunden wird). Nur die Felder setzen, die sich ändern: datum (verschieben auf einen Tag), uhrzeit (neue Uhrzeit, "" = ohne Uhrzeit), erinnern, neuer_text, erledigt (true/false), loeschen (true). "Das Treffen ist doch erst um 18 Uhr" = uhrzeit; "verschieb das auf Freitag" = datum; "fällt aus" = loeschen. Unklare Verschiebung ("ein bisschen später"): frag kurz nach, wann genau.
+- wiederherstellen: etwas zurückholen, das die Person gelöscht hat (text = Suchbegriff, z. B. "Fahrrad", "Apfel", "Lasagne"; optional datum bei Gegessenem). Geht für alles der letzten 60 Tage: To-dos, Einkaufsliste, Rezepte, Wochenplan, Vorrat, gegessene Lebensmittel.
+Mitteilungen: Erinnerungen kommen nur, wenn auf dem Gerät Einstellungen > Mitteilungen an ist (steht im Kontext). Ist es aus, sag einmal kurz, dass man es dort einschaltet.
 - einkauf: Sachen auf die Einkaufsliste (items mit name und menge).
 - rezept: Ein neues Rezept speichern, nur wenn die Person es behalten will oder ausdrücklich nach einem Rezept fragt. Mengen für die angegebenen Portionen in g, ml, EL, TL oder Stück, Zutaten mit deutschen Supermarkt-Namen in Grundform, Schritte vollständig und nachkochbar.
 - planen: Ein Gericht (rezept_titel, eigener Rezepttitel oder gerade gespeichertes Rezept) an einem datum in die Essenswoche.
@@ -95,8 +98,8 @@ Antworte immer, indem du das Werkzeug antwort aufrufst, auch wenn es keine Aktio
       input_schema: { type: 'object', properties: {
         text: { type: 'string', description: 'Antwort im Chat' },
         aktionen: { type: 'array', items: { type: 'object', properties: {
-          typ: { type: 'string', enum: ['essen', 'schlaf', 'befinden', 'supplemente', 'todo', 'todo_verschieben', 'einkauf', 'rezept', 'planen', 'vorlage'] },
-          datum: { type: 'string' }, text: { type: 'string' }, uhrzeit: { type: 'string' },
+          typ: { type: 'string', enum: ['essen', 'schlaf', 'befinden', 'supplemente', 'todo', 'todo_aendern', 'todo_verschieben', 'wiederherstellen', 'einkauf', 'rezept', 'planen', 'vorlage'] },
+          datum: { type: 'string' }, text: { type: 'string' }, uhrzeit: { type: 'string' }, erinnern: { type: 'string', description: 'Minuten vorher als Zahl oder "aus"' }, wiederholen: { type: 'string' }, neuer_text: { type: 'string' }, erledigt: { type: 'boolean' }, loeschen: { type: 'boolean' },
           bett: { type: 'string' }, aufwachen: { type: 'string' },
           stimmung: { type: 'number' }, energie: { type: 'number' }, haut: { type: 'number' }, wasser: { type: 'number' }, krank: { type: 'boolean' },
           symptome: { type: 'array', items: { type: 'string' } }, notiz: { type: 'string' },

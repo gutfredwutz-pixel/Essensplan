@@ -287,6 +287,8 @@ PAGES.todo = function () { return planSub === 'cal' ? planCal() : planTodos(); }
 function planTodos() {
   const td = todayTodos(), gl = mine(goals), rep = repeatTodos(), t = today(), out = [];
   const tm = ymd(addDays(new Date(), 1));
+  // Termine mit Uhrzeit, aber Mitteilungen auf diesem Gerät aus: einmal oben darauf hinweisen
+  if (mine(todos).some(x => x.time && !x.done) && typeof pushDoc === 'function' && !pushDoc()) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Mitteilungen'; openTop('set'); } }, h('span', { class: 'tx', text: 'Erinnerungen bekommen' }), h('span', { class: 'n', text: 'Mitteilungen einschalten' }), h('span', { class: 'chev', text: '›' }))));
   out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
     h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
   const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm);

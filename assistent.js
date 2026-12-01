@@ -94,8 +94,10 @@ function aiContext(days = 28) {
   if ((pf.supps || []).length) L.push('Supplemente täglich: ' + pf.supps.map(s => s.label).join(', ') + '.');
   const vl = vorlagen.filter(v => v.who === name); if (vl.length) L.push('Vorlagen: ' + vl.map(v => `${v.name} = ${v.text}`).join('; '));
   const never = (hhSet.never || []); if (never.length) L.push('Mögen wir nicht: ' + never.join(', '));
-  const open = mine(todos).filter(x => !x.repeat && !x.done).sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1).slice(0, 25);
-  if (open.length) L.push('Offene To-dos: ' + open.map(x => `${x.text} (${x.date || t}${x.time ? ' ' + x.time : ''})`).join('; '));
+  const open = mine(todos).filter(x => !x.repeat && !x.done).sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1).slice(0, 60);
+  if (open.length) L.push('Offene To-dos und Termine: ' + open.map(x => `${x.text} (${x.date || t}${x.time ? ' ' + x.time + (x.remind === 'off' ? ', ohne Erinnerung' : `, Erinnerung ${x.remind === undefined || x.remind === '' ? 15 : x.remind} min vorher`) : ''})`).join('; '));
+  const rep = mine(todos).filter(x => x.repeat); if (rep.length) L.push('Wiederkehrend: ' + rep.map(x => `${x.text} (${x.repeat}${x.time ? ' ' + x.time : ''})`).join('; '));
+  L.push('Mitteilungen auf diesem Gerät: ' + (typeof pushDoc === 'function' && pushDoc() ? 'an' : 'aus (einschalten unter Einstellungen > Mitteilungen)'));
   const shop = items.filter(i => !i.checked); if (shop.length) L.push('Einkaufsliste: ' + shop.map(i => i.name + (i.qty ? ' ' + i.qty : '')).join(', '));
   if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
   if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 250).join(', '));
@@ -107,6 +109,10 @@ function aiContext(days = 28) {
 
 /* ---------- Aktionen der KI ausführen ---------- */
 const validDs = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today();
+// Erinnerung in Minuten vorher; 'off' = keine. Ohne Angabe gilt der Standard (15 Minuten).
+const remOf = v => v === undefined || v === null || v === '' ? null : /^(aus|off|keine?|nein|false)$/i.test(String(v)) || v === -1 ? 'off' : Math.max(0, Math.min(1440, Math.round(+v))) || (+v === 0 ? 0 : null);
+const remTxt = r => r === 'off' ? ', ohne Erinnerung' : r === 0 ? ', Erinnerung zur Uhrzeit' : r ? `, Erinnerung ${r >= 60 && r % 60 === 0 ? r / 60 + ' Std.' : r + ' Min.'} vorher` : ', Erinnerung 15 Min. vorher';
+function openPlanDay(ds) { planSub = 'cal'; calSel = ds; calMonth = null; if (typeof closeSheet === 'function') closeSheet(); goTab('todo', 1); if (tab === 'todo') { renderHead(); render(); } }
 const hhmm = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m ? `${pad(+m[1])}:${m[2]}` : ''; };
 async function runAction(a, notes) {
   const ds = validDs(a.datum), dl = ds === today() ? 'heute' : ds === ymd(addDays(new Date(), -1)) ? 'gestern' : shortDate(ds);
@@ -130,11 +136,29 @@ async function runAction(a, notes) {
       for (const l of want) await setSuppSkip(ds, l, true);
       if (want.length) notes.push({ text: `Nicht genommen ${dl}: ${want.join(', ')}`, open: () => openBefinden(ds) });
     } else if (a.typ === 'todo' && a.text) {
-      await db.collection('todos').doc().set({ who: me(), text: cap(a.text), date: ds, time: hhmm(a.uhrzeit), repeat: '', done: false, doneOn: '', doneDays: {}, created: Date.now() });
-      notes.push({ text: `To-do ${dl}${hhmm(a.uhrzeit) ? ' ' + hhmm(a.uhrzeit) : ''}: ${cap(a.text)}`, open: () => goTab('todo', 1) });
-    } else if (a.typ === 'todo_verschieben' && a.text) {
-      const k = norm(a.text), x = mine(todos).filter(y => !y.done).sort((p, q) => (norm(q.text).includes(k) || k.includes(norm(q.text))) - (norm(p.text).includes(k) || k.includes(norm(p.text))))[0];
-      if (x && (norm(x.text).includes(k) || k.includes(norm(x.text)))) { await moveTodo(x, ds); notes.push({ text: `Verschoben auf ${dl}: ${x.text}`, open: () => goTab('todo', 1) }); }
+      // Termine und To-dos (Jakob, Dez. 2026): mit Uhrzeit, Erinnerung (Minuten vorher) und Wiederholung
+      const tm = hhmm(a.uhrzeit), rem = remOf(a.erinnern), rep = ['daily', 'workdays', 'weekly', 'monthly'].includes(a.wiederholen) ? a.wiederholen : '';
+      await db.collection('todos').doc().set(Object.assign({ who: me(), text: cap(a.text), date: ds, time: tm, repeat: rep, done: false, doneOn: '', doneDays: {}, created: Date.now() }, rem != null ? { remind: rem } : {}));
+      notes.push({ text: `${tm ? 'Termin' : 'To-do'} ${dl}${tm ? ' ' + tm : ''}: ${cap(a.text)}${tm ? remTxt(rem) : ''}`, open: () => openPlanDay(ds) });
+    } else if ((a.typ === 'todo_aendern' || a.typ === 'todo_verschieben') && a.text) {
+      const k = norm(a.text), hit = y => norm(y.text).includes(k) || k.includes(norm(y.text));
+      const x = mine(todos).filter(y => !y.done || a.erledigt === false).sort((p, q) => hit(q) - hit(p) || (p.date || '') < (q.date || '') ? -1 : 1)[0];
+      if (!x || !hit(x)) { notes.push({ text: `Nicht gefunden: ${a.text}` }); return; }
+      if (a.loeschen) { await db.collection('todos').doc(x.id).delete(); notes.push({ text: `Gelöscht: ${x.text} (lässt sich 60 Tage lang zurückholen)` }); return; }
+      const up = {};
+      if (a.datum && validDs(a.datum) !== x.date) Object.assign(up, { date: validDs(a.datum), done: false, doneOn: '' });
+      if (a.uhrzeit != null && a.uhrzeit !== '') up.time = hhmm(a.uhrzeit); else if (a.uhrzeit === '') up.time = '';
+      const rem = remOf(a.erinnern); if (rem != null) up.remind = rem;
+      if (a.neuer_text) up.text = cap(a.neuer_text);
+      if (typeof a.erledigt === 'boolean') Object.assign(up, x.repeat ? {} : { done: a.erledigt, doneOn: a.erledigt ? today() : '' });
+      if (!Object.keys(up).length) return;
+      await db.collection('todos').doc(x.id).update(up);
+      const d2 = up.date || x.date || today(), t2 = up.time != null ? up.time : x.time;
+      notes.push({ text: `${a.erledigt ? 'Erledigt' : 'Geändert'}: ${up.text || x.text}, ${d2 === today() ? 'heute' : shortDate(d2)}${t2 ? ' ' + t2 : ''}${rem != null ? remTxt(rem) : ''}`, open: () => openPlanDay(d2) });
+    } else if (a.typ === 'wiederherstellen' && a.text) {
+      notes.push({ text: 'Suche, was gelöscht wurde …', busy: true });
+      const r = await restoreByText(a.text, a.datum); notes.pop();
+      notes.push({ text: r || `Nichts Passendes gefunden: ${a.text}`, open: () => openTrash() });
     } else if (a.typ === 'einkauf') {
       for (const it of a.items || []) if (it && it.name) addItem((it.menge ? it.menge + ' ' : '') + it.name);
       if ((a.items || []).length) notes.push({ text: 'Auf der Liste: ' + a.items.map(i => i.name).join(', '), open: () => openShopList() });
@@ -187,7 +211,7 @@ function openAssistant(prefill) {
     scroll();
   };
   // Hinweise nach dem Neuladen wieder antippbar machen (Funktionen gehen beim Speichern verloren)
-  const noteOpen = n => { if (n.open) return n.open(); if (n.kind === 'essen') openDiary(me(), n.ds, () => openAssistant()); else if (n.kind === 'befinden') openBefinden(n.ds); else if (n.kind === 'schlaf') openSleep(n.ds); else if (n.kind) goTab(n.kind, 1); };
+  const noteOpen = n => { if (n.open) return n.open(); if (n.kind === 'essen') openDiary(me(), n.ds, () => openAssistant()); else if (n.kind === 'befinden') openBefinden(n.ds); else if (n.kind === 'schlaf') openSleep(n.ds); else if (n.kind === 'todo') openPlanDay(n.ds); else if (n.kind) goTab(n.kind, 1); };
   const go = async () => {
     const text = inp.value.trim(); if ((!text && !photo) || chatBusy) return;
     if (dict) await stopDict();
@@ -200,7 +224,7 @@ function openAssistant(prefill) {
     if (!d) { chatBusy = false; msgs.push({ role: 'assistant', text: 'Ich komme gerade nicht an die KI. Prüf die Verbindung und versuch es nochmal.' }); chatSave(msgs); draw(); return; }
     const acts = (d.aktionen || []).slice().sort((a, b) => (a.typ === 'essen') - (b.typ === 'essen'));
     const am = { role: 'assistant', text: d.text || 'Erledigt.', notes }; msgs.push(am); chatBusy = acts.length > 0; draw();
-    for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal' }[a.typ]; } draw(); }
+    for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', todo_aendern: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal' }[a.typ]; } draw(); }
     chatBusy = false; chatSave(msgs.map(m => Object.assign({}, m, { notes: (m.notes || []).filter(n => !n.busy).map(n => ({ text: n.text, kind: n.kind, ds: n.ds })) }))); draw(); render();
   };
   send.addEventListener('click', go);
@@ -239,3 +263,67 @@ function mountBubble() {
   document.body.appendChild(b);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBubble); else mountBubble();
+
+/* ---------- Zuletzt gelöscht: zurückholen (Jakob, Dez. 2026) ----------
+   Die Datenbank hebt jede gelöschte oder überschriebene Fassung 60 Tage auf (docs_history).
+   history_list liefert sie für den eigenen Haushalt, history_restore schreibt eine Fassung zurück.
+   Bei „Gegessen“ (diary) werden nur die fehlenden Einträge wieder hinzugefügt, damit Neues erhalten bleibt. */
+const COLL_NAME = { todos: 'To-do', items: 'Einkaufsliste', recipes: 'Rezept', plan: 'Wochenplan', pantry: 'Vorrat', goals: 'Ziel', diary: 'Gegessen', sleep: 'Schlaf', training: 'Training', journal: 'Befinden', vorlagen: 'Standard-Mahlzeit', foods: 'Meine Lebensmittel' };
+function histLabel(r) {
+  const d = r.data || {};
+  if (r.coll === 'diary') return null;
+  const t = d.text || d.name || d.title || (r.coll === 'sleep' ? `${d.date} ${d.bed}-${d.wake}` : r.coll === 'training' ? `${d.date} ${d.min} min` : r.coll === 'journal' ? `Befinden ${d.date || ''}` : '');
+  return t ? String(t) : null;
+}
+// Gelöschte Sachen und aus „Gegessen“ entfernte Lebensmittel der letzten Tage
+async function trashList(days = 30) {
+  const { data, error } = await sb.rpc('history_list', { p_household: household.id, p_days: days });
+  if (error) throw error;
+  const rows = data || [], out = [], seen = new Set();
+  const cur = new Map(); for (const [id, e] of Object.entries(diary)) cur.set(id, e);
+  for (const r of rows) {
+    if (r.coll === 'diary') {
+      const now = (cur.get(r.id) || {}).foods || [], key = f => `${f.name}|${f.gr}`;
+      const have = new Set(now.map(key));
+      for (const f of (r.data && r.data.foods) || []) { const k = r.id + key(f); if (have.has(key(f)) || seen.has(k)) continue; seen.add(k);
+        out.push({ kind: 'food', r, f, label: `${f.name}${f.gr ? ', ' + Math.round(f.gr) + ' g' : ''}`, where: `Gegessen ${shortDate(r.id.slice(r.id.indexOf('_') + 1))}`, at: r.saved_at }); }
+      continue;
+    }
+    if (r.op !== 'DELETE') continue;
+    const k = r.coll + '/' + r.id; if (seen.has(k)) continue; seen.add(k);
+    const lab = histLabel(r); if (!lab) continue;
+    if (r.coll === 'todos' && (todos.some(x => x.id === r.id))) continue;
+    out.push({ kind: 'doc', r, label: lab, where: COLL_NAME[r.coll] || r.coll, at: r.saved_at });
+  }
+  return out;
+}
+async function restoreItem(x) {
+  if (x.kind === 'food') {
+    const id = x.r.id, ref = db.collection('diary').doc(id), cur = (await ref.get()).data() || { person: id.slice(0, id.indexOf('_')), date: id.slice(id.indexOf('_') + 1), text: '', foods: [], plans: {} };
+    cur.foods = [x.f, ...(cur.foods || [])]; await ref.set(cur); diary[id] = cur;
+  } else {
+    const { error } = await sb.rpc('history_restore', { p_hid: x.r.hid }); if (error) throw error;
+  }
+}
+async function restoreByText(text, ds) {
+  const k = norm(text).split(' ').filter(w => w.length >= 3);
+  const list = await trashList(60).catch(() => null); if (!list) return 'Zurückholen geht gerade nicht (keine Verbindung).';
+  const sc = x => k.filter(w => norm(x.label + ' ' + x.where).includes(w.replace(/(n|en|e|s)$/, ''))).length + (ds && x.kind === 'food' && x.r.id.endsWith(ds) ? 0.5 : 0);
+  const best = list.map(x => [x, sc(x)]).filter(([, s]) => s >= Math.max(1, k.length * 0.5)).sort((a, b) => b[1] - a[1] || (a[0].at < b[0].at ? 1 : -1))[0];
+  if (!best) return null;
+  await restoreItem(best[0]); render();
+  return `Zurückgeholt: ${best[0].label} (${best[0].where})`;
+}
+// Einstellungen > Zuletzt gelöscht
+function trashPage() {
+  const box = h('div', { class: 'ln' }, lrow({}, h('span', { class: 'tx dim', text: 'Lädt …' })));
+  trashList(30).then(list => {
+    if (!list.length) return box.replaceChildren(lrow({}, h('span', { class: 'tx dim', text: 'In den letzten 30 Tagen wurde nichts gelöscht.' })));
+    box.replaceChildren(...list.slice(0, 80).map(x => { const row = lrow({ class: 'lr col tap', onclick: async () => {
+      try { await restoreItem(x); row.remove(); toast('Zurückgeholt: ' + x.label); render(); } catch (e) { toast('Hat nicht geklappt'); } } },
+      h('div', { class: 'top' }, h('span', { class: 'tx', text: x.label }), h('span', { class: 'n', text: 'Zurückholen' })),
+      h('div', { class: 'sub', text: `${x.where} / gelöscht ${shortDate(String(x.at).slice(0, 10))}` })); return row; }));
+  }).catch(() => box.replaceChildren(lrow({}, h('span', { class: 'tx dim', text: 'Gerade nicht erreichbar.' }))));
+  return [box, h('div', { class: 'sheetnote', text: 'Alles, was du löschst oder änderst, hebt die Datenbank 60 Tage lang auf. Antippen holt es zurück. Du kannst auch dem Assistenten sagen: „Hol das Fahrrad-To-do wieder rein.“' })];
+}
+function openTrash() { setSub = 'Zuletzt gelöscht'; openTop('set'); }
