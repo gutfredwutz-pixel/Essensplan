@@ -1841,6 +1841,9 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 /* Eingabefelder ohne Kasten (Jakob, Dez. 2026): reiner Text, Platzhalter grau, wie bei „Neu“ */
 .sheet .inp,.sheet input.inp,.sheet textarea.inp{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:10px 0!important;font-size:17px;color:var(--ink);outline:0}
 .sheet .inp::placeholder{color:var(--ink3)}
+
+/* Gegessen-Liste im Eintragen-Fenster: feine Linie zwischen den Lebensmitteln */
+.dyrow+.dyrow{border-top:1px solid rgba(255,255,255,.1);padding-top:14px;margin-top:14px}
 </style>
 </head>
 <body data-tab="start">

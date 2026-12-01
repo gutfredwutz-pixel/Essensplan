@@ -581,6 +581,8 @@ function newTpl(name, text, v, after) {
   ni.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ti.focus(); } });
   openSheet(v ? 'Vorlage' : 'Neue Vorlage', [h('div', { class: 'nw' }, ni, ti, h('div', { class: 'nwnote', text: 'Ein Tipp auf die Vorlage trägt alles auf einmal ein. Speichert sich von selbst.' }))]);
   const x = $('#sheet .xclose'); if (x) { const o = x.onclick; x.onclick = () => { clearTimeout(tmr); save(); o && o(); if (after) after(); }; }
+  // Oben „‹ Zurück“ führt ins Eintragen-Fenster zurück (Wischen nach unten/rechts ebenso)
+  if (after) sheetBack = () => { clearTimeout(tmr); save(); after(); };
   setTimeout(() => { grow(); if (!v) ni.focus(); }, 60);
 }
 function openDiary(name, ds, back) {

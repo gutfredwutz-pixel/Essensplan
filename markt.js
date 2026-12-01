@@ -5,6 +5,7 @@
    kcal nach EU-Regel: 4 × Eiweiß + 9 × Fett + 4 × Kohlenhydrate + 2 × Ballaststoffe. Vitamine und Mineralstoffe bleiben aus dem BLS.
    Erzeugt mit dev/markt_build.py. */
 window.MARKT = {
+  "Süßkartoffel-Pommes tiefgefroren": [185, 2.2, 8.9, 23.5, 5.7, 10, 1.2, 0.36],
   "Avocado roh": [161, 2.0, 14.7, 1.8, 6.7, 0.7, 2.1, 0.02],
   "Banane roh": [93, 1.1, 0.3, 20.2, 2.6, 12.2, 0.1, 0.0],
   "Batate/Süßkartoffel, roh": [81, 1.6, 0.1, 17.1, 3.0, 4.2, 0.0, 0.14],
