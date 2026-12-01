@@ -127,6 +127,13 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Kosten grob: Diktat-Auswertung (Haiku, zwei Schritte) unter 0,1 Cent pro Eintrag; Assistent (Sonnet) etwa 1 bis 3 Cent pro Nachricht.
 - Funktion testen ohne App: per SQL `net.http_post` an `/functions/v1/ai` mit dem anon-Schlüssel, Antwort in `net._http_response` (die Cloud-Umgebung selbst darf supabase.co nicht direkt erreichen).
 
+## Supermarkt-Werte und Gedächtnis (Dez. 2026)
+
+- Jakob: Die Datenbank passt nicht zum Supermarkt (BLS-Lachs 180 kcal, gekaufter Zuchtlachs mit Haut 205 bis 220). Seitdem gilt: **Kalorien und Makros wie auf dem Etikett** (Schätzung der KI, `diary`-Anweisung nennt Beispiele), **Vitamine und Mineralstoffe aus der Datenbank**. `aiFoodPicked` ersetzt die Makros, sobald die Kalorien der Datenbank mehr als 5 % (mind. 8 kcal) von der Schätzung abweichen (Quelle dann „…, Werte wie im Supermarkt“).
+- **Gedächtnis**: `habitIndex(person)` = wie ein Lebensmittel zuletzt eingetragen wurde (nur Einträge mit Feld `t`, also neue Auswertung, Suche oder gewählte Rückfrage-Option; alte Fehl-Zuordnungen zählen nicht). `habitContext` schickt die passenden als Liste „Gewohnt“ an die KI; sie setzt `gewohnt: true` (dann übernimmt `buildFoodsFor` die gespeicherten Werte direkt, ohne Datenbank und ohne Rückfrage) oder rechnet bei Abweichungen („ohne Haut“) davon ausgehend um.
+- Lachs in `nutrition.js`/`diaryfoods.js`/`nutridesc.js` auf Zuchtlachs mit Haut gesetzt (208 kcal, 20,4 g Eiweiß, 13,9 g Fett), damit auch Rezepte stimmen.
+- `buildFoodsFor(xs, person)` braucht jetzt die Person.
+
 ## Rezept-Sammlung von Claude (Dez. 2026)
 
 - 119 Rezepte (italienisch, asiatisch, orientalisch, mexikanisch, Kartoffelgerichte; etwa ein Drittel vegetarisch für Frieda, viel Eiweiß, genaue Würzanleitung), von Claude selbst geschrieben. Quelle: `dev/rezepte/*.txt` (Format: `## Titel | Portionen | Minuten | Tags`, `- Menge Zutat`, `1. Schritt`), `dev/rezepte/parse.py` erzeugt `dev/rezepte/rezepte.json`, daraus `rezepte_claude.json` (im Hauptordner, wird von der App geladen).
