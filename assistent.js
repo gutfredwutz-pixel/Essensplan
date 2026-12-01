@@ -259,7 +259,7 @@ function openAssistant(prefill) {
 function mountBubble() {
   if ($('#aib')) return;
   const b = h('button', { id: 'aib', 'aria-label': 'Assistent', onclick: () => openAssistant() },
-    svgEl('<svg viewBox="0 0 100 100"><circle cx="62" cy="33" r="8" fill="#ff7aa8"/><line x1="27" y1="54" x2="73" y2="54" stroke="#f2f2f4" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="69" x2="62" y2="69" stroke="#f2f2f4" stroke-width="9" stroke-linecap="round"/></svg>'));
+    svgEl('<svg viewBox="0 0 100 100"><circle cx="62" cy="33" r="8" fill="#ff7aa8"/><line x1="27" y1="54" x2="73" y2="54" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="69" x2="62" y2="69" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>'));
   document.body.appendChild(b);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBubble); else mountBubble();

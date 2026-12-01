@@ -363,7 +363,8 @@ function barScrub(head, box, texts) {
   bars.addEventListener('contextmenu', e => e.preventDefault());
   box.addEventListener('click', e => { if (used) { used = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
-function barLabel(g) { const d = parseYmd(g.days[0]); return g.days.length > 1 ? MON[d.getMonth()] : `${WD[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}.`; }
+// Woche: nur der Wochentag (die Woche ist klar), Monat: Wochentag und Tag, Jahr: Monat
+function barLabel(g) { const d = parseYmd(g.days[0]), wd = WD[(d.getDay() + 6) % 7]; return g.days.length > 1 ? MON[d.getMonth()] : statRange === 'week' ? wd : `${wd} ${d.getDate()}.`; }
 function goalStats(days) {
   const gl = mine(goals); if (!gl.length) return [];
   let hit = 0, tot = 0;
