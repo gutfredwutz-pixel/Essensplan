@@ -444,8 +444,8 @@ function nutStats(days, home) {
     rows[i] = { i, nm, unit, v, ref, pct, st: lvl(pct, LIMIT_KEYS.has(i)) };
   }
   const k = rows[0], out = [];
-  out.push(secHead('Kalorien', days.length === 1 ? 'antippen zum Ändern' : d.n === 1 ? 'an 1 Tag eingetragen' : `Schnitt aus ${d.n} eingetragenen Tagen`));
-  out.push(h('div', { class: 'ln pad kcal tap', onclick: days.length === 1 ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) }, h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)} am Tag` })), h('span', { class: 'mb wide ' + (days.length === 1 && days[0] === today() ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` }))));
+  out.push(secHead('Kalorien', days.length === 1 ? null : d.n === 1 ? 'an 1 Tag eingetragen' : `Schnitt aus ${d.n} eingetragenen Tagen`));
+  out.push(h('div', { class: 'ln pad kcal tap', onclick: days.length === 1 ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) }, h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)} am Tag` }), h('span', { class: 'chev', text: '›' })), h('span', { class: 'mb wide ' + (days.length === 1 && days[0] === today() ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` }))));
   // Makros: bewertet werden nur Eiweiß und gute Fette; Kohlenhydrate und Kalorien bestimmen die Farbe nicht
   const fq = fatQuality(d, refs);
   if (rows[1]) { rows[1].st = rows[1].pct >= 90 ? 'g' : rows[1].pct >= 70 ? 'y' : 'r'; }

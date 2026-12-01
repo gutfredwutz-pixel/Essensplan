@@ -659,7 +659,7 @@ function openDiary(name, ds, back) {
       const fix = () => fixFood(f);
       return h('div', { class: 'dyrow' + (f.unknown ? ' unk' : '') },
         h('div', { class: 'dytop' }, h('span', { class: 'dyname', text: f.name }), kc),
-        h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: f.unknown ? 'Nicht gefunden, tippen zum Suchen' : f.src === 'BLS' ? 'Lebensmittel-Datenbank, tippen zum Ändern' : f.src }),
+        h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: (f.unknown ? 'Nicht gefunden, suchen' : f.src === 'BLS' ? 'Lebensmittel-Datenbank' : f.src) + ' ›' }),
         f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const un = snap(); const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } drawList(); changed(); setStatus(`${l}: ${fmtInt(f.v[0])} kcal je 100 g`, 'Rückgängig', un); }),
         h('div', { class: 'dyamtrow' }, a, grT, h('button', { class: 'dydel', 'aria-label': 'Entfernen', onclick: () => { e.foods.splice(k, 1); drawList(); changed(); } }, ic('trash'))));
     }));

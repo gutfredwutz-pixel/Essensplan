@@ -1533,7 +1533,7 @@ function openRecipe(rec, ctx = {}) {
       if (auto.includes(t)) { st.off.includes(t) ? st.off.splice(st.off.indexOf(t), 1) : st.off.push(t); }
       else { st.tags.includes(t) ? st.tags.splice(st.tags.indexOf(t), 1) : st.tags.push(t); }
       drawTags(); } }, t)),
-      h('div', { class: 'muted tagnote', text: auto.length ? 'Erkennt die App aus den Zutaten. Antippen ändert es.' : 'Wird aus den Zutaten erkannt, sobald welche drinstehen.' }));
+      h('div', { class: 'muted tagnote', text: auto.length ? 'Erkennt die App aus den Zutaten.' : 'Wird aus den Zutaten erkannt, sobald welche drinstehen.' }));
   };
   // Foto
   let photoData = null, thumbData = st.thumb || null, photoRemoved = false;
