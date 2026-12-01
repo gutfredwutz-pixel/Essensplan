@@ -214,7 +214,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - **Supplemente** neu (ersetzt den BfR-Abschnitt oben): Jakob will das Maximum, nicht nur „empfohlen“. Gewarnt wird erst über der sicheren Höchstmenge der EFSA (`SUPP_UL`, Essen + Supplement; bei Magnesium, Folsäure, EPA/DHA nur Supplement). Vitamin-D-Tipp nennt DGE 20 µg, 25 bis 50 µg als oft sinnvoller, sicher bis 100 µg, Blutwert 30 bis 50 ng/ml. Jede Zeile antippbar (`suppInfo`: Supplement, Essen, zusammen, Bedarf, sicher bis).
 - **Standard-Mahlzeiten** (vorher „Vorlagen“): Einstellungen > Standard-Mahlzeiten (`tplPage`/`tplEdit`, speichert beim Tippen, als Unterseite). Im Eintragen-Fenster nur noch die fertigen als Knöpfe, kein „+ Vorlage“.
 - **Eintragen genauer**: Stückzahl ohne Gewicht („2 Äpfel“) rechnet die App mit den Stückgewichten aus `diaryfoods.js` (`pieceGrams`, Apfel 125 g, Ei 55 g, Birne 140 g …), keine reine Größen-Rückfrage dann. Markenprodukte: KI liefert `marke`, App holt Packungswerte bei Open Food Facts (`brandFood`), keine Rückfrage. KI-Regeln: Optionen nur dasselbe Lebensmittel (Riegel nie Proteinpulver), `match` prüft Produktart. Funktion `ai` Version 14.
-- **Assistent**: Knopf im Logo-Stil (zwei Striche, rosa Punkt), keine Standardsätze, kein Mikrofon im Chat (Diktieren über die iPhone-Tastatur).
+- **Assistent**: Knopf im Logo-Stil (zwei Striche, rosa Punkt), keine Standardsätze. Mikrofon im Eingabefeld (wie im Eintragen-Fenster: tippen = Aufnahme, nochmal tippen = Text ins Feld), Eingabefeld mit feiner Linie darunter.
 - **News**: Bereichs-Überschriften größer (22 px).
 
 ## Termine, Erinnerungen, Zurückholen (1. Dez. 2026, abends)

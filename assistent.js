@@ -294,12 +294,12 @@ function openAssistant(prefill) {
       // Ohne Live-Diktat: kurze Aufnahme, dann Text über die Cloud
       try {
         const st = await getMic(), rec = new MediaRecorder(st), ch = []; rec.ondataavailable = ev => ev.data.size && ch.push(ev.data);
-        rec.onstop = async () => { releaseMic(); mic.classList.remove('rec'); const t = await window.transcribeVideo(new Blob(ch, { type: ch[0] ? ch[0].type : 'audio/mp4' })).catch(() => ''); if (t) { inp.value = [base, t.trim()].filter(Boolean).join(' '); grow(); } };
-        rec.start(500); mic.classList.add('rec'); dict = { stop: async () => { rec.stop(); return ''; } };
+        rec.onstop = async () => { releaseMic(); mic.classList.remove('rec'); inp.placeholder = 'Wird aufgeschrieben …'; const t = await window.transcribeVideo(new Blob(ch, { type: ch[0] ? ch[0].type : 'audio/mp4' })).catch(() => ''); inp.placeholder = 'Schreib los'; if (t) { inp.value = [base, t.trim()].filter(Boolean).join(' '); grow(); } else toast('Nichts verstanden'); };
+        rec.start(500); mic.classList.add('rec'); inp.placeholder = 'Ich höre zu …'; dict = { stop: async () => { rec.stop(); return ''; } };
       } catch (x) { toast('Kein Zugriff aufs Mikrofon'); }
     }
   });
-  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, picLbl, h('div', { class: 'chrow' }, pic, h('div', { class: 'chfield' }, inp), send))]);
+  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, picLbl, h('div', { class: 'chrow' }, pic, h('div', { class: 'chfield' }, inp, mic), send))]);
   $('#sheet').classList.add('fixh', 'chsheet');
   if (msgs.length) $('#sheet').querySelector('.shead').appendChild(h('button', { class: 'chclear', onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neu'));
   draw();
