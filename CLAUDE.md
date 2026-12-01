@@ -16,6 +16,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 - Lange Listen zum Auswählen (z. B. Suche) bekommen feine Linien zwischen den Zeilen (`.ln.sep`, Jakob Dez. 2026: sonst „unclean“). Eingabefelder ohne Kasten, kein Plus daneben: reiner Text mit grauem Platzhalter, Enter übernimmt.
 - Unterseiten in Sheets haben oben links „‹ Zurück“ (erscheint automatisch, sobald `sheetBack` gesetzt ist, `showSheetBack` in `app.js`) und führen zur vorigen Seite, nie zum Start. Die Pille oben bleibt beim Scrollen stehen (`.sheet .grab` sticky mit schwarzem Streifen).
+- Keine Legenden und keine Bewertungswörter („gut“, „knapp“, „zu wenig“) bei Nährstoffen: die Farbe des Balkens reicht (Jakob, Dez. 2026).
 - Keine grauen Bedienhinweise („antippen zum Ändern“, „tippen zum Suchen“). Was antippbar ist, zeigt das selbst: Zeile mit › rechts (Jakob, Dez. 2026).
 - Kein typischer KI-Look: keine Mittelpunkte (·) als Trenner, lieber Slash oder Bindestrich; keine Rauten (#); keine überflüssigen Icons, Untertitel oder Texte, die nur wiederholen; keine ALL-CAPS-Labels.
 - **Nichts bewegt sich von selbst.** Keine Dauer-Animationen, keine animierten Icons, kein Hochzählen. Bewegung nur als Antwort auf eine Aktion (Antippen, Wischen, Seitenwechsel, kurz Ring/Balken füllen beim Tageswechsel).

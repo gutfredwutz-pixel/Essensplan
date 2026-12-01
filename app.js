@@ -1747,7 +1747,7 @@ function nutRows(nd, val, scale) {
   return rows;
 }
 function nutSections(rows, top1, open) {
-  let jn = 0; const out = [h('div', { class: 'legend' }, ...[['low', 'Eher wenig'], ['ok', 'Ganz ordentlich'], ['good', 'Gut'], ['high', 'Zu viel']].map(([c, t]) => h('span', { class: 'lg ' + c }, h('i'), t)))];
+  let jn = 0; const out = [];
   for (const [title, keys] of NUT_GROUPS) {
     const list = keys.map(i => rows.find(r => r.i === i)).filter(Boolean);
     out.push(h('div', { class: 'jarsec' }, h('h3', { text: title }), h('div', { class: 'jars' }, list.map(r => { const b = jar(r.name, r.pct, r.state, top1(r.i), () => open(r), r.limit ? 'vom Maximum' : MACRO.has(r.i) ? 'vom Bedarf' : 'gedeckt'); b.style.animationDelay = (jn++ * 30) + 'ms'; return b; }))));

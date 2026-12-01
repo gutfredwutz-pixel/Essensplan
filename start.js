@@ -364,7 +364,6 @@ const nf = v => (v < 1 ? Math.round(v * 100) / 100 : v < 10 ? Math.round(v * 10)
 const amtTxt = r => `${nf(r.v)} / ${nf(r.ref)} ${r.unit}`;
 function nutRowsList(rs, ctx) { return rs.map(r => { const tap = !!ctx; return lrow(tap ? { class: 'lr tap nr', onclick: () => openNutDetail(r.i, ctx) } : { class: 'lr nr' }, h('span', { class: 'tx', text: r.nm }), h('span', { class: 'n', text: r.amt || amtTxt(r) }), h('span', { class: 'mb ' + r.st }, h('i', { style: `width:${Math.min(100, r.bar != null ? r.bar : r.pct)}%` })), tap ? h('span', { class: 'chev', text: '›' }) : null); }); }
 function openNutList(title, rs, note, ctx) { if (ctx) ctx.back = () => openNutList(title, rs, note, ctx); const lim = rs.every(r => LIMIT_KEYS.has(r.i)); openSheet(title, [note ? h('div', { class: 'sheetnote', text: note }) : null, h('div', { class: 'ln' }, ...nutRowsList(rs, ctx))]); if (ctx && ctx.home) sheetBack = ctx.home; }
-function nutLegend(lim) { return h('div', { class: 'nlegend' }, ...(lim ? [['g', 'im Rahmen'], ['y', 'etwas zu viel'], ['r', 'zu viel']] : [['g', 'gut'], ['y', 'knapp'], ['r', 'zu wenig']]).map(([c, t]) => h('span', { class: c }, h('i'), t))); }
 
 /* ---- Details zu Fett, Omega-3, Kohlenhydraten und Eiweiß (Werte im Schnitt pro eingetragenem Tag) ---- */
 const AA = [[40, 'Histidin', 15], [41, 'Isoleucin', 30], [42, 'Leucin', 59], [43, 'Lysin', 45], [44, 'Methionin und Cystein', 22], [45, 'Phenylalanin und Tyrosin', 38], [46, 'Threonin', 23], [47, 'Tryptophan', 6], [48, 'Valin', 39]]; // mg je g Eiweiß, WHO/FAO/UNU 2007 (Erwachsene)
@@ -493,8 +492,7 @@ function nutStats(days, home, opts) {
   const grp = keys => keys.map(i => rows[i]).filter(Boolean);
   const vit = NUT_GROUPS.find(g => g[0] === 'Vitamine')[1], min = NUT_GROUPS.find(g => g[0] === 'Mineralstoffe')[1];
   const ctx = { d, refs, home };
-  // Gruppen zugeklappt: Name, Bewertung in Farbe und ein Balken, wie viel insgesamt gedeckt ist. Antippen klappt auf.
-  const WORD = { g: 'gut', y: 'geht so', o: 'geht so', r: 'zu wenig' }, WORDL = { g: 'im Rahmen', y: 'etwas viel', o: 'zu viel', r: 'zu viel' };
+  // Gruppen zugeklappt: Name und ein farbiger Balken (keine Wörter wie „gut“/„zu wenig“, Jakob Dez. 2026), wie viel insgesamt gedeckt ist. Antippen klappt auf.
   const group = (id, title, rs, lim) => {
     if (!rs.length) return [];
     const scored = rs.filter(r => r.st !== 'n'), st = lim ? worst(rs.map(r => r.st)) : groupSt(scored.length ? scored : rs);
@@ -502,8 +500,7 @@ function nutStats(days, home, opts) {
     const open = openGroups.has(id);
     const list = h('div', { class: 'ln nutl' + (open ? '' : ' hidden') }, ...nutRowsList(rs, ctx));
     const head = h('div', { class: 'grph tap' + (open ? ' open' : '') },
-      h('span', { class: 'gt', text: title }), h('span', { class: 'gw ' + st, text: (lim ? WORDL : WORD)[st] }),
-      h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })), h('span', { class: 'gchev' }));
+      h('span', { class: 'gt', text: title }), h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })), h('span', { class: 'gchev' }));
     head.onclick = () => { const o = !openGroups.has(id); if (o) openGroups.add(id); else openGroups.delete(id); head.classList.toggle('open', o); list.classList.toggle('hidden', !o); };
     return [h('div', { class: 'grp' }, head, list)];
   };
