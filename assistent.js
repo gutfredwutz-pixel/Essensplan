@@ -97,7 +97,7 @@ function aiContext(days = 28) {
   if (open.length) L.push('Offene To-dos: ' + open.map(x => `${x.text} (${x.date || t}${x.time ? ' ' + x.time : ''})`).join('; '));
   const shop = items.filter(i => !i.checked); if (shop.length) L.push('Einkaufsliste: ' + shop.map(i => i.name + (i.qty ? ' ' + i.qty : '')).join(', '));
   if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
-  if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 80).join(', '));
+  if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 250).join(', '));
   const next = plan.filter(p => p.date >= t && p.date <= ymd(addDays(now, 7))).sort((a, b) => a.date < b.date ? -1 : 1); if (next.length) L.push('Geplant: ' + next.map(p => `${p.date} ${p.title}`).join('; '));
   L.push(`\nLetzte ${days} Tage (neueste zuerst):`);
   for (let i = 0; i < days; i++) { const ds = ymd(addDays(now, -i)), f = dayFacts(name, ds); L.push(`${ds} ${WD[(parseYmd(ds).getDay() + 6) % 7]}: ${f.length ? f.join('; ') : 'nichts eingetragen'}`); }

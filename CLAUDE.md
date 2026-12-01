@@ -127,6 +127,14 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Kosten grob: Diktat-Auswertung (Haiku, zwei Schritte) unter 0,1 Cent pro Eintrag; Assistent (Sonnet) etwa 1 bis 3 Cent pro Nachricht.
 - Funktion testen ohne App: per SQL `net.http_post` an `/functions/v1/ai` mit dem anon-Schlüssel, Antwort in `net._http_response` (die Cloud-Umgebung selbst darf supabase.co nicht direkt erreichen).
 
+## Rezept-Sammlung von Claude (Dez. 2026)
+
+- 119 Rezepte (italienisch, asiatisch, orientalisch, mexikanisch, Kartoffelgerichte; etwa ein Drittel vegetarisch für Frieda, viel Eiweiß, genaue Würzanleitung), von Claude selbst geschrieben. Quelle: `dev/rezepte/*.txt` (Format: `## Titel | Portionen | Minuten | Tags`, `- Menge Zutat`, `1. Schritt`), `dev/rezepte/parse.py` erzeugt `dev/rezepte/rezepte.json`, daraus `rezepte_claude.json` (im Hauptordner, wird von der App geladen).
+- `seedRecipes()` in `app.js` übernimmt sie einmal pro Haushalt (Merker `seededRecipes` in `settings/household`, Doc-IDs `cl000`…), gelöschte kommen nicht zurück. `source: 'Von Claude'`, `by: 'Claude'`, `min` = Minuten.
+- Zutatennamen müssen zur Nährwert-Liste passen (`NUTRI`-Schlüssel, z. B. `Lachsfilet` in Gramm, `Hüftsteak`, `Sojasauce`, `Cherrytomaten`); Stück-Angaben bei Fleisch/Fisch zählen sonst als „ohne Werte“. Udon/Ramen/Reis in der Liste sind Trockenwerte. Prüfen mit Playwright: `recipeNutrition(r).unknown`.
+- Chefkoch wird nicht automatisch ausgelesen (Nutzungsbedingungen verbieten das). Einzelne Rezepte per Link übernehmen geht.
+- Neue Rezept-Tags `Orientalisch`, `Mexikanisch` (in `USER_TAGS`, `ALL_TAGS`, Kacheln mit `Fisch`). Rezeptansicht: `.nutri2 .mb` setzt die spätere Balken-Regel `.mb` zurück (Kreise lagen vorher über dem Text).
+
 ## Supplemente (`supplemente.js`)
 
 - Feste Regeln, keine KI. Prüft eingetragene Supplemente (Summe aller) gegen BfR-Höchstmengen für Supplemente (2024, belegt nur: D 20 µg, Jod 100 µg, Eisen 6 mg, Magnesium 250 mg, Zink 6,5 mg, Folsäure 200 µg; andere ohne Warnung) und meldet „eher unnötig“, wenn das Essen schon 100 % deckt.

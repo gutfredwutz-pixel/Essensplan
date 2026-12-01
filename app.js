@@ -160,6 +160,19 @@ async function init() {
   startData();
   if (!me()) showWho();
 }
+// Einmalige Rezept-Sammlung von Claude (Dez. 2026, rezepte_claude.json): pro Haushalt nur einmal übernommen
+// (Merker seededRecipes in settings/household), gelöschte Rezepte kommen nicht zurück.
+async function seedRecipes() {
+  if (!db || !loaded.recipes || !hhSet || hhSet.seededRecipes) return;
+  hhSet = { ...hhSet, seededRecipes: 1 };
+  await db.collection('settings').doc('household').set(hhSet).catch(() => { });
+  try {
+    const list = await (await fetch('rezepte_claude.json', { cache: 'no-store' })).json();
+    const have = new Set(recipes.map(r => r.id)), now = Date.now();
+    for (const [k, r] of list.entries()) if (!have.has(r.id)) await db.collection('recipes').doc(r.id).set({ title: r.title, servings: String(r.servings), source: 'Von Claude', ingredients: r.ingredients, steps: r.steps, tags: r.tags, off: [], mealprep: false, fav: false, thumb: null, hasPhoto: false, min: r.min, created: now + k, updated: now + k, by: 'Claude' });
+    toast(list.length + ' Rezepte hinzugefügt');
+  } catch (e) { console.warn('Rezepte', e); }
+}
 function startData() {
   db = makeDb(sb, household.id);
   const timer = setTimeout(() => { if (!loaded.items || !loaded.plan || !loaded.recipes) setStatus('Keine Verbindung'); }, 10000);
@@ -170,7 +183,7 @@ function startData() {
   sub('journal', v => journal = v); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
   db.collection('push').onSnapshot(snap => { const first = pushes === null; pushes = snap.docs.map(x => ({ id: x.id, ...x.data() })); if (first) pushSync(); });
   db.collection('known').onSnapshot(snap => { known = new Map(snap.docs.map(x => [x.id, x.data()])); });
-  db.collection('settings').onSnapshot(snap => { const d = snap.docs.find(x => x.id === 'household'); hhSet = d ? d.data() : {}; if (tab === 'set') render(); });
+  db.collection('settings').onSnapshot(snap => { const d = snap.docs.find(x => x.id === 'household'); hhSet = d ? d.data() : {}; if (tab === 'set') render(); setTimeout(seedRecipes, 1500); });
   db.collection('profiles').onSnapshot(snap => { profiles = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); });
   db.collection('diary').onSnapshot(snap => { diary = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); });
   db.collection('people').onSnapshot(snap => { people = snap.docs.map(x => x.data()); render(); renderHead(); });
@@ -484,7 +497,7 @@ function autoTags(r) {
   if (n.ok && !n.unknown.length && n.tot[0] > 0 && (n.tot[1] * 4) / n.tot[0] >= 0.25) tags.push('Proteinreich');
   return tags;
 }
-const USER_TAGS = ['Italienisch', 'Asiatisch', 'Schnell'];
+const USER_TAGS = ['Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Schnell'];
 function lastCooked(r) { const today = ymd(new Date()); let last = ''; for (const p of plan) if (p.recipeId === r.id && p.date <= today && p.date > last) last = p.date; return last; }
 function grey(text) { return h('div', { class: 'greytxt', text }); }
 
@@ -1109,7 +1122,7 @@ function confirmBtn(label, confirmLabel, fn, cls) {
 
 /* ============ Rezepte ============ */
 let recQuery = '', recFilter = '';
-const TILE_STYLE = { 'Favoriten': 'linear-gradient(135deg,#F0609C,#FFA9CB)', 'Lange nicht gekocht': 'linear-gradient(135deg,#6E7CF0,#A9B4FF)', 'Proteinreich': 'linear-gradient(135deg,#E07B1F,#FFBE7D)', 'Fleischgerichte': 'linear-gradient(135deg,#C84646,#F09A8E)', 'Fisch': 'linear-gradient(135deg,#24869C,#8FD3E0)', 'Vegetarisch': 'linear-gradient(135deg,#2F8A4A,#93D3A3)', 'Vegan': 'linear-gradient(135deg,#8C5E3C,#D3B08F)', 'Pasta': 'linear-gradient(135deg,#C99A12,#F6D774)', 'Italienisch': 'linear-gradient(135deg,#3B9B5A,#E06A5E)', 'Asiatisch': 'linear-gradient(135deg,#D0453F,#F4B04F)', 'Meal Prep': 'linear-gradient(135deg,#0F9F8F,#7ADCC8)' };
+const TILE_STYLE = { 'Favoriten': 'linear-gradient(135deg,#F0609C,#FFA9CB)', 'Lange nicht gekocht': 'linear-gradient(135deg,#6E7CF0,#A9B4FF)', 'Proteinreich': 'linear-gradient(135deg,#E07B1F,#FFBE7D)', 'Fleischgerichte': 'linear-gradient(135deg,#C84646,#F09A8E)', 'Fisch': 'linear-gradient(135deg,#24869C,#8FD3E0)', 'Vegetarisch': 'linear-gradient(135deg,#2F8A4A,#93D3A3)', 'Vegan': 'linear-gradient(135deg,#8C5E3C,#D3B08F)', 'Pasta': 'linear-gradient(135deg,#C99A12,#F6D774)', 'Italienisch': 'linear-gradient(135deg,#3B9B5A,#E06A5E)', 'Asiatisch': 'linear-gradient(135deg,#D0453F,#F4B04F)', 'Orientalisch': 'linear-gradient(135deg,#B5652B,#E8C07A)', 'Mexikanisch': 'linear-gradient(135deg,#2E8B57,#E2553C)', 'Meal Prep': 'linear-gradient(135deg,#0F9F8F,#7ADCC8)' };
 function tagsOf(r) { if (r.mealprep) return ['Meal Prep']; const off = r.off || []; return [...new Set([...autoTags(r).filter(t => !off.includes(t)), ...(r.tags || [])])]; }
 function renderRec() {
   const wrap = h('div');
@@ -1121,7 +1134,7 @@ function renderRec() {
     const q = norm(inp.value); recQuery = inp.value;
     // Kacheln
     const allTags = new Set(); recipes.forEach(r => tagsOf(r).forEach(t => allTags.add(t)));
-    const tileNames = ['Favoriten', 'Proteinreich', 'Vegetarisch', 'Fleischgerichte', 'Italienisch', 'Asiatisch', 'Schnell', 'Lange nicht gekocht'].concat(recipes.some(r => r.mealprep) ? ['Meal Prep'] : []);
+    const tileNames = ['Favoriten', 'Proteinreich', 'Vegetarisch', 'Fleischgerichte', 'Fisch', 'Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Schnell', 'Lange nicht gekocht'].concat(recipes.some(r => r.mealprep) ? ['Meal Prep'] : []);
     const lim21 = ymd(addDays(new Date(), -21)), today0 = ymd(new Date());
     const countOf = t => t === 'Favoriten' ? recipes.filter(r => r.fav).length : t === 'Lange nicht gekocht' ? recipes.filter(r => (lastCooked(r) || '0') <= lim21 && !plan.some(p => p.recipeId === r.id && p.date > today0)).length : recipes.filter(r => tagsOf(r).includes(t)).length;
     tiles.replaceChildren(...tileNames.map((t, i) => h('button', { type: 'button', class: 'tile v' + i + (recFilter === t ? ' on' : ''), style: `background:${TILE_STYLE[t] || ['linear-gradient(135deg,#5B8CFF,#A9C1FF)', 'linear-gradient(135deg,#C95683,#F3A6C3)', 'linear-gradient(135deg,#24869C,#8FD3E0)'][i % 3]}`, onclick: () => { recFilter = recFilter === t ? '' : t; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, h('span', { text: t }), h('span', { class: 'tcount', text: String(countOf(t)) }))));
@@ -1499,7 +1512,7 @@ function openRecipe(rec, ctx = {}) {
   };
   const tagBox = h('div', { class: 'tagbox' });
   st.off = [...(rec.off || [])];
-  const ALL_TAGS = ['Vegetarisch', 'Vegan', 'Fleischgerichte', 'Fisch', 'Pasta', 'Italienisch', 'Asiatisch', 'Proteinreich', 'Schnell'];
+  const ALL_TAGS = ['Vegetarisch', 'Vegan', 'Fleischgerichte', 'Fisch', 'Pasta', 'Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Proteinreich', 'Schnell'];
   const drawTags = () => {
     if (st.mealprep) return tagBox.replaceChildren(h('span', { class: 'tagb on', text: 'Meal Prep' }), h('div', { class: 'muted tagnote', text: 'Mealprep-Rezepte stehen nur unter Meal Prep.' }));
     const auto = autoTags({ ingredients: st.ingredients });

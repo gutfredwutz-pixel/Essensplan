@@ -1,0 +1,6904 @@
+[
+{
+"title": "Spaghetti all'Arrabbiata mit Hähnchen",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Spaghetti",
+"amount": "200 g"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "300 g"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Parmesan",
+"amount": "30 g"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "Salz",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Nudelwasser aufsetzen und kräftig salzen (etwa 10 g Salz pro Liter).",
+"Hähnchen in mundgerechte Stücke schneiden, salzen und in 1 EL Olivenöl bei hoher Hitze 5 bis 6 Minuten rundum goldbraun braten, herausnehmen.",
+"Restliches Öl in die Pfanne, Knoblauch in dünnen Scheiben und Chiliflocken bei mittlerer Hitze 1 Minute anschwitzen, bis der Knoblauch duftet, aber nicht braun wird.",
+"Tomaten dazugeben, mit dem Kochlöffel zerdrücken und 12 Minuten offen einköcheln, bis die Soße dick ist. Mit Salz abschmecken.",
+"Spaghetti 1 Minute kürzer als angegeben kochen, mit einer Kelle Nudelwasser in die Soße geben, Hähnchen dazu und 1 Minute schwenken.",
+"Mit gehackter Petersilie und frisch geriebenem Parmesan servieren.",
+"Vegetarisch: Statt Hähnchen 1 Dose weiße Bohnen (abgetropft) mitköcheln."
+]
+},
+{
+"title": "Pasta e Fagioli mit Rosmarin",
+"servings": "4",
+"min": 40,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Nudeln",
+"amount": "200 g"
+},
+{
+"name": "weiße Bohnen",
+"amount": "2 Dosen"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Staudensellerie",
+"amount": "1 Stange"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "1 l"
+},
+{
+"name": "Rosmarin",
+"amount": "1 Zweig"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Parmesan",
+"amount": "40 g"
+}
+],
+"steps": [
+"Zwiebel, Karotte und Sellerie sehr fein würfeln (Soffritto) und in Olivenöl bei mittlerer Hitze 8 Minuten weich und leicht golden dünsten.",
+"Knoblauch und Tomatenmark dazu, 2 Minuten mitrösten, bis das Tomatenmark dunkler wird.",
+"Tomaten, Brühe, Rosmarinzweig und die Hälfte der Bohnen dazugeben. Die andere Hälfte mit einer Gabel zerdrücken und ebenfalls einrühren, das macht die Suppe sämig.",
+"15 Minuten köcheln, Rosmarin entfernen, Nudeln hineingeben und darin bissfest garen, dabei oft rühren.",
+"Mit Salz, Pfeffer und einem Schuss Olivenöl abschmecken, mit Parmesan servieren. Am nächsten Tag wird sie noch besser."
+]
+},
+{
+"title": "Lachs-Spinat-Pasta mit Zitrone",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Penne",
+"amount": "180 g"
+},
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Spinat",
+"amount": "150 g"
+},
+{
+"name": "Frischkäse",
+"amount": "150 g"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Parmesan",
+"amount": "20 g"
+}
+],
+"steps": [
+"Penne in Salzwasser bissfest kochen, eine Tasse Nudelwasser aufheben.",
+"Lachs in Würfel schneiden, salzen und in Olivenöl 3 Minuten anbraten, bis er außen hell ist, herausnehmen.",
+"Knoblauch fein hacken und kurz anschwitzen, Frischkäse und 100 ml Nudelwasser einrühren, bis eine glatte Soße entsteht.",
+"Spinat darin zusammenfallen lassen, Zitronenschale abreiben und 2 EL Saft dazugeben, mit Salz und viel Pfeffer abschmecken.",
+"Nudeln und Lachs unterheben, nur noch kurz erwärmen, damit der Lachs saftig bleibt. Mit Parmesan servieren."
+]
+},
+{
+"title": "Linsen-Bolognese",
+"servings": "4",
+"min": 45,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Nudeln",
+"amount": "250 g"
+},
+{
+"name": "Berglinsen",
+"amount": "200 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotten",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomatenmark",
+"amount": "3 EL"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Rotwein",
+"amount": "150 ml"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Lorbeerblatt",
+"amount": "1"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Parmesan",
+"amount": "50 g"
+}
+],
+"steps": [
+"Zwiebel und Karotten fein würfeln und in Olivenöl 8 Minuten anbraten, bis sie leicht bräunen.",
+"Knoblauch und Tomatenmark 2 Minuten mitrösten, mit Rotwein ablöschen und fast vollständig einkochen lassen.",
+"Linsen, Tomaten, 400 ml Wasser, Oregano und Lorbeer dazu. 30 Minuten zugedeckt köcheln, bis die Linsen weich sind, bei Bedarf Wasser nachgießen.",
+"Mit Salz, Pfeffer und dem Zucker abschmecken (nimmt den Tomaten die Säure).",
+"Nudeln kochen, mit der Soße mischen und mit viel Parmesan servieren. Hält 4 Tage im Kühlschrank und lässt sich gut einfrieren."
+]
+},
+{
+"title": "Klassische Bolognese",
+"servings": "4",
+"min": 90,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Nudeln",
+"amount": "400 g"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "500 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Staudensellerie",
+"amount": "1 Stange"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Rotwein",
+"amount": "150 ml"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Milch",
+"amount": "100 ml"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Parmesan",
+"amount": "50 g"
+}
+],
+"steps": [
+"Zwiebel, Karotte und Sellerie sehr fein würfeln.",
+"Hackfleisch in Olivenöl in einem breiten Topf bei hoher Hitze krümelig und richtig braun braten, ohne zu rühren, bis sich Röststoffe bilden. Das bringt den Geschmack.",
+"Gemüse dazu, 5 Minuten mitbraten, Tomatenmark 2 Minuten mitrösten.",
+"Mit Rotwein ablöschen und einkochen, dann Milch dazugeben und ebenfalls einkochen lassen (macht das Fleisch zart).",
+"Tomaten dazugeben, salzen und bei kleinster Hitze mindestens 1 Stunde halb zugedeckt köcheln, gelegentlich umrühren.",
+"Mit Salz und Pfeffer abschmecken, mit Nudeln (traditionell Tagliatelle) und Parmesan servieren.",
+"Vegetarisch: Hack durch 400 g fein gehackte braune Champignons und 100 g rote Linsen ersetzen."
+]
+},
+{
+"title": "Pilz-Risotto mit Parmesan",
+"servings": "2",
+"min": 35,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Risottoreis",
+"amount": "180 g"
+},
+{
+"name": "braune Champignons",
+"amount": "300 g"
+},
+{
+"name": "Steinpilze",
+"amount": "20 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Weißwein",
+"amount": "100 ml"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "800 ml"
+},
+{
+"name": "Butter",
+"amount": "20 g"
+},
+{
+"name": "Parmesan",
+"amount": "50 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Steinpilze in 200 ml heißem Wasser 15 Minuten einweichen, dann hacken, das Einweichwasser zur Brühe geben (durch ein Sieb). Brühe heiß halten.",
+"Champignons in Scheiben in Olivenöl bei hoher Hitze braun braten, salzen, herausnehmen.",
+"Zwiebel fein würfeln und glasig dünsten, Reis dazu und 2 Minuten rösten, bis die Körner glasig sind.",
+"Mit Wein ablöschen, dann Brühe kellenweise zugeben und unter häufigem Rühren einziehen lassen, etwa 18 Minuten, bis der Reis cremig und noch leicht bissfest ist. Steinpilze mitgaren.",
+"Vom Herd nehmen, Butter und Parmesan kräftig unterrühren, 2 Minuten ruhen lassen. Champignons und Petersilie darauf geben."
+]
+},
+{
+"title": "Hähnchen Saltimbocca",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "4"
+},
+{
+"name": "Parmaschinken",
+"amount": "4 Scheiben"
+},
+{
+"name": "Salbei",
+"amount": "8 Blätter"
+},
+{
+"name": "Mehl",
+"amount": "1 EL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Butter",
+"amount": "15 g"
+},
+{
+"name": "Weißwein",
+"amount": "100 ml"
+},
+{
+"name": "Brokkoli",
+"amount": "300 g"
+}
+],
+"steps": [
+"Schnitzel zwischen Frischhaltefolie flach klopfen, leicht pfeffern (nicht salzen, der Schinken ist salzig).",
+"Je 2 Salbeiblätter und eine Scheibe Schinken auflegen, mit einem Zahnstocher feststecken, Unterseite dünn mit Mehl bestäuben.",
+"In Olivenöl zuerst auf der Schinkenseite 2 Minuten, dann auf der anderen 2 bis 3 Minuten braten, herausnehmen.",
+"Mit Weißwein ablöschen, Bratsatz lösen, Butter einschwenken und auf die Hälfte einkochen.",
+"Brokkoli in Salzwasser 4 Minuten garen. Fleisch mit der Soße beträufeln und mit dem Brokkoli servieren."
+]
+},
+{
+"title": "Gnocchi-Pfanne mit Tomate und Mozzarella",
+"servings": "2",
+"min": 20,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Gnocchi",
+"amount": "500 g"
+},
+{
+"name": "Cherrytomaten",
+"amount": "250 g"
+},
+{
+"name": "Mozzarella",
+"amount": "125 g"
+},
+{
+"name": "Babyspinat",
+"amount": "100 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Parmesan",
+"amount": "30 g"
+}
+],
+"steps": [
+"Gnocchi ungekocht in 1 EL Olivenöl bei mittlerer Hitze 8 Minuten braten, bis sie rundum knusprig sind.",
+"Restliches Öl, halbierte Tomaten, Knoblauch und Oregano dazu, 4 Minuten braten, bis die Tomaten aufplatzen. Salzen und pfeffern.",
+"Spinat unterheben und zusammenfallen lassen.",
+"Mozzarella zerzupfen und darauf verteilen, Deckel drauf, 2 Minuten schmelzen lassen. Mit Parmesan servieren.",
+"Mehr Eiweiß: 1 Dose Kichererbsen oder 200 g Hähnchenstreifen mitbraten."
+]
+},
+{
+"title": "Minestrone mit weißen Bohnen",
+"servings": "4",
+"min": 45,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotten",
+"amount": "2"
+},
+{
+"name": "Staudensellerie",
+"amount": "2 Stangen"
+},
+{
+"name": "Zucchini",
+"amount": "1"
+},
+{
+"name": "Kartoffeln",
+"amount": "2"
+},
+{
+"name": "weiße Bohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "1,2 l"
+},
+{
+"name": "Nudeln",
+"amount": "100 g"
+},
+{
+"name": "Pesto",
+"amount": "2 EL"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Parmesan",
+"amount": "40 g"
+}
+],
+"steps": [
+"Zwiebel, Karotten und Sellerie würfeln und in Olivenöl 8 Minuten anschwitzen.",
+"Kartoffeln und Zucchini würfeln, dazugeben, mit Tomaten und Brühe auffüllen, 20 Minuten köcheln.",
+"Bohnen und Nudeln dazugeben und weitere 8 Minuten garen.",
+"Mit Salz und Pfeffer abschmecken. Jede Portion mit einem Klecks Pesto und Parmesan servieren."
+]
+},
+{
+"title": "Ofen-Lachs mit Tomaten und Oliven",
+"servings": "2",
+"min": 30,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Cherrytomaten",
+"amount": "250 g"
+},
+{
+"name": "schwarze Oliven",
+"amount": "50 g"
+},
+{
+"name": "Kapern",
+"amount": "1 EL"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Kartoffeln",
+"amount": "500 g"
+},
+{
+"name": "Basilikum",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Ofen auf 220 °C Umluft vorheizen. Kartoffeln in Spalten schneiden, mit 1 EL Öl und Salz mischen und 15 Minuten backen.",
+"Tomaten halbieren, mit Oliven, Kapern, Knoblauchscheiben, restlichem Öl und etwas Salz mischen.",
+"Lachs salzen, auf das Blech zu den Kartoffeln legen, Tomatenmischung drumherum verteilen, Zitronenscheiben auf den Lachs.",
+"Weitere 12 Minuten backen, bis der Lachs innen gerade noch glasig ist. Mit Basilikum servieren."
+]
+},
+{
+"title": "Penne mit Hähnchen und Pesto rosso",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Penne",
+"amount": "180 g"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "300 g"
+},
+{
+"name": "rotes Pesto",
+"amount": "4 EL"
+},
+{
+"name": "getrocknete Tomaten",
+"amount": "100 g"
+},
+{
+"name": "Rucola",
+"amount": "100 g"
+},
+{
+"name": "Parmesan",
+"amount": "30 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Penne in Salzwasser kochen, etwas Nudelwasser aufheben.",
+"Hähnchen in Streifen schneiden, salzen und in Olivenöl 6 Minuten goldbraun braten.",
+"Getrocknete Tomaten in Streifen dazu, 1 Minute mitbraten.",
+"Nudeln, Pesto und 4 EL Nudelwasser untermischen, bis alles glänzt.",
+"Rucola unterheben und mit Parmesan servieren."
+]
+},
+{
+"title": "Gemüselasagne mit Ricotta und Spinat",
+"servings": "4",
+"min": 75,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Lasagneplatten",
+"amount": "12"
+},
+{
+"name": "Ricotta",
+"amount": "500 g"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Spinat",
+"amount": "400 g"
+},
+{
+"name": "Zucchini",
+"amount": "2"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Mozzarella",
+"amount": "125 g"
+},
+{
+"name": "Parmesan",
+"amount": "60 g"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Muskatnuss",
+"amount": "1 Prise"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+}
+],
+"steps": [
+"Zwiebel und Knoblauch in Öl andünsten, Tomaten und Oregano dazu, 15 Minuten einkochen, salzen.",
+"Zucchini in dünne Scheiben schneiden und kurz anbraten. Spinat in der Pfanne zusammenfallen lassen, gut ausdrücken.",
+"Ricotta mit Eiern, der Hälfte Parmesan, Muskat, Salz und Pfeffer verrühren, Spinat unterheben.",
+"In eine Form schichten: Soße, Platten, Ricotta, Zucchini, Soße, Platten und so weiter, oben Soße mit Mozzarella und restlichem Parmesan.",
+"Bei 180 °C Umluft 40 Minuten backen, 10 Minuten ruhen lassen, dann schneiden. Mit Ricotta und Eiern ist sie deutlich eiweißreicher als die klassische Version."
+]
+},
+{
+"title": "Pollo alla cacciatora",
+"servings": "4",
+"min": 60,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "4"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Paprika",
+"amount": "2"
+},
+{
+"name": "Champignons",
+"amount": "200 g"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Rotwein",
+"amount": "150 ml"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Rosmarin",
+"amount": "2 Zweige"
+},
+{
+"name": "schwarze Oliven",
+"amount": "50 g"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+}
+],
+"steps": [
+"Hähnchen salzen und pfeffern, in Olivenöl in einem Bräter rundum braun anbraten, herausnehmen.",
+"Zwiebel, Paprika und Champignons in Stücken 6 Minuten anbraten, Knoblauch kurz mit.",
+"Mit Rotwein ablöschen und einkochen, Tomaten, Rosmarin und Oliven dazu.",
+"Hähnchen zurück in den Topf, zugedeckt 35 Minuten schmoren, bis das Fleisch zart ist.",
+"Dazu Salzkartoffeln oder Polenta. Lässt sich gut vorkochen."
+]
+},
+{
+"title": "Caprese-Hähnchen aus der Pfanne",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrüste",
+"amount": "2"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "Mozzarella",
+"amount": "125 g"
+},
+{
+"name": "Pesto",
+"amount": "2 EL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "grüne Bohnen",
+"amount": "150 g"
+}
+],
+"steps": [
+"Hähnchenbrüste waagrecht halbieren, mit Salz, Pfeffer und Oregano würzen.",
+"In Olivenöl 4 Minuten pro Seite braten, bis sie durch sind.",
+"Je einen Klecks Pesto, eine Tomatenscheibe und Mozzarella darauflegen, Deckel drauf und 3 Minuten bei kleiner Hitze schmelzen lassen.",
+"Bohnen in Salzwasser 6 Minuten garen und dazu servieren."
+]
+},
+{
+"title": "Spinat-Ricotta-Cannelloni",
+"servings": "4",
+"min": 60,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Cannelloni",
+"amount": "250 g"
+},
+{
+"name": "Ricotta",
+"amount": "500 g"
+},
+{
+"name": "Spinat",
+"amount": "450 g"
+},
+{
+"name": "Ei",
+"amount": "1"
+},
+{
+"name": "passierte Tomaten",
+"amount": "700 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Mozzarella",
+"amount": "125 g"
+},
+{
+"name": "Parmesan",
+"amount": "50 g"
+},
+{
+"name": "Muskatnuss",
+"amount": "1 Prise"
+}
+],
+"steps": [
+"Spinat auftauen bzw. zusammenfallen lassen und sehr gut ausdrücken, grob hacken.",
+"Mit Ricotta, Ei, der Hälfte Parmesan, Muskat, Salz und Pfeffer verrühren und mit einem Spritzbeutel (oder Gefrierbeutel mit abgeschnittener Ecke) in die Cannelloni füllen.",
+"Passierte Tomaten mit Knoblauch, Salz und Pfeffer würzen, die Hälfte in eine Form, Cannelloni darauf, Rest darüber.",
+"Mit Mozzarella und Parmesan bestreuen, abgedeckt 25 Minuten, offen 15 Minuten bei 180 °C backen."
+]
+},
+{
+"title": "Zitronen-Hähnchen mit Kapern (Piccata)",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrüste",
+"amount": "2"
+},
+{
+"name": "Mehl",
+"amount": "1 EL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Butter",
+"amount": "20 g"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Kapern",
+"amount": "2 EL"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "100 ml"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Reis kochen.",
+"Hähnchenbrüste halbieren, flach klopfen, salzen, pfeffern und dünn mehlieren.",
+"In Olivenöl 3 Minuten pro Seite goldbraun braten, herausnehmen.",
+"Brühe, Saft der Zitrone und Kapern in die Pfanne, Bratsatz lösen und 2 Minuten einkochen. Butter einschwenken, bis die Soße leicht bindet.",
+"Fleisch zurück in die Soße legen, mit Petersilie bestreuen und mit Reis servieren."
+]
+},
+{
+"title": "Pizza mit Pilzen, Rucola und Hähnchen",
+"servings": "2",
+"min": 30,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Pizzateig",
+"amount": "400 g"
+},
+{
+"name": "passierte Tomaten",
+"amount": "150 g"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Mozzarella",
+"amount": "125 g"
+},
+{
+"name": "Champignons",
+"amount": "200 g"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "150 g"
+},
+{
+"name": "Rucola",
+"amount": "50 g"
+},
+{
+"name": "Parmesan",
+"amount": "20 g"
+}
+],
+"steps": [
+"Ofen mit Blech auf höchste Stufe (mindestens 250 °C) vorheizen.",
+"Hähnchen in dünne Streifen schneiden, salzen und kurz anbraten. Champignons in dünne Scheiben schneiden.",
+"Passierte Tomaten mit Oregano und Salz verrühren, dünn auf den Teig streichen.",
+"Mit Mozzarella, Pilzen und Hähnchen belegen, auf dem heißen Blech 10 bis 12 Minuten backen.",
+"Mit Rucola und Parmesan belegt servieren. Vegetarisch: Hähnchen weglassen, dafür Ricotta-Kleckse."
+]
+},
+{
+"title": "Ofengemüse mit Burrata und Kichererbsen",
+"servings": "2",
+"min": 40,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Zucchini",
+"amount": "1"
+},
+{
+"name": "Paprika",
+"amount": "2"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Cherrytomaten",
+"amount": "250 g"
+},
+{
+"name": "Kichererbsen",
+"amount": "1 Dose"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Burrata",
+"amount": "1"
+},
+{
+"name": "Basilikum",
+"amount": "1 Bund"
+},
+{
+"name": "Balsamico",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Ofen auf 220 °C Umluft vorheizen.",
+"Gemüse in große Stücke schneiden, mit abgetropften Kichererbsen, Olivenöl, Oregano, Salz und Pfeffer auf einem Blech mischen.",
+"30 Minuten rösten, nach der Hälfte wenden, bis das Gemüse Röstspuren hat.",
+"Burrata in die Mitte legen, mit Balsamico beträufeln, Basilikum darüber."
+]
+},
+{
+"title": "Saltimbocca vom Lachs mit Ofenkartoffeln",
+"servings": "2",
+"min": 35,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Parmaschinken",
+"amount": "4 Scheiben"
+},
+{
+"name": "Salbei",
+"amount": "6 Blätter"
+},
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "grüne Bohnen",
+"amount": "200 g"
+}
+],
+"steps": [
+"Kartoffeln in Spalten mit 1 EL Öl und Salz bei 220 °C 30 Minuten backen.",
+"Lachs pfeffern, Salbeiblätter darauflegen und je mit 2 Scheiben Schinken umwickeln.",
+"In restlichem Öl 3 Minuten pro Seite braten.",
+"Bohnen 6 Minuten in Salzwasser garen, alles mit Zitronenspalten servieren."
+]
+},
+{
+"title": "Orecchiette mit Brokkoli und Salsiccia",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Orecchiette",
+"amount": "180 g"
+},
+{
+"name": "Brokkoli",
+"amount": "300 g"
+},
+{
+"name": "Bratwurst",
+"amount": "200 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Pecorino",
+"amount": "30 g"
+}
+],
+"steps": [
+"Brokkoli in kleine Röschen teilen, mit den Orecchiette zusammen in Salzwasser kochen.",
+"Wurstbrät aus der Haut drücken und in Olivenöl krümelig braun braten.",
+"Knoblauch und Chili 1 Minute mitbraten.",
+"Nudeln und Brokkoli mit etwas Nudelwasser dazu, kräftig schwenken, bis der Brokkoli teilweise zerfällt und eine Soße bildet. Mit Pecorino servieren.",
+"Vegetarisch: Statt Wurst 200 g gewürfelten Halloumi braten."
+]
+},
+{
+"title": "Ricotta-Gnudi mit Salbeibutter",
+"servings": "2",
+"min": 40,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Ricotta",
+"amount": "250 g"
+},
+{
+"name": "Ei",
+"amount": "1"
+},
+{
+"name": "Parmesan",
+"amount": "60 g"
+},
+{
+"name": "Mehl",
+"amount": "60 g"
+},
+{
+"name": "Muskatnuss",
+"amount": "1 Prise"
+},
+{
+"name": "Butter",
+"amount": "25 g"
+},
+{
+"name": "Salbei",
+"amount": "8 Blätter"
+},
+{
+"name": "Babyspinat",
+"amount": "300 g"
+}
+],
+"steps": [
+"Ricotta in einem Tuch 15 Minuten abtropfen lassen.",
+"Mit Ei, 40 g Parmesan, Mehl, Muskat, Salz und Pfeffer zu einem weichen Teig verrühren.",
+"Mit zwei Esslöffeln Nocken formen und in siedendes Salzwasser geben. Wenn sie oben schwimmen, noch 2 Minuten ziehen lassen.",
+"Butter mit Salbei aufschäumen lassen, bis sie nussig riecht.",
+"Spinat kurz in der Pfanne zusammenfallen lassen, Gnudi darauf, mit Salbeibutter und restlichem Parmesan servieren."
+]
+},
+{
+"title": "Rinder-Tagliata mit Rucola",
+"servings": "2",
+"min": 20,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Rumpsteak",
+"amount": "400 g"
+},
+{
+"name": "Rucola",
+"amount": "100 g"
+},
+{
+"name": "Cherrytomaten",
+"amount": "250 g"
+},
+{
+"name": "Parmesan",
+"amount": "30 g"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Balsamico",
+"amount": "1 EL"
+},
+{
+"name": "Rosmarin",
+"amount": "1 Zweig"
+},
+{
+"name": "Kartoffeln",
+"amount": "400 g"
+}
+],
+"steps": [
+"Kartoffeln kochen oder als Bratkartoffeln vorbereiten.",
+"Steak 30 Minuten vorher aus dem Kühlschrank nehmen, trocken tupfen und salzen.",
+"In einer sehr heißen Pfanne mit 1 EL Öl und Rosmarin 2 bis 3 Minuten pro Seite braten (medium), 5 Minuten in Alufolie ruhen lassen.",
+"Rucola und halbierte Tomaten auf einer Platte verteilen, Steak in dünne Streifen schneiden und darauflegen.",
+"Mit restlichem Öl, Balsamico, grobem Salz und gehobeltem Parmesan servieren."
+]
+},
+{
+"title": "Weiße-Bohnen-Eintopf mit Grünkohl und Parmesan",
+"servings": "4",
+"min": 35,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "weiße Bohnen",
+"amount": "2 Dosen"
+},
+{
+"name": "Grünkohl",
+"amount": "200 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "800 ml"
+},
+{
+"name": "Rosmarin",
+"amount": "1 Zweig"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Parmesan",
+"amount": "60 g"
+},
+{
+"name": "Vollkornbrot",
+"amount": "4 Scheiben"
+}
+],
+"steps": [
+"Zwiebel und Knoblauch in Olivenöl mit Chili und Rosmarin 5 Minuten anschwitzen.",
+"Tomaten, Brühe und Bohnen dazugeben, eine Kelle Bohnen zerdrücken, 15 Minuten köcheln.",
+"Grünkohl ohne Strunk grob hacken und 8 Minuten mitgaren.",
+"Mit Salz, Pfeffer und Olivenöl abschmecken, mit Parmesan und geröstetem Brot servieren."
+]
+},
+{
+"title": "Thunfisch-Pasta mit Tomate und Kapern",
+"servings": "2",
+"min": 20,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Spaghetti",
+"amount": "180 g"
+},
+{
+"name": "Thunfisch Dose",
+"amount": "2 Dosen"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Kapern",
+"amount": "1 EL"
+},
+{
+"name": "schwarze Oliven",
+"amount": "50 g"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Spaghetti kochen.",
+"Knoblauch, Chili und Kapern in Öl 1 Minute anschwitzen, Tomaten dazu und 10 Minuten einkochen.",
+"Oliven und abgetropften Thunfisch unterheben, nur kurz erwärmen.",
+"Mit Nudeln und etwas Nudelwasser mischen, Petersilie darüber."
+]
+},
+{
+"title": "Melanzane alla parmigiana",
+"servings": "4",
+"min": 75,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Auberginen",
+"amount": "2"
+},
+{
+"name": "passierte Tomaten",
+"amount": "700 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Mozzarella",
+"amount": "250 g"
+},
+{
+"name": "Parmesan",
+"amount": "80 g"
+},
+{
+"name": "Olivenöl",
+"amount": "3 EL"
+},
+{
+"name": "Basilikum",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Auberginen in 1 cm dicke Scheiben schneiden, salzen, 20 Minuten ziehen lassen und trocken tupfen.",
+"Mit Öl bepinseln und bei 220 °C auf Blechen 20 Minuten goldbraun backen (spart viel Fett gegenüber dem Frittieren).",
+"Zwiebel und Knoblauch andünsten, passierte Tomaten dazu, 15 Minuten köcheln, salzen, Basilikum hineinzupfen.",
+"In eine Form schichten: Soße, Aubergine, Mozzarella, Parmesan, wiederholen.",
+"Bei 190 °C 30 Minuten backen, 15 Minuten ruhen lassen. Dazu passt ein Stück Hähnchen oder Linsensalat für mehr Eiweiß."
+]
+},
+{
+"title": "Pasta alla Norma mit Ricotta",
+"servings": "2",
+"min": 35,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Rigatoni",
+"amount": "180 g"
+},
+{
+"name": "Aubergine",
+"amount": "1"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Ricotta",
+"amount": "125 g"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Basilikum",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Aubergine würfeln, salzen und in Olivenöl bei hoher Hitze 10 Minuten goldbraun braten.",
+"Knoblauch und Chili dazu, Tomaten einrühren und 12 Minuten köcheln.",
+"Nudeln kochen und mit der Soße mischen.",
+"Mit großen Klecksen Ricotta und Basilikum servieren."
+]
+},
+{
+"title": "Hähnchen-Marsala mit Pilzen",
+"servings": "2",
+"min": 30,
+"tags": [
+"Italienisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrüste",
+"amount": "2"
+},
+{
+"name": "Champignons",
+"amount": "250 g"
+},
+{
+"name": "Schalotte",
+"amount": "1"
+},
+{
+"name": "Marsala",
+"amount": "100 ml"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "100 ml"
+},
+{
+"name": "Sahne",
+"amount": "50 ml"
+},
+{
+"name": "Mehl",
+"amount": "1 EL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Kartoffeln",
+"amount": "400 g"
+}
+],
+"steps": [
+"Kartoffeln kochen.",
+"Hähnchen halbieren, flach klopfen, salzen und mehlieren, in Öl 3 Minuten pro Seite braten, herausnehmen.",
+"Champignons in Scheiben braun braten, Schalotte kurz mitdünsten.",
+"Mit Marsala ablöschen und fast einkochen, Brühe und Sahne dazu, 3 Minuten köcheln.",
+"Fleisch zurücklegen, kurz ziehen lassen, mit den Kartoffeln servieren."
+]
+},
+{
+"title": "Frittata mit Kartoffeln und Spinat",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Eier",
+"amount": "6"
+},
+{
+"name": "Kartoffeln",
+"amount": "300 g"
+},
+{
+"name": "Babyspinat",
+"amount": "100 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Parmesan",
+"amount": "40 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Kartoffeln in Scheiben und Zwiebel in Streifen in einer ofenfesten Pfanne in Olivenöl 8 Minuten braten.",
+"Spinat unterheben, bis er zusammenfällt.",
+"Eier mit Parmesan, Salz und Pfeffer verquirlen, darübergießen.",
+"Bei kleiner Hitze 6 Minuten stocken lassen, dann 5 Minuten unter den Backofengrill, bis die Oberfläche fest und golden ist."
+]
+},
+{
+"title": "Zucchini-Hack-Pfanne mit Feta",
+"servings": "2",
+"min": 25,
+"tags": [
+"Italienisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Rinderhackfleisch",
+"amount": "300 g"
+},
+{
+"name": "Zucchini",
+"amount": "2"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Feta",
+"amount": "100 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Hack in Öl krümelig braun braten, salzen.",
+"Zwiebel und Zucchini würfeln, 6 Minuten mitbraten.",
+"Knoblauch, Oregano und Tomaten dazu, 8 Minuten einkochen.",
+"Feta darüberbröseln. Passt mit Reis oder Brot, ist aber auch allein sättigend und eiweißreich."
+]
+},
+{
+"title": "Udon mit Pilzen und Rind in Soja-Ingwer",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Udonnudeln",
+"amount": "200 g"
+},
+{
+"name": "Hüftsteak",
+"amount": "250 g"
+},
+{
+"name": "Shiitake",
+"amount": "250 g"
+},
+{
+"name": "Champignons",
+"amount": "150 g"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Austernsauce",
+"amount": "1 EL"
+},
+{
+"name": "Mirin",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 EL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Soße anrühren: Sojasoße, Austernsoße, Mirin, Zucker und 3 EL Wasser.",
+"Rind quer zur Faser in sehr dünne Streifen schneiden, mit 1 TL Sojasoße mischen.",
+"Wok sehr heiß werden lassen, Öl hinein, Rind 1 Minute scharf anbraten, herausnehmen.",
+"Pilze in Scheiben 4 Minuten braten, bis sie braun sind, Ingwer, Knoblauch und das Weiße der Frühlingszwiebeln 30 Sekunden mit.",
+"Udon nach Packung kurz in heißem Wasser lockern, in den Wok geben, Soße und Rind dazu, 1 Minute schwenken.",
+"Mit Sesamöl und dem Grün der Frühlingszwiebeln servieren. Vegetarisch: Rind durch 300 g Tofu (gebraten) ersetzen.",
+"Die Menge gilt für getrocknete Udon. Vorgegarte aus dem Kühlregal: doppelte Menge (400 g)."
+]
+},
+{
+"title": "Yaki Udon mit Hähnchen und Gemüse",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Udonnudeln",
+"amount": "200 g"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "300 g"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Weißkohl",
+"amount": "150 g"
+},
+{
+"name": "Champignons",
+"amount": "150 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Worcestersauce",
+"amount": "1 EL"
+},
+{
+"name": "Austernsauce",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Soße aus Sojasoße, Worcester, Austernsoße und Zucker verrühren.",
+"Hähnchen in Streifen im heißen Wok in Öl 4 Minuten anbraten.",
+"Zwiebel, Karotte in Streifen, Kohl und Pilze dazu und 4 Minuten unter Rühren braten, das Gemüse soll Biss behalten.",
+"Udon lockern, mit der Soße in den Wok, 2 Minuten braten, bis die Nudeln die Soße aufgenommen haben.",
+"Mit Sesam bestreuen.",
+"Die Menge gilt für getrocknete Udon. Vorgegarte aus dem Kühlregal: doppelte Menge (400 g)."
+]
+},
+{
+"title": "Japanisches Hähnchen-Curry",
+"servings": "4",
+"min": 45,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "600 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Karotten",
+"amount": "2"
+},
+{
+"name": "Kartoffeln",
+"amount": "3"
+},
+{
+"name": "Apfel",
+"amount": "1"
+},
+{
+"name": "Currypulver",
+"amount": "2 EL"
+},
+{
+"name": "Mehl",
+"amount": "2 EL"
+},
+{
+"name": "Butter",
+"amount": "30 g"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Ketchup",
+"amount": "1 EL"
+},
+{
+"name": "Honig",
+"amount": "1 EL"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "700 ml"
+},
+{
+"name": "Reis",
+"amount": "300 g"
+}
+],
+"steps": [
+"Hähnchen in Stücke schneiden, salzen und in einem Topf anbraten, herausnehmen.",
+"Zwiebeln in Spalten 10 Minuten bei mittlerer Hitze goldbraun dünsten (das gibt die typische Süße).",
+"Karotten und Kartoffeln in groben Stücken und Hähnchen dazu, mit Brühe auffüllen, 20 Minuten köcheln.",
+"Für die Roux Butter schmelzen, Mehl darin 3 Minuten hellbraun rösten, Curry 30 Sekunden mitrösten.",
+"Roux mit einer Kelle Brühe glatt rühren und einrühren, Apfel fein gerieben, Sojasoße, Ketchup und Honig dazu, 5 Minuten köcheln, bis es sämig ist.",
+"Mit Reis servieren. Vegetarisch mit Kichererbsen und Pilzen."
+]
+},
+{
+"title": "Teriyaki-Lachs mit Brokkoli und Reis",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Brokkoli",
+"amount": "300 g"
+},
+{
+"name": "Sojasauce",
+"amount": "4 EL"
+},
+{
+"name": "Mirin",
+"amount": "2 EL"
+},
+{
+"name": "Honig",
+"amount": "1 EL"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Ingwer",
+"amount": "10 g"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Reis kochen. Sojasoße, Mirin, Honig, geriebenen Ingwer, 3 EL Wasser und Stärke glatt rühren.",
+"Lachs mit der Hautseite nach unten in Öl 4 Minuten knusprig braten, wenden, 1 Minute weiter.",
+"Soße in die Pfanne geben, aufkochen und den Lachs darin wälzen, bis er glänzt.",
+"Brokkoli 4 Minuten dämpfen. Alles mit Sesam bestreut servieren."
+]
+},
+{
+"title": "Mapo Tofu mit Hack",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Tofu",
+"amount": "400 g"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "150 g"
+},
+{
+"name": "Doubanjiang",
+"amount": "2 EL"
+},
+{
+"name": "Szechuanpfeffer",
+"amount": "1 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "15 g"
+},
+{
+"name": "Sojasauce",
+"amount": "1 EL"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "200 ml"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Szechuanpfeffer in einer trockenen Pfanne rösten und mörsern.",
+"Tofu in Würfel schneiden und 2 Minuten in siedendem Salzwasser ziehen lassen (wird fester), abgießen.",
+"Hack in Öl krümelig anbraten, Doubanjiang, Knoblauch und Ingwer dazu und 1 Minute braten, bis das Öl rot wird.",
+"Brühe und Sojasoße dazu, Tofu vorsichtig hineingeben, 4 Minuten köcheln.",
+"Mit in Wasser gelöster Stärke binden, mit Szechuanpfeffer und Frühlingszwiebeln servieren. Vegetarisch: Hack durch fein gehackte Shiitake ersetzen."
+]
+},
+{
+"title": "Chinakohl-Hähnchen-Pfanne mit Cashews",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "300 g"
+},
+{
+"name": "Chinakohl",
+"amount": "400 g"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Cashewkerne",
+"amount": "40 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "15 g"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Austernsauce",
+"amount": "1 EL"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Hähnchen in Streifen mit 1 EL Sojasoße und der Stärke mischen (bleibt dadurch saftig).",
+"Cashews ohne Fett im Wok anrösten, herausnehmen.",
+"Öl in den heißen Wok, Hähnchen 4 Minuten braten, herausnehmen.",
+"Knoblauch, Ingwer und Chili 30 Sekunden braten, Karotte in Streifen und den in Streifen geschnittenen Chinakohl (erst die festen Stiele, dann die Blätter) 3 Minuten mitbraten.",
+"Hähnchen, restliche Sojasoße und Austernsoße dazu, kurz durchschwenken, mit Cashews servieren."
+]
+},
+{
+"title": "Bibimbap mit Rind und Spiegelei",
+"servings": "2",
+"min": 40,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "250 g"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Spinat",
+"amount": "200 g"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Champignons",
+"amount": "150 g"
+},
+{
+"name": "Sojasprossen",
+"amount": "100 g"
+},
+{
+"name": "Gochujang",
+"amount": "2 EL"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Reis kochen. Hack mit 2 EL Sojasoße, Zucker und Knoblauch krümelig braten.",
+"Spinat kurz in der Pfanne zusammenfallen lassen, mit etwas Sesamöl und Salz würzen. Karotte in Streifen, Pilze und Sprossen jeweils kurz anbraten und salzen.",
+"Gochujang mit 1 EL Sesamöl, 1 EL Sojasoße und 1 EL Wasser zu einer Soße rühren.",
+"Spiegeleier braten.",
+"Reis in Schüsseln, Gemüse und Fleisch nebeneinander darauf anrichten, Ei obenauf, Soße und Sesam darüber. Am Tisch alles vermischen. Vegetarisch: Hack durch gebratenen Tofu ersetzen."
+]
+},
+{
+"title": "Tofu Pad Kra Pao (Thai-Basilikum)",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Tofu",
+"amount": "400 g"
+},
+{
+"name": "Knoblauch",
+"amount": "4 Zehen"
+},
+{
+"name": "Chili",
+"amount": "2"
+},
+{
+"name": "Thai-Basilikum",
+"amount": "1 Bund"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Austernsauce",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Jasminreis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Tofu gut ausdrücken und mit den Fingern grob zerbröseln.",
+"Knoblauch und Chili im Mörser grob zerstoßen.",
+"Tofu in Öl bei hoher Hitze 6 Minuten braten, bis er goldbraun und krümelig ist.",
+"Knoblauch-Chili-Paste 30 Sekunden mitbraten, Sojasoße, Austernsoße (vegetarisch: Pilzsoße) und Zucker dazu.",
+"Basilikum unterheben, bis es zusammenfällt. Mit Reis und je einem Spiegelei mit knusprigem Rand servieren.",
+"Mit Fleisch: Hähnchenhack statt Tofu, das ist das Original."
+]
+},
+{
+"title": "Thai Rotes Curry mit Hähnchen",
+"servings": "4",
+"min": 30,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "600 g"
+},
+{
+"name": "rote Currypaste",
+"amount": "3 EL"
+},
+{
+"name": "Kokosmilch",
+"amount": "400 ml"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "200 ml"
+},
+{
+"name": "Paprika rot",
+"amount": "1"
+},
+{
+"name": "Zuckerschoten",
+"amount": "200 g"
+},
+{
+"name": "Zucchini",
+"amount": "1"
+},
+{
+"name": "Fischsauce",
+"amount": "2 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Thai-Basilikum",
+"amount": "1 Bund"
+},
+{
+"name": "Jasminreis",
+"amount": "300 g"
+}
+],
+"steps": [
+"Reis kochen. Die dicke Schicht oben aus der Kokosdose mit der Currypaste 3 Minuten anbraten, bis es duftet und sich Öl absetzt.",
+"Hähnchen in Streifen dazugeben und 3 Minuten mitbraten.",
+"Restliche Kokosmilch und Brühe einrühren, Gemüse dazu und 8 Minuten köcheln.",
+"Mit Fischsoße, Zucker und Limettensaft abschmecken: salzig, leicht süß, etwas sauer.",
+"Basilikum unterheben und mit Reis servieren. Vegetarisch: Tofu und Kichererbsen, Sojasoße statt Fischsoße."
+]
+},
+{
+"title": "Gong Bao Hähnchen (Kung Pao)",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "350 g"
+},
+{
+"name": "Erdnüsse",
+"amount": "40 g"
+},
+{
+"name": "getrocknete Chilischoten",
+"amount": "6"
+},
+{
+"name": "Szechuanpfeffer",
+"amount": "1 TL"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "3"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "10 g"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Reisessig",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Hähnchen würfeln, mit 1 EL Sojasoße und Stärke mischen.",
+"Soße: 1 EL Sojasoße, Essig, Zucker und 2 EL Wasser verrühren.",
+"Im heißen Wok Chilis und Szechuanpfeffer 20 Sekunden in Öl rösten, bis sie dunkler werden, nicht verbrennen.",
+"Hähnchen 4 Minuten mitbraten, Knoblauch, Ingwer und Frühlingszwiebeln 1 Minute dazu.",
+"Soße angießen, kurz eindicken lassen, Erdnüsse unterheben. Vegetarisch mit Tofu."
+]
+},
+{
+"title": "Miso-Lachs aus dem Ofen mit Pak Choi",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "helle Misopaste",
+"amount": "2 EL"
+},
+{
+"name": "Mirin",
+"amount": "1 EL"
+},
+{
+"name": "Honig",
+"amount": "1 TL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 TL"
+},
+{
+"name": "Pak Choi",
+"amount": "2"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Sesam",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Reis kochen, Ofen auf 220 °C vorheizen.",
+"Miso, Mirin, Honig und Sesamöl verrühren und auf den Lachs streichen.",
+"Lachs und halbierte Pak Choi auf ein Blech legen, Pak Choi mit etwas Sojasoße beträufeln.",
+"10 bis 12 Minuten backen, bis die Glasur karamellisiert. Mit Sesam und Reis servieren."
+]
+},
+{
+"title": "Vietnamesische Reisnudel-Bowl mit Zitronengras-Hähnchen",
+"servings": "2",
+"min": 35,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "300 g"
+},
+{
+"name": "Zitronengras",
+"amount": "1 Stange"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Fischsauce",
+"amount": "2 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 EL"
+},
+{
+"name": "Reisnudeln",
+"amount": "150 g"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Eisbergsalat",
+"amount": "100 g"
+},
+{
+"name": "Minze",
+"amount": "1 Bund"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Erdnüsse",
+"amount": "30 g"
+}
+],
+"steps": [
+"Zitronengras (nur das helle Innere) und Knoblauch fein hacken, mit 1 EL Fischsoße und 1 TL Zucker mischen, Hähnchen darin 15 Minuten marinieren.",
+"Dip (Nuoc Cham): 1 EL Fischsoße, 2 TL Zucker, Saft der Limette, 4 EL Wasser und etwas Chili verrühren.",
+"Reisnudeln nach Packung einweichen bzw. kochen, kalt abspülen.",
+"Hähnchen in der Pfanne 5 Minuten pro Seite braten, bis es karamellisiert, in Streifen schneiden.",
+"Nudeln, Salat, Gurken- und Karottenstreifen, Kräuter und Fleisch in Schüsseln, Dip darüber, mit gehackten Erdnüssen servieren."
+]
+},
+{
+"title": "Edamame-Udon mit Erdnusssoße",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Udonnudeln",
+"amount": "200 g"
+},
+{
+"name": "Edamame",
+"amount": "200 g"
+},
+{
+"name": "Tofu",
+"amount": "200 g"
+},
+{
+"name": "Erdnussbutter",
+"amount": "2 EL"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Reisessig",
+"amount": "1 EL"
+},
+{
+"name": "Honig",
+"amount": "1 TL"
+},
+{
+"name": "Ingwer",
+"amount": "10 g"
+},
+{
+"name": "Chiliflocken",
+"amount": "1 TL"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Gurke",
+"amount": "1"
+}
+],
+"steps": [
+"Erdnussbutter, Sojasoße, Essig, Honig, geriebenen Ingwer, Chili und 4 EL warmes Wasser glatt rühren.",
+"Tofu würfeln und in der Pfanne knusprig braten.",
+"Udon und Edamame 3 Minuten in kochendem Wasser garen, abgießen.",
+"Mit der Soße mischen, mit Tofu, Gurkenwürfeln und Frühlingszwiebeln servieren. Schmeckt warm und kalt.",
+"Die Menge gilt für getrocknete Udon. Vorgegarte aus dem Kühlregal: doppelte Menge (400 g)."
+]
+},
+{
+"title": "Rindfleisch mit Brokkoli (Beef and Broccoli)",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hüftsteak",
+"amount": "300 g"
+},
+{
+"name": "Brokkoli",
+"amount": "400 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "10 g"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Austernsauce",
+"amount": "2 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Speisestärke",
+"amount": "2 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Rind in dünne Scheiben schneiden, mit 1 EL Sojasoße und 1 TL Stärke mischen.",
+"Soße: Restliche Sojasoße, Austernsoße, Zucker, 1 TL Stärke und 100 ml Wasser.",
+"Brokkoli 2 Minuten blanchieren.",
+"Rind im sehr heißen Wok in zwei Portionen je 1 Minute scharf braten.",
+"Knoblauch und Ingwer kurz anbraten, Brokkoli, Fleisch und Soße dazu, aufkochen, bis die Soße glänzt."
+]
+},
+{
+"title": "Shiitake-Ramen mit Ei",
+"servings": "2",
+"min": 30,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Ramennudeln",
+"amount": "200 g"
+},
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "Shiitake",
+"amount": "200 g"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "1 l"
+},
+{
+"name": "helle Misopaste",
+"amount": "2 EL"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Pak Choi",
+"amount": "2"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Sesamöl",
+"amount": "1 EL"
+},
+{
+"name": "Chiliöl",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Eier 6,5 Minuten kochen, in Eiswasser abschrecken, pellen und 15 Minuten in 2 EL Sojasoße mit etwas Wasser marinieren.",
+"Shiitake in Scheiben in Sesamöl braun braten, Ingwer und Knoblauch dazu.",
+"Brühe angießen, 10 Minuten köcheln. Vom Herd nehmen und Miso einrühren (nicht mehr kochen).",
+"Nudeln und Pak Choi separat kochen.",
+"Nudeln in Schalen, Brühe darüber, Pak Choi, halbierte Eier, Frühlingszwiebeln und Chiliöl obenauf."
+]
+},
+{
+"title": "Gebratener Reis mit Ei und Garnelen",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Reis",
+"amount": "100 g"
+},
+{
+"name": "Garnelen",
+"amount": "200 g"
+},
+{
+"name": "Eier",
+"amount": "3"
+},
+{
+"name": "Erbsen",
+"amount": "100 g"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "3"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Reis am Vortag kochen und kalt stellen, sonst klebt er beim Braten.",
+"Garnelen im heißen Wok 2 Minuten braten, herausnehmen.",
+"Eier hineingeben, stocken lassen und grob zerteilen, herausnehmen.",
+"Karotte in kleinen Würfeln, Erbsen, Knoblauch und das Weiße der Frühlingszwiebeln 2 Minuten braten.",
+"Reis dazu und bei höchster Hitze 3 Minuten braten, bis er leicht knuspert. Sojasoße, Garnelen und Ei unterheben, mit Sesamöl und Frühlingszwiebelgrün servieren."
+]
+},
+{
+"title": "Koreanisches Bulgogi",
+"servings": "2",
+"min": 30,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hüftsteak",
+"amount": "400 g"
+},
+{
+"name": "Sojasauce",
+"amount": "4 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 EL"
+},
+{
+"name": "Birne",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Sesamöl",
+"amount": "1 EL"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Kimchi",
+"amount": "100 g"
+}
+],
+"steps": [
+"Fleisch kurz anfrieren, dann sehr dünn schneiden.",
+"Marinade aus Sojasoße, Zucker, fein geriebener Birne, Knoblauch und Sesamöl, Fleisch mindestens 20 Minuten darin einlegen (die Birne macht es zart).",
+"Reis kochen.",
+"Zwiebelstreifen und Fleisch in einer sehr heißen Pfanne in Portionen 2 bis 3 Minuten braten, bis es karamellisiert.",
+"Mit Frühlingszwiebeln, Sesam, Reis und Kimchi servieren. Eingewickelt in Salatblätter ebenfalls super."
+]
+},
+{
+"title": "Erdnuss-Curry mit Süßkartoffel und Kichererbsen",
+"servings": "4",
+"min": 35,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Süßkartoffeln",
+"amount": "2"
+},
+{
+"name": "Kichererbsen",
+"amount": "2 Dosen"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "rote Currypaste",
+"amount": "2 EL"
+},
+{
+"name": "Erdnussbutter",
+"amount": "3 EL"
+},
+{
+"name": "Kokosmilch",
+"amount": "400 ml"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Babyspinat",
+"amount": "150 g"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+}
+],
+"steps": [
+"Zwiebel, Knoblauch und Ingwer andünsten, Currypaste 2 Minuten mitrösten.",
+"Süßkartoffeln würfeln, mit Kichererbsen, Tomaten und Kokosmilch dazu, 20 Minuten köcheln.",
+"Erdnussbutter und Sojasoße einrühren, bis es cremig ist.",
+"Spinat unterheben, mit Limettensaft abschmecken. Mit Reis oder Naan. Für mehr Eiweiß Tofuwürfel mitbraten."
+]
+},
+{
+"title": "Hähnchen-Satay-Spieße mit Gurkensalat",
+"servings": "2",
+"min": 35,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "400 g"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Honig",
+"amount": "1 TL"
+},
+{
+"name": "Erdnussbutter",
+"amount": "2 EL"
+},
+{
+"name": "Kokosmilch",
+"amount": "100 ml"
+},
+{
+"name": "rote Currypaste",
+"amount": "1 TL"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Reisessig",
+"amount": "2 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Hähnchen in Streifen, mit Kurkuma, Kreuzkümmel, 1 EL Sojasoße und Honig 20 Minuten marinieren, auf Spieße stecken.",
+"Satay-Soße: Erdnussbutter, Kokosmilch, Currypaste, 1 EL Sojasoße und etwas Limettensaft unter Rühren erwärmen.",
+"Gurke dünn hobeln, mit Reisessig, Salz und etwas Zucker mischen.",
+"Spieße in der Grillpfanne oder unter dem Ofengrill 3 Minuten pro Seite braten.",
+"Mit Reis, Gurkensalat und Soße servieren."
+]
+},
+{
+"title": "Glasnudelsalat mit Hähnchen (Yam Woon Sen)",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Glasnudeln",
+"amount": "100 g"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "250 g"
+},
+{
+"name": "Garnelen",
+"amount": "150 g"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Cherrytomaten",
+"amount": "200 g"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Fischsauce",
+"amount": "2 EL"
+},
+{
+"name": "Limetten",
+"amount": "2"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Chili",
+"amount": "1"
+},
+{
+"name": "Erdnüsse",
+"amount": "30 g"
+}
+],
+"steps": [
+"Hähnchen in Wasser 12 Minuten pochieren, zerzupfen. Garnelen die letzten 2 Minuten mitgaren.",
+"Glasnudeln 5 Minuten in heißem Wasser einweichen, abgießen, mit der Schere kürzen.",
+"Dressing: Fischsoße, Limettensaft, Zucker, gehackte Chili.",
+"Alles mit Zwiebelstreifen, Tomaten und Koriander mischen, mit gerösteten Erdnüssen servieren."
+]
+},
+{
+"title": "Tofu Teriyaki mit Pilzen",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Tofu",
+"amount": "400 g"
+},
+{
+"name": "Champignons",
+"amount": "250 g"
+},
+{
+"name": "Sojasauce",
+"amount": "4 EL"
+},
+{
+"name": "Mirin",
+"amount": "2 EL"
+},
+{
+"name": "Honig",
+"amount": "1 EL"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Brokkoli",
+"amount": "200 g"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Reis kochen. Tofu ausdrücken, in Würfel schneiden, in Stärke wälzen und in Öl rundum knusprig braten.",
+"Pilze in Vierteln mitbraten, bis sie braun sind.",
+"Sojasoße, Mirin, Honig und 3 EL Wasser dazu und einkochen lassen, bis alles glänzt.",
+"Brokkoli dämpfen, alles mit Sesam servieren."
+]
+},
+{
+"title": "Pho Bo (vietnamesische Rindernudelsuppe, schnelle Variante)",
+"servings": "2",
+"min": 45,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hüftsteak",
+"amount": "250 g"
+},
+{
+"name": "Rinderbrühe",
+"amount": "1 l"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Ingwer",
+"amount": "30 g"
+},
+{
+"name": "Sternanis",
+"amount": "2"
+},
+{
+"name": "Zimtstange",
+"amount": "1"
+},
+{
+"name": "Gewürznelken",
+"amount": "3"
+},
+{
+"name": "Fischsauce",
+"amount": "2 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Reisnudeln",
+"amount": "150 g"
+},
+{
+"name": "Sojasprossen",
+"amount": "100 g"
+},
+{
+"name": "Thai-Basilikum",
+"amount": "1 Bund"
+},
+{
+"name": "Limette",
+"amount": "1"
+}
+],
+"steps": [
+"Zwiebel und Ingwer halbieren und in einer trockenen Pfanne auf der Schnittfläche schwarz rösten.",
+"Sternanis, Zimt und Nelken trocken 1 Minute anrösten.",
+"Mit Brühe, Zwiebel und Ingwer 30 Minuten leise köcheln, abseihen, mit Fischsoße und Zucker abschmecken.",
+"Rind hauchdünn schneiden (vorher anfrieren). Nudeln nach Packung garen.",
+"Nudeln und rohes Fleisch in Schalen, mit kochender Brühe übergießen (gart das Fleisch). Mit Sprossen, Basilikum und Limette servieren."
+]
+},
+{
+"title": "Karaage mit Krautsalat (japanisches Brathähnchen, Ofenvariante)",
+"servings": "2",
+"min": 40,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "400 g"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Mirin",
+"amount": "1 EL"
+},
+{
+"name": "Ingwer",
+"amount": "10 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Speisestärke",
+"amount": "4 EL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Weißkohl",
+"amount": "250 g"
+},
+{
+"name": "Mayonnaise",
+"amount": "1 EL"
+},
+{
+"name": "Reisessig",
+"amount": "1 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Hähnchen in Stücke schneiden, mit Sojasoße, Sake, Ingwer und Knoblauch 20 Minuten marinieren.",
+"Ofen auf 220 °C Umluft vorheizen. Fleisch in Stärke wälzen, auf ein Blech mit Backpapier legen, mit dem Öl beträufeln.",
+"20 Minuten backen, nach der Hälfte wenden, bis es knusprig ist.",
+"Kohl sehr fein hobeln, mit Mayonnaise, Essig und Salz mischen.",
+"Mit Reis und Zitronenspalten servieren."
+]
+},
+{
+"title": "Gedämpfte Teigtaschen mit Hähnchen und Chinakohl (Gyoza)",
+"servings": "4",
+"min": 60,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenhack",
+"amount": "300 g"
+},
+{
+"name": "Chinakohl",
+"amount": "250 g"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Ingwer",
+"amount": "15 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 TL"
+},
+{
+"name": "Gyoza-Teigblätter",
+"amount": "40"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Reisessig",
+"amount": "2 EL"
+}
+],
+"steps": [
+"Chinakohl sehr fein hacken, mit 1 TL Salz 10 Minuten ziehen lassen und kräftig ausdrücken.",
+"Mit Hack, Frühlingszwiebeln, Ingwer, Knoblauch, 1 EL Sojasoße und Sesamöl verkneten.",
+"Je 1 TL Füllung auf ein Teigblatt, Rand befeuchten, zusammenklappen und fälteln.",
+"In Öl 2 Minuten braten, bis die Unterseite braun ist, 80 ml Wasser angießen, Deckel drauf und 6 Minuten dämpfen, offen weiterbraten, bis sie wieder knusprig sind.",
+"Dip aus restlicher Sojasoße und Reisessig. Roh einfrieren geht sehr gut. Vegetarisch: Tofu und Shiitake statt Hack."
+]
+},
+{
+"title": "Sesam-Hähnchen-Bowl mit Edamame",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "350 g"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Edamame",
+"amount": "150 g"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Avocado",
+"amount": "1"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Honig",
+"amount": "1 EL"
+},
+{
+"name": "Reisessig",
+"amount": "1 EL"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+},
+{
+"name": "Sriracha",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Reis kochen, Edamame 3 Minuten garen.",
+"Hähnchen in Würfeln braun braten, 2 EL Sojasoße und Honig dazu und einkochen, bis es glänzt, mit Sesam bestreuen.",
+"Dressing: 1 EL Sojasoße, Essig, Sriracha.",
+"Bowls mit Reis, Hähnchen, Edamame, geraspelter Karotte und Avocadoscheiben anrichten, Dressing darüber."
+]
+},
+{
+"title": "Chinakohl-Kimchi-Pfanne mit Tofu und Ei",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Tofu",
+"amount": "300 g"
+},
+{
+"name": "Chinakohl",
+"amount": "300 g"
+},
+{
+"name": "Kimchi",
+"amount": "150 g"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Gochujang",
+"amount": "1 EL"
+},
+{
+"name": "Sojasauce",
+"amount": "1 EL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 TL"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Tofu in Würfeln knusprig braten.",
+"Chinakohl in Streifen und Kimchi 3 Minuten mitbraten.",
+"Gochujang und Sojasoße unterrühren.",
+"Eier daneben in die Pfanne schlagen und stocken lassen. Mit Sesamöl und Frühlingszwiebeln servieren."
+]
+},
+{
+"title": "Lachs-Poke-Bowl",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Lachs",
+"amount": "250 g"
+},
+{
+"name": "Sushireis",
+"amount": "150 g"
+},
+{
+"name": "Avocado",
+"amount": "1"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Edamame",
+"amount": "100 g"
+},
+{
+"name": "Mango",
+"amount": "1"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 TL"
+},
+{
+"name": "Reisessig",
+"amount": "1 TL"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+},
+{
+"name": "Mayonnaise",
+"amount": "1 EL"
+},
+{
+"name": "Sriracha",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Reis kochen und mit Reisessig und etwas Salz würzen, abkühlen lassen.",
+"Lachs würfeln, mit 2 EL Sojasoße und Sesamöl 10 Minuten marinieren.",
+"Sriracha mit Mayonnaise verrühren.",
+"Reis in Schüsseln, Lachs, Avocado, Gurke, Edamame und Mango darauf anrichten, mit Sriracha-Mayo und Sesam servieren.",
+"Ohne Sushiqualität: Lachs kurz anbraten."
+]
+},
+{
+"title": "Massaman-Curry mit Rind und Kartoffeln",
+"servings": "4",
+"min": 120,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Rindergulasch",
+"amount": "700 g"
+},
+{
+"name": "Massaman-Currypaste",
+"amount": "3 EL"
+},
+{
+"name": "Kokosmilch",
+"amount": "400 ml"
+},
+{
+"name": "Rinderbrühe",
+"amount": "400 ml"
+},
+{
+"name": "Kartoffeln",
+"amount": "500 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Erdnüsse",
+"amount": "40 g"
+},
+{
+"name": "Fischsauce",
+"amount": "2 EL"
+},
+{
+"name": "brauner Zucker",
+"amount": "1 EL"
+},
+{
+"name": "Zimtstange",
+"amount": "1"
+},
+{
+"name": "Sternanis",
+"amount": "2"
+},
+{
+"name": "Limette",
+"amount": "1"
+}
+],
+"steps": [
+"Die dicke Schicht der Kokosmilch mit der Currypaste anbraten, bis es duftet.",
+"Rind dazu und rundum anbraten, Brühe, restliche Kokosmilch, Zimt und Sternanis dazu.",
+"Zugedeckt 75 Minuten schmoren.",
+"Kartoffeln und Zwiebel in groben Stücken und die Erdnüsse dazu, weitere 30 Minuten garen.",
+"Mit Fischsoße, Zucker und Limette abschmecken. Wird aufgewärmt noch besser."
+]
+},
+{
+"title": "Dan Dan Nudeln",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Nudeln",
+"amount": "200 g"
+},
+{
+"name": "Schweinehack",
+"amount": "200 g"
+},
+{
+"name": "Tahini",
+"amount": "2 EL"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Chiliöl",
+"amount": "1 EL"
+},
+{
+"name": "Szechuanpfeffer",
+"amount": "1 TL"
+},
+{
+"name": "Reisessig",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Pak Choi",
+"amount": "2"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+}
+],
+"steps": [
+"Szechuanpfeffer rösten und mörsern.",
+"Hack mit 1 EL Sojasoße und Knoblauch knusprig braun braten.",
+"Soße: Tahini, 2 EL Sojasoße, Chiliöl, Essig, Zucker, Szechuanpfeffer und 4 EL heißes Nudelwasser glatt rühren.",
+"Nudeln und Pak Choi kochen.",
+"Soße in die Schüsseln, Nudeln darauf, Hack und Frühlingszwiebeln obenauf, am Tisch durchmischen. Vegetarisch mit fein gehackten Pilzen statt Hack."
+]
+},
+{
+"title": "Hähnchen-Tikka-Masala",
+"servings": "4",
+"min": 50,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "700 g"
+},
+{
+"name": "Naturjoghurt",
+"amount": "250 g"
+},
+{
+"name": "Garam Masala",
+"amount": "2 TL"
+},
+{
+"name": "Paprikapulver",
+"amount": "2 TL"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "passierte Tomaten",
+"amount": "400 g"
+},
+{
+"name": "Sahne",
+"amount": "100 ml"
+},
+{
+"name": "Butter",
+"amount": "20 g"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Basmatireis",
+"amount": "300 g"
+}
+],
+"steps": [
+"Hähnchen würfeln, mit Joghurt, je 1 TL Garam Masala, Paprika, Kreuzkümmel, Salz 30 Minuten marinieren.",
+"Hähnchen in der Pfanne oder unter dem Ofengrill scharf anbräunen.",
+"Zwiebeln in Butter 10 Minuten goldbraun dünsten, Knoblauch und Ingwer 1 Minute, restliche Gewürze 30 Sekunden mitrösten.",
+"Tomaten dazu, 15 Minuten einkochen, Sahne und Hähnchen hinein und 10 Minuten köcheln.",
+"Mit Koriander und Basmatireis servieren. Vegetarisch mit Paneer oder Kichererbsen."
+]
+},
+{
+"title": "Dal mit roten Linsen und Spinat",
+"servings": "4",
+"min": 35,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "rote Linsen",
+"amount": "300 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmelsamen",
+"amount": "1 TL"
+},
+{
+"name": "Senfkörner",
+"amount": "1 TL"
+},
+{
+"name": "Garam Masala",
+"amount": "1 TL"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Babyspinat",
+"amount": "150 g"
+},
+{
+"name": "Butter",
+"amount": "20 g"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Basmatireis",
+"amount": "200 g"
+}
+],
+"steps": [
+"Linsen waschen und mit 900 ml Wasser und Kurkuma 20 Minuten weich kochen.",
+"Für das Tadka: Butter erhitzen, Kreuzkümmel und Senfkörner darin rösten, bis die Senfkörner springen.",
+"Zwiebel, Knoblauch und Ingwer dazu und goldbraun braten, Garam Masala und Tomaten 5 Minuten einkochen.",
+"Alles unter die Linsen rühren, Spinat unterheben, mit Salz und Zitronensaft abschmecken.",
+"Mit Reis servieren, mit einem Klecks Joghurt für mehr Eiweiß."
+]
+},
+{
+"title": "Palak Paneer",
+"servings": "2",
+"min": 35,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Paneer",
+"amount": "250 g"
+},
+{
+"name": "Spinat",
+"amount": "500 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "15 g"
+},
+{
+"name": "Chili",
+"amount": "1"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Garam Masala",
+"amount": "1 TL"
+},
+{
+"name": "Naturjoghurt",
+"amount": "100 g"
+},
+{
+"name": "Butter",
+"amount": "1 EL"
+},
+{
+"name": "Basmatireis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Spinat kurz blanchieren, in Eiswasser abschrecken und mit etwas Wasser fein pürieren.",
+"Paneer würfeln und in der Hälfte der Butter goldbraun braten.",
+"Kreuzkümmel in restlicher Butter rösten, Zwiebel, Knoblauch, Ingwer und Chili 8 Minuten dünsten, Garam Masala dazu.",
+"Spinatpüree einrühren, 5 Minuten köcheln, Joghurt unterziehen (nicht mehr kochen), salzen.",
+"Paneer hineingeben und mit Reis servieren."
+]
+},
+{
+"title": "Hähnchen-Curry mit Pilzen und Chinakohl (Meal Prep)",
+"servings": "4",
+"min": 35,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "600 g"
+},
+{
+"name": "Champignons",
+"amount": "300 g"
+},
+{
+"name": "Chinakohl",
+"amount": "400 g"
+},
+{
+"name": "gelbe Currypaste",
+"amount": "2 EL"
+},
+{
+"name": "Kokosmilch",
+"amount": "400 ml"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "Reis",
+"amount": "300 g"
+}
+],
+"steps": [
+"Reis kochen. Currypaste mit geriebenem Ingwer anbraten.",
+"Hähnchen in Würfeln und Pilze dazu, 5 Minuten braten.",
+"Kokosmilch und 100 ml Wasser dazu, 6 Minuten köcheln.",
+"Chinakohl in Streifen 3 Minuten mitgaren, mit Sojasoße und Limette abschmecken.",
+"Auf 4 Boxen verteilen, hält 3 bis 4 Tage im Kühlschrank."
+]
+},
+{
+"title": "Udon-Suppe mit Lachs und Spinat",
+"servings": "2",
+"min": 25,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Udonnudeln",
+"amount": "200 g"
+},
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "800 ml"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Mirin",
+"amount": "2 EL"
+},
+{
+"name": "Babyspinat",
+"amount": "150 g"
+},
+{
+"name": "Shiitake",
+"amount": "150 g"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+}
+],
+"steps": [
+"Brühe mit Sojasoße und Mirin aufkochen, Shiitake in Scheiben 5 Minuten darin garen.",
+"Lachs in Stücken in die leise siedende Brühe legen und 5 Minuten ziehen lassen.",
+"Udon und Spinat dazugeben, 2 Minuten erwärmen.",
+"Mit Frühlingszwiebeln und etwas Chili servieren.",
+"Die Menge gilt für getrocknete Udon. Vorgegarte aus dem Kühlregal: doppelte Menge (400 g)."
+]
+},
+{
+"title": "Szechuan-Auberginen mit Tofu",
+"servings": "2",
+"min": 30,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Auberginen",
+"amount": "2"
+},
+{
+"name": "Tofu",
+"amount": "300 g"
+},
+{
+"name": "Doubanjiang",
+"amount": "2 EL"
+},
+{
+"name": "Sojasauce",
+"amount": "2 EL"
+},
+{
+"name": "Reisessig",
+"amount": "1 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "15 g"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "2 EL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Auberginen in Stifte schneiden, salzen, 10 Minuten ziehen lassen und trocken tupfen.",
+"Tofu würfeln und knusprig braten, herausnehmen.",
+"Auberginen in Öl bei hoher Hitze 8 Minuten braten, bis sie weich und gebräunt sind.",
+"Doubanjiang, Knoblauch und Ingwer 1 Minute mitbraten, Sojasoße, Essig, Zucker, 100 ml Wasser und Stärke dazu, aufkochen.",
+"Tofu unterheben und mit Reis servieren."
+]
+},
+{
+"title": "Ramen-Pfanne mit Hackfleisch und Pak Choi",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Ramennudeln",
+"amount": "200 g"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "300 g"
+},
+{
+"name": "Pak Choi",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "15 g"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Hoisinsauce",
+"amount": "1 EL"
+},
+{
+"name": "Sriracha",
+"amount": "1 TL"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+}
+],
+"steps": [
+"Nudeln kochen und abgießen.",
+"Hack krümelig und braun braten, Knoblauch und Ingwer dazu.",
+"Pak Choi in Streifen 2 Minuten mitbraten.",
+"Sojasoße, Hoisin und Sriracha unterrühren, Nudeln dazu und schwenken. Mit Frühlingszwiebeln servieren."
+]
+},
+{
+"title": "Thai-Basilikum-Hähnchen (Pad Kra Pao Gai)",
+"servings": "2",
+"min": 20,
+"tags": [
+"Asiatisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "400 g"
+},
+{
+"name": "Knoblauch",
+"amount": "5 Zehen"
+},
+{
+"name": "Chili",
+"amount": "3"
+},
+{
+"name": "Thai-Basilikum",
+"amount": "1 Bund"
+},
+{
+"name": "Sojasauce",
+"amount": "1 EL"
+},
+{
+"name": "Austernsauce",
+"amount": "1 EL"
+},
+{
+"name": "Fischsauce",
+"amount": "1 TL"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Jasminreis",
+"amount": "150 g"
+}
+],
+"steps": [
+"Reis kochen. Hähnchen mit dem Messer grob hacken.",
+"Knoblauch und Chili im Mörser grob zerstoßen.",
+"Paste im heißen Öl 20 Sekunden braten, Hähnchen dazu und 4 Minuten braten, bis es leicht gebräunt ist.",
+"Soßen und Zucker dazu, Basilikum unterheben.",
+"Mit Reis und Spiegelei mit knusprigem Rand servieren."
+]
+},
+{
+"title": "Koreanische Pilz-Japchae",
+"servings": "2",
+"min": 30,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Glasnudeln",
+"amount": "150 g"
+},
+{
+"name": "Shiitake",
+"amount": "200 g"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Paprika",
+"amount": "1"
+},
+{
+"name": "Spinat",
+"amount": "100 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Eier",
+"amount": "3"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Zucker",
+"amount": "1 EL"
+},
+{
+"name": "Sesamöl",
+"amount": "1 EL"
+},
+{
+"name": "Sesam",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Nudeln 6 Minuten kochen, abschrecken, mit 1 TL Sesamöl mischen.",
+"Eier zu einem dünnen Omelett braten, in Streifen schneiden.",
+"Zwiebel, Karotte, Paprika und Pilze nacheinander kurz anbraten, Spinat zusammenfallen lassen.",
+"Nudeln, Gemüse, Sojasoße, Zucker und restliches Sesamöl mischen, Ei und Sesam darüber.",
+"Mit Rindfleischstreifen gibt es die klassische Version."
+]
+},
+{
+"title": "Shakshuka mit Feta",
+"servings": "2",
+"min": 25,
+"tags": [
+"Orientalisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Eier",
+"amount": "5"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Paprika rot",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Chiliflocken",
+"amount": "0,5 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Feta",
+"amount": "80 g"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Vollkornbrot",
+"amount": "2 Scheiben"
+}
+],
+"steps": [
+"Zwiebel und Paprika in Streifen in Olivenöl 8 Minuten weich dünsten.",
+"Knoblauch und alle Gewürze 1 Minute mitrösten, bis es intensiv duftet.",
+"Tomaten dazu, 10 Minuten einkochen lassen, salzen.",
+"Mit dem Löffel Mulden drücken, Eier hineinschlagen, Deckel drauf und 6 bis 8 Minuten garen, bis das Eiweiß fest und das Eigelb noch weich ist.",
+"Mit Feta und Koriander bestreuen, mit Brot servieren."
+]
+},
+{
+"title": "Hähnchen-Schawarma mit Joghurtsoße",
+"servings": "4",
+"min": 45,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "800 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "2 TL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "2 TL"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Zimt",
+"amount": "1 TL"
+},
+{
+"name": "Kardamom",
+"amount": "0,5 TL"
+},
+{
+"name": "Koriander gemahlen",
+"amount": "1 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "300 g"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Fladenbrot",
+"amount": "320 g"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+}
+],
+"steps": [
+"Hähnchen mit allen Gewürzen, 2 Zehen gepresstem Knoblauch, Saft einer halben Zitrone, Olivenöl und 1 TL Salz mindestens 1 Stunde marinieren (gern über Nacht).",
+"Ofen auf 230 °C Umluft vorheizen, Fleisch flach auf ein Blech legen und 20 Minuten backen, dann 3 Minuten unter den Grill, bis die Ränder knusprig sind.",
+"Joghurt mit geriebener Gurke (ausgedrückt), restlichem Knoblauch, Zitronensaft und Salz verrühren.",
+"Fleisch in dünne Streifen schneiden.",
+"Brot warm machen, mit Fleisch, Tomate, Zwiebelringen und Joghurtsoße füllen. Als Bowl mit Bulgur geht genauso."
+]
+},
+{
+"title": "Falafel-Bowl mit Hummus und Bulgur",
+"servings": "2",
+"min": 40,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Kichererbsen",
+"amount": "1 Dose"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Koriander gemahlen",
+"amount": "1 TL"
+},
+{
+"name": "Mehl",
+"amount": "2 EL"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Bulgur",
+"amount": "100 g"
+},
+{
+"name": "Hummus",
+"amount": "150 g"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "150 g"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Cherrytomaten",
+"amount": "200 g"
+}
+],
+"steps": [
+"Kichererbsen gut abtropfen und trocken tupfen, mit Zwiebel, Knoblauch, Petersilie, Gewürzen, Mehl und Salz im Mixer grob zerkleinern (nicht zu Brei).",
+"Kleine Bällchen formen, flach drücken und in Öl 3 Minuten pro Seite knusprig braten (oder bei 200 °C 20 Minuten backen).",
+"Bulgur mit 200 ml kochendem Salzwasser übergießen und 10 Minuten quellen lassen.",
+"Gurke und Tomaten würfeln, mit Salz, Zitrone und Olivenöl mischen.",
+"Bowls mit Bulgur, Salat, Falafel, Hummus und Joghurt anrichten."
+]
+},
+{
+"title": "Lamm-Köfte mit Minzjoghurt",
+"servings": "2",
+"min": 30,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Lammhack",
+"amount": "400 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Zimt",
+"amount": "0,5 TL"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+},
+{
+"name": "Minze",
+"amount": "1 Bund"
+},
+{
+"name": "Bulgur",
+"amount": "100 g"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+}
+],
+"steps": [
+"Zwiebel sehr fein reiben, mit Hack, Knoblauch, Gewürzen, gehackter Petersilie und 1 TL Salz kräftig verkneten.",
+"Längliche Köfte formen und in einer Grillpfanne 8 bis 10 Minuten rundum braten.",
+"Joghurt mit gehackter Minze, Salz und etwas Zitrone verrühren.",
+"Bulgur quellen lassen, mit Tomatenwürfeln mischen.",
+"Mit Rinderhack geht es genauso gut."
+]
+},
+{
+"title": "Linsensuppe türkische Art (Mercimek)",
+"servings": "4",
+"min": 35,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "rote Linsen",
+"amount": "250 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotte",
+"amount": "1"
+},
+{
+"name": "Kartoffel",
+"amount": "1"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Pul Biber",
+"amount": "1 TL"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "1,2 l"
+},
+{
+"name": "Butter",
+"amount": "20 g"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "getrocknete Minze",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Zwiebel, Karotte und Kartoffel würfeln und in der Hälfte der Butter 5 Minuten dünsten.",
+"Tomatenmark und Kreuzkümmel 1 Minute mitrösten.",
+"Linsen und Brühe dazu, 20 Minuten köcheln, fein pürieren, salzen.",
+"Restliche Butter mit Paprika, Pul Biber und Minze kurz erhitzen und über die Suppe träufeln.",
+"Mit Zitronenspalten servieren. Mit einem Klecks Joghurt mehr Eiweiß."
+]
+},
+{
+"title": "Marokkanische Hähnchen-Tajine mit Aprikosen",
+"servings": "4",
+"min": 60,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "800 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "Ras el Hanout",
+"amount": "2 TL"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Zimtstange",
+"amount": "1"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Kichererbsen",
+"amount": "1 Dose"
+},
+{
+"name": "getrocknete Aprikosen",
+"amount": "80 g"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "400 ml"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Couscous",
+"amount": "200 g"
+}
+],
+"steps": [
+"Hähnchen salzen und in Olivenöl rundum anbraten, herausnehmen.",
+"Zwiebeln in Spalten 8 Minuten dünsten, Knoblauch, Ingwer, Ras el Hanout und Kurkuma 1 Minute mitrösten.",
+"Tomaten, Brühe, Zimt, Kichererbsen, Aprikosen und Hähnchen dazu, zugedeckt 35 Minuten schmoren.",
+"Couscous mit gleicher Menge kochendem Salzwasser übergießen, 5 Minuten quellen, mit einer Gabel auflockern.",
+"Mit Koriander bestreuen und servieren."
+]
+},
+{
+"title": "Sabich-Teller mit Aubergine und Ei",
+"servings": "2",
+"min": 35,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Aubergine",
+"amount": "1"
+},
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "Hummus",
+"amount": "150 g"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Tahini",
+"amount": "3 EL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "Fladenbrot",
+"amount": "160 g"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+}
+],
+"steps": [
+"Aubergine in Scheiben schneiden, salzen, mit Öl bestreichen und bei 220 °C 20 Minuten backen.",
+"Eier 9 Minuten kochen, pellen und vierteln.",
+"Tahini mit Zitronensaft, Salz und Wasser zu einer flüssigen Soße rühren.",
+"Tomate, Gurke und Petersilie fein würfeln und als Salat anmachen.",
+"Brot mit Hummus bestreichen, mit Aubergine, Ei und Salat belegen und mit Tahini beträufeln."
+]
+},
+{
+"title": "Kofta-Spieße mit Rind und Tahinisoße",
+"servings": "2",
+"min": 30,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Rinderhackfleisch",
+"amount": "400 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "Baharat",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Tahini",
+"amount": "3 EL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Couscous",
+"amount": "100 g"
+},
+{
+"name": "Cherrytomaten",
+"amount": "200 g"
+}
+],
+"steps": [
+"Zwiebel fein reiben, ausdrücken, mit Hack, Petersilie, Gewürzen und Salz verkneten.",
+"Um Spieße formen und in der Grillpfanne 8 Minuten rundum braten.",
+"Tahini mit Zitronensaft, Knoblauch, Salz und Wasser glatt rühren.",
+"Couscous quellen lassen, Tomaten halbieren, alles zusammen servieren."
+]
+},
+{
+"title": "Gefüllte Paprika mit Hack und Bulgur",
+"servings": "4",
+"min": 60,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Paprika",
+"amount": "4"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "400 g"
+},
+{
+"name": "Bulgur",
+"amount": "100 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "getrocknete Minze",
+"amount": "1 TL"
+},
+{
+"name": "passierte Tomaten",
+"amount": "500 ml"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+}
+],
+"steps": [
+"Paprika köpfen und entkernen.",
+"Zwiebel und Knoblauch andünsten, Hack krümelig braten, Tomatenmark und Gewürze mitrösten.",
+"Bulgur roh untermischen, salzen.",
+"Paprika füllen, in eine Form stellen, passierte Tomaten mit 200 ml Wasser drumherum gießen, Deckel aufsetzen.",
+"Bei 190 °C 45 Minuten garen, mit Knoblauchjoghurt servieren."
+]
+},
+{
+"title": "Harissa-Lachs mit Ofengemüse",
+"servings": "2",
+"min": 30,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Harissa",
+"amount": "2 EL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Zucchini",
+"amount": "1"
+},
+{
+"name": "Paprika rot",
+"amount": "1"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Kichererbsen",
+"amount": "1 Dose"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "150 g"
+}
+],
+"steps": [
+"Ofen auf 220 °C. Gemüse würfeln, mit Kichererbsen, Öl, Kreuzkümmel und Salz 15 Minuten rösten.",
+"Lachs mit Harissa und etwas Zitronensaft bestreichen und aufs Blech legen.",
+"Weitere 12 Minuten backen.",
+"Mit Joghurt und Zitronenspalten servieren."
+]
+},
+{
+"title": "Mujaddara (Linsen mit Reis und Röstzwiebeln)",
+"servings": "4",
+"min": 50,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Linsen",
+"amount": "200 g"
+},
+{
+"name": "Basmatireis",
+"amount": "150 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "3"
+},
+{
+"name": "Olivenöl",
+"amount": "3 EL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Zimt",
+"amount": "1 TL"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "300 g"
+},
+{
+"name": "Gurke",
+"amount": "1"
+}
+],
+"steps": [
+"Linsen 15 Minuten in Salzwasser vorgaren, abgießen.",
+"Zwiebeln in dünnen Ringen in Öl bei mittlerer Hitze 25 Minuten tiefbraun karamellisieren lassen, die Hälfte herausnehmen.",
+"Kreuzkümmel und Zimt zu den restlichen Zwiebeln, Reis kurz mitrösten, Linsen und 400 ml Wasser dazu, salzen.",
+"Zugedeckt 18 Minuten garen.",
+"Mit den knusprigen Zwiebeln obenauf und Gurkenjoghurt servieren."
+]
+},
+{
+"title": "Hähnchen-Gyros-Pfanne mit Tzatziki",
+"servings": "2",
+"min": 25,
+"tags": [
+"Orientalisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "400 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Thymian",
+"amount": "0,5 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "0,5 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "250 g"
+},
+{
+"name": "Gurke",
+"amount": "0,5"
+},
+{
+"name": "Kartoffeln",
+"amount": "400 g"
+}
+],
+"steps": [
+"Kartoffeln würfeln und in der Pfanne oder im Ofen knusprig braten.",
+"Hähnchen in dünne Streifen schneiden, mit Gewürzen, 1 Knoblauchzehe, Öl und Salz mischen.",
+"In einer sehr heißen Pfanne mit Zwiebelstreifen 6 Minuten braten, bis es Röststellen hat.",
+"Tzatziki: Gurke reiben, ausdrücken, mit Joghurt, restlichem Knoblauch und Salz verrühren.",
+"Alles zusammen servieren."
+]
+},
+{
+"title": "Ofen-Halloumi mit Tomaten und Kichererbsen",
+"servings": "2",
+"min": 30,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Halloumi",
+"amount": "250 g"
+},
+{
+"name": "Kichererbsen",
+"amount": "1 Dose"
+},
+{
+"name": "Cherrytomaten",
+"amount": "300 g"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Za'atar",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Honig",
+"amount": "1 EL"
+},
+{
+"name": "Minze",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Ofen auf 220 °C. Kichererbsen, Tomaten und Zwiebelspalten mit Öl, Kreuzkümmel und Salz 15 Minuten rösten.",
+"Halloumi in Scheiben darauflegen, mit Za'atar bestreuen, 10 Minuten weiterbacken.",
+"Mit Honig beträufeln, Minze darüber."
+]
+},
+{
+"title": "Musakhan-Hähnchen mit Sumach-Zwiebeln",
+"servings": "4",
+"min": 60,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "4"
+},
+{
+"name": "Zwiebeln",
+"amount": "3"
+},
+{
+"name": "Sumach",
+"amount": "2 EL"
+},
+{
+"name": "Piment",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Olivenöl",
+"amount": "3 EL"
+},
+{
+"name": "Pinienkerne",
+"amount": "30 g"
+},
+{
+"name": "Fladenbrot",
+"amount": "320 g"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+}
+],
+"steps": [
+"Hähnchen mit 1 EL Sumach, Piment, Kreuzkümmel, 1 EL Öl und Salz einreiben und bei 200 °C 35 Minuten backen.",
+"Zwiebeln in Ringen mit restlichem Öl 20 Minuten langsam weich und golden dünsten, restlichen Sumach unterrühren.",
+"Pinienkerne trocken rösten.",
+"Brot mit Zwiebeln belegen, Fleisch darauf, Pinienkerne darüber, 5 Minuten im Ofen aufbacken. Mit Joghurt servieren."
+]
+},
+{
+"title": "Rinder-Kebab-Bowl mit Bulgur und Granatapfel",
+"servings": "2",
+"min": 30,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Hüftsteak",
+"amount": "350 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Sumach",
+"amount": "1 TL"
+},
+{
+"name": "Bulgur",
+"amount": "100 g"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Granatapfel",
+"amount": "1"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "150 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Steak mit Gewürzen, Öl und Salz einreiben, 2 bis 3 Minuten pro Seite scharf braten, ruhen lassen, in Streifen schneiden.",
+"Bulgur quellen lassen, mit Gurkenwürfeln, Petersilie und Granatapfelkernen mischen, mit Zitrone und Salz würzen.",
+"Bowls mit Bulgursalat, Fleisch und Joghurt anrichten."
+]
+},
+{
+"title": "Ägyptisches Ful (Ackerbohnen) mit Ei",
+"servings": "2",
+"min": 20,
+"tags": [
+"Orientalisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "dicke Bohnen",
+"amount": "2 Dosen"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "Fladenbrot",
+"amount": "160 g"
+}
+],
+"steps": [
+"Bohnen mit etwas Flüssigkeit erwärmen und grob zerdrücken.",
+"Mit Knoblauch, Kreuzkümmel, Zitronensaft, Olivenöl und Salz kräftig abschmecken.",
+"Eier 7 Minuten kochen.",
+"Mit Tomatenwürfeln, Petersilie, halbierten Eiern und Brot servieren."
+]
+},
+{
+"title": "Persisches Hähnchen mit Safranreis und Berberitzen",
+"servings": "4",
+"min": 60,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "700 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Safran",
+"amount": "1 Prise"
+},
+{
+"name": "Basmatireis",
+"amount": "300 g"
+},
+{
+"name": "Berberitzen",
+"amount": "40 g"
+},
+{
+"name": "Zucker",
+"amount": "1 TL"
+},
+{
+"name": "Butter",
+"amount": "30 g"
+},
+{
+"name": "Pistazien",
+"amount": "30 g"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+}
+],
+"steps": [
+"Hähnchen mit Zwiebel, Kurkuma, Salz und wenig Wasser zugedeckt 35 Minuten schmoren.",
+"Safran in 3 EL heißem Wasser auflösen.",
+"Reis kochen, die Hälfte mit dem Safranwasser mischen.",
+"Berberitzen in Butter mit Zucker 1 Minute schwenken.",
+"Reis mit Hähnchen, Berberitzen und gehackten Pistazien anrichten, Joghurt dazu."
+]
+},
+{
+"title": "Spinat-Feta-Börek mit Hähnchenhack",
+"servings": "4",
+"min": 50,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Yufka-Teig",
+"amount": "1 Packung"
+},
+{
+"name": "Hähnchenhack",
+"amount": "300 g"
+},
+{
+"name": "Spinat",
+"amount": "300 g"
+},
+{
+"name": "Feta",
+"amount": "150 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Naturjoghurt",
+"amount": "150 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Pul Biber",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Zwiebel und Hack anbraten, Spinat zusammenfallen lassen, ausdrücken, Feta unterbröseln, mit Pul Biber würzen.",
+"Eier mit Joghurt verquirlen.",
+"Teigblätter in eine Form schichten, jede Lage mit Eiermischung bestreichen, zwischendurch Füllung verteilen.",
+"Oben mit Eiermischung bestreichen, bei 190 °C 35 Minuten goldbraun backen. Vegetarisch ohne Hack, dafür mehr Feta."
+]
+},
+{
+"title": "Chili con Carne mit Bohnen",
+"servings": "4",
+"min": 70,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Rinderhackfleisch",
+"amount": "500 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Paprika rot",
+"amount": "2"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "2 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "2 TL"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Chilipulver",
+"amount": "1 TL"
+},
+{
+"name": "Zimt",
+"amount": "0,5 TL"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Kidneybohnen",
+"amount": "2 Dosen"
+},
+{
+"name": "Mais",
+"amount": "1 Dose"
+},
+{
+"name": "Zartbitterschokolade",
+"amount": "20 g"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+}
+],
+"steps": [
+"Hack in einem großen Topf bei hoher Hitze braun braten, salzen.",
+"Zwiebeln, Knoblauch und Paprika würfeln und 5 Minuten mitbraten.",
+"Tomatenmark und alle Gewürze 1 Minute mitrösten (Kreuzkümmel und Rauchpaprika machen den Geschmack).",
+"Tomaten und 200 ml Wasser dazu, 30 Minuten köcheln, dann Bohnen und Mais 15 Minuten mitgaren.",
+"Schokolade einrühren (rundet ab), mit Salz und Chili abschmecken. Mit Joghurt statt Schmand servieren. Hält 4 Tage, lässt sich einfrieren."
+]
+},
+{
+"title": "Chili sin Carne mit schwarzen Bohnen",
+"servings": "4",
+"min": 50,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "schwarze Bohnen",
+"amount": "2 Dosen"
+},
+{
+"name": "Kidneybohnen",
+"amount": "1 Dose"
+},
+{
+"name": "rote Linsen",
+"amount": "100 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Paprika rot",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "3 Zehen"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "2 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "2 TL"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Chipotle in Adobo",
+"amount": "1"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "800 g"
+},
+{
+"name": "Mais",
+"amount": "1 Dose"
+},
+{
+"name": "Limette",
+"amount": "1"
+}
+],
+"steps": [
+"Zwiebeln, Paprika und Knoblauch andünsten, Gewürze und gehackte Chipotle 1 Minute mitrösten.",
+"Tomaten, Linsen und 300 ml Wasser dazu, 20 Minuten köcheln.",
+"Bohnen und Mais dazu, weitere 10 Minuten.",
+"Mit Limettensaft und Salz abschmecken."
+]
+},
+{
+"title": "Hähnchen-Fajitas",
+"servings": "2",
+"min": 30,
+"tags": [
+"Mexikanisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "400 g"
+},
+{
+"name": "Paprika",
+"amount": "2"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Chilipulver",
+"amount": "1 TL"
+},
+{
+"name": "Oregano",
+"amount": "0,5 TL"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Öl",
+"amount": "1 EL"
+},
+{
+"name": "Tortillas",
+"amount": "4"
+},
+{
+"name": "Avocado",
+"amount": "1"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "150 g"
+}
+],
+"steps": [
+"Hähnchen in Streifen mit Gewürzen, Limettensaft, Öl und Salz mischen.",
+"In einer sehr heißen Pfanne 5 Minuten braten, herausnehmen.",
+"Paprika und Zwiebel in Streifen 4 Minuten scharf anbraten, sie sollen Röststellen haben.",
+"Fleisch zurück, kurz schwenken.",
+"Mit warmen Tortillas, Avocado und Joghurt servieren."
+]
+},
+{
+"title": "Burrito-Bowl mit Hähnchen",
+"servings": "4",
+"min": 40,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "600 g"
+},
+{
+"name": "Reis",
+"amount": "200 g"
+},
+{
+"name": "schwarze Bohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Mais",
+"amount": "1 Dose"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Limetten",
+"amount": "2"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "2 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "2 TL"
+},
+{
+"name": "Knoblauchpulver",
+"amount": "1 TL"
+},
+{
+"name": "Avocado",
+"amount": "1"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+}
+],
+"steps": [
+"Reis kochen und mit Saft einer Limette und gehacktem Koriander mischen.",
+"Hähnchen mit Gewürzen und Salz einreiben, 5 Minuten pro Seite braten, in Streifen schneiden.",
+"Salsa: Tomaten, Zwiebel, Koriander, Limettensaft, Salz.",
+"Bohnen und Mais erwärmen und salzen.",
+"Bowls zusammenstellen, mit Avocado und Joghurt. Ideal für Meal Prep (Avocado frisch dazu)."
+]
+},
+{
+"title": "Rinder-Tacos mit Pico de Gallo",
+"servings": "2",
+"min": 30,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Rinderhackfleisch",
+"amount": "350 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Chilipulver",
+"amount": "1 TL"
+},
+{
+"name": "Oregano",
+"amount": "0,5 TL"
+},
+{
+"name": "Tomatenmark",
+"amount": "1 EL"
+},
+{
+"name": "Tortillas",
+"amount": "6"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Jalapeño",
+"amount": "1"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Feta",
+"amount": "100 g"
+}
+],
+"steps": [
+"Hack braun braten, Gewürze und Tomatenmark 1 Minute mitrösten, mit 50 ml Wasser saftig einkochen.",
+"Pico de Gallo: Tomaten, Zwiebel, Jalapeño und Koriander fein würfeln, mit Limette und Salz mischen.",
+"Tortillas in einer trockenen Pfanne erwärmen.",
+"Mit Fleisch, Salsa und zerbröseltem Feta füllen (statt Queso fresco)."
+]
+},
+{
+"title": "Fisch-Tacos mit Kohlsalat",
+"servings": "2",
+"min": 30,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Kabeljau",
+"amount": "300 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Tortillas",
+"amount": "6"
+},
+{
+"name": "Rotkohl",
+"amount": "200 g"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "100 g"
+},
+{
+"name": "Chipotle in Adobo",
+"amount": "1 TL"
+},
+{
+"name": "Avocado",
+"amount": "1"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Kohl sehr fein hobeln, mit Limettensaft und Salz durchkneten.",
+"Fisch mit Gewürzen und Salz würzen und 3 Minuten pro Seite braten, zerpflücken.",
+"Joghurt mit Chipotle und etwas Limette verrühren.",
+"Tortillas mit Kohl, Fisch, Avocado, Soße und Koriander füllen.",
+"Mit Lachs ebenfalls sehr gut."
+]
+},
+{
+"title": "Enchiladas mit Hähnchen und Bohnen",
+"servings": "4",
+"min": 50,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "500 g"
+},
+{
+"name": "schwarze Bohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "2 TL"
+},
+{
+"name": "Chilipulver",
+"amount": "1 TL"
+},
+{
+"name": "passierte Tomaten",
+"amount": "500 ml"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Tortillas",
+"amount": "8"
+},
+{
+"name": "Cheddar",
+"amount": "150 g"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "150 g"
+}
+],
+"steps": [
+"Hähnchen 15 Minuten in Salzwasser pochieren und zerzupfen.",
+"Soße: Zwiebel und Knoblauch andünsten, 1 TL Kreuzkümmel, Chili und Oregano mitrösten, passierte Tomaten dazu, 10 Minuten köcheln, salzen.",
+"Hähnchen mit Bohnen, restlichem Kreuzkümmel und 4 EL Soße mischen.",
+"Tortillas füllen, aufrollen, in eine Form legen, mit restlicher Soße und Käse bedecken.",
+"Bei 200 °C 20 Minuten backen, mit Joghurt servieren."
+]
+},
+{
+"title": "Huevos Rancheros",
+"servings": "2",
+"min": 25,
+"tags": [
+"Mexikanisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "schwarze Bohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "1 Zehe"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Jalapeño",
+"amount": "1"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Tortillas",
+"amount": "4"
+},
+{
+"name": "Avocado",
+"amount": "1"
+},
+{
+"name": "Feta",
+"amount": "50 g"
+}
+],
+"steps": [
+"Zwiebel, Knoblauch und Jalapeño andünsten, Kreuzkümmel und Tomaten dazu, 8 Minuten einkochen.",
+"Bohnen mit etwas Salz erwärmen und leicht zerdrücken.",
+"Spiegeleier braten.",
+"Tortillas erwärmen, mit Bohnen, Ei und Salsa belegen, mit Avocado und Feta servieren."
+]
+},
+{
+"title": "Mexikanische Süßkartoffel-Hack-Pfanne",
+"servings": "2",
+"min": 30,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Rinderhackfleisch",
+"amount": "300 g"
+},
+{
+"name": "Süßkartoffel",
+"amount": "1"
+},
+{
+"name": "Paprika rot",
+"amount": "1"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "schwarze Bohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Chilipulver",
+"amount": "1 TL"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "100 g"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Süßkartoffel in kleinen Würfeln mit 100 ml Wasser zugedeckt 6 Minuten dünsten, dann offen anbraten.",
+"Hack und Zwiebel dazu, braun braten.",
+"Paprika und Gewürze dazu, 4 Minuten braten, Bohnen unterheben.",
+"Mit Limette und Salz abschmecken, mit Joghurt und Koriander servieren."
+]
+},
+{
+"title": "Chicken Tinga",
+"servings": "4",
+"min": 45,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "700 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Chipotle in Adobo",
+"amount": "2"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Oregano",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Tortillas",
+"amount": "8"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Avocado",
+"amount": "1"
+}
+],
+"steps": [
+"Hähnchen in Salzwasser 20 Minuten garen, zerzupfen, 200 ml Brühe aufheben.",
+"Zwiebel in Streifen und Knoblauch dünsten, Tomaten, Chipotle, Oregano und Kreuzkümmel dazu, pürieren.",
+"Soße mit Brühe und Fleisch 10 Minuten einkochen, salzen.",
+"Rote Zwiebel in Ringen mit Limettensaft und Salz 10 Minuten marinieren.",
+"Auf warmen Tortillas mit Zwiebeln und Avocado servieren."
+]
+},
+{
+"title": "Quesadillas mit Hähnchen und Pilzen",
+"servings": "2",
+"min": 20,
+"tags": [
+"Mexikanisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Tortillas",
+"amount": "4"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "200 g"
+},
+{
+"name": "Champignons",
+"amount": "150 g"
+},
+{
+"name": "Cheddar",
+"amount": "100 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Jalapeño",
+"amount": "1"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "100 g"
+}
+],
+"steps": [
+"Hähnchen in kleinen Würfeln und Pilze mit den Gewürzen braten, salzen.",
+"Auf zwei Tortillas verteilen, Käse und Jalapeño darüber, zweite Tortilla drauf.",
+"In einer trockenen Pfanne 3 Minuten pro Seite bei mittlerer Hitze braten, bis der Käse schmilzt.",
+"In Viertel schneiden, mit Joghurt servieren. Vegetarisch mit Bohnen statt Hähnchen."
+]
+},
+{
+"title": "Mexikanische Linsensuppe mit Kartoffeln",
+"servings": "4",
+"min": 40,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Linsen",
+"amount": "200 g"
+},
+{
+"name": "Kartoffeln",
+"amount": "2"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotten",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "2 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Chipotle in Adobo",
+"amount": "1"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "1,2 l"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Avocado",
+"amount": "1"
+}
+],
+"steps": [
+"Zwiebel, Karotten und Knoblauch andünsten, Gewürze und Chipotle mitrösten.",
+"Linsen, Kartoffelwürfel, Tomaten und Brühe dazu, 30 Minuten köcheln.",
+"Mit Limette und Salz abschmecken, mit Avocadowürfeln servieren."
+]
+},
+{
+"title": "Lachs-Bowl mit Mango-Salsa und Bohnen",
+"servings": "2",
+"min": 25,
+"tags": [
+"Mexikanisch",
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "schwarze Bohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Mango",
+"amount": "1"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Limette",
+"amount": "1"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Avocado",
+"amount": "1"
+}
+],
+"steps": [
+"Reis kochen.",
+"Lachs mit Gewürzen und Salz einreiben und 4 Minuten auf der Haut, 2 Minuten auf der anderen Seite braten.",
+"Salsa: Mango, Zwiebel, Koriander, Limettensaft, Salz.",
+"Bohnen erwärmen und salzen. Alles mit Avocado anrichten."
+]
+},
+{
+"title": "Carne Asada mit Bohnen und Reis",
+"servings": "2",
+"min": 30,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "Flanksteak",
+"amount": "400 g"
+},
+{
+"name": "Limetten",
+"amount": "2"
+},
+{
+"name": "Orange",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Jalapeño",
+"amount": "1"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+},
+{
+"name": "Reis",
+"amount": "150 g"
+},
+{
+"name": "Kidneybohnen",
+"amount": "1 Dose"
+}
+],
+"steps": [
+"Steak mit Saft von Limette und Orange, Knoblauch, Kreuzkümmel, Jalapeño, Koriander und Salz mindestens 1 Stunde marinieren.",
+"Trocken tupfen und in einer sehr heißen Pfanne 3 Minuten pro Seite braten, 5 Minuten ruhen lassen, quer zur Faser dünn schneiden.",
+"Mit Reis, erwärmten Bohnen und Limettenspalten servieren."
+]
+},
+{
+"title": "Ofenkartoffeln mit Kräuterquark und Lachs",
+"servings": "2",
+"min": 50,
+"tags": [],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "800 g"
+},
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Magerquark",
+"amount": "250 g"
+},
+{
+"name": "Naturjoghurt",
+"amount": "100 g"
+},
+{
+"name": "Schnittlauch",
+"amount": "1 Bund"
+},
+{
+"name": "Knoblauch",
+"amount": "1 Zehe"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+}
+],
+"steps": [
+"Kartoffeln halbieren, mit Öl und Salz auf ein Blech, Schnittfläche nach unten, bei 220 °C 35 Minuten backen.",
+"Quark, Joghurt, Schnittlauch, Knoblauch, Salz und Pfeffer verrühren.",
+"Lachs salzen, die letzten 12 Minuten mit aufs Blech legen.",
+"Mit Quark und Zitrone servieren. Sehr eiweißreich durch Quark und Lachs."
+]
+},
+{
+"title": "Kartoffel-Hack-Auflauf mit Tomate",
+"servings": "4",
+"min": 60,
+"tags": [],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "1 kg"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "500 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Thymian",
+"amount": "1 TL"
+},
+{
+"name": "Gouda",
+"amount": "150 g"
+},
+{
+"name": "Milch",
+"amount": "200 ml"
+}
+],
+"steps": [
+"Kartoffeln schälen, in dünne Scheiben schneiden und 5 Minuten vorkochen.",
+"Hack mit Zwiebel braun braten, Knoblauch, Tomatenmark und Gewürze dazu, Tomaten einrühren und 10 Minuten einkochen, kräftig salzen.",
+"Kartoffeln und Hacksoße in eine Form schichten, Milch darübergießen, Käse obenauf.",
+"Bei 190 °C 35 Minuten backen."
+]
+},
+{
+"title": "Bratkartoffeln mit Spiegelei und Gurkensalat",
+"servings": "2",
+"min": 35,
+"tags": [],
+"ingredients": [
+{
+"name": "festkochende Kartoffeln",
+"amount": "800 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Majoran",
+"amount": "1 TL"
+},
+{
+"name": "Gurke",
+"amount": "1"
+},
+{
+"name": "Naturjoghurt",
+"amount": "150 g"
+},
+{
+"name": "Dill",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Kartoffeln am Vortag in der Schale kochen (wichtig für knusprige Bratkartoffeln), pellen und in Scheiben schneiden.",
+"In einer großen Pfanne in Öl bei mittlerer Hitze 15 Minuten braten, nur selten wenden, damit sie bräunen.",
+"Zwiebelwürfel und Majoran die letzten 5 Minuten dazu, salzen und pfeffern.",
+"Gurke hobeln, mit Joghurt, Dill und Salz mischen.",
+"Spiegeleier braten und alles zusammen servieren."
+]
+},
+{
+"title": "Rindergulasch mit Kartoffeln",
+"servings": "4",
+"min": 150,
+"tags": [],
+"ingredients": [
+{
+"name": "Rindergulasch",
+"amount": "800 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "600 g"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver scharf",
+"amount": "1 TL"
+},
+{
+"name": "Kümmel",
+"amount": "1 TL"
+},
+{
+"name": "Majoran",
+"amount": "1 TL"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Lorbeerblatt",
+"amount": "1"
+},
+{
+"name": "Rinderbrühe",
+"amount": "800 ml"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Kartoffeln",
+"amount": "800 g"
+}
+],
+"steps": [
+"Fleisch in Portionen in Öl scharf anbraten, herausnehmen.",
+"Zwiebeln in Würfeln 15 Minuten goldbraun dünsten (gleiche Menge Zwiebeln wie Fleisch macht die Soße sämig).",
+"Tomatenmark 2 Minuten rösten, vom Herd nehmen und Paprika einrühren (verbrennt sonst und wird bitter).",
+"Fleisch, Brühe, Kümmel, Majoran, Knoblauch und Lorbeer dazu, zugedeckt 2 Stunden schmoren.",
+"Mit Salzkartoffeln servieren. Wird aufgewärmt noch besser."
+]
+},
+{
+"title": "Kartoffel-Pilz-Gröstl mit Ei",
+"servings": "2",
+"min": 30,
+"tags": [
+"Schnell"
+],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "Champignons",
+"amount": "300 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Kümmel",
+"amount": "1 TL"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Kartoffeln würfeln und in Öl 10 Minuten knusprig braten.",
+"Pilze und Zwiebel dazu, 6 Minuten braten, mit Kümmel, Salz und Pfeffer würzen.",
+"Eier verquirlen, darübergeben und kurz stocken lassen oder Spiegeleier obenauf.",
+"Mit Petersilie servieren. Mit Speckwürfeln die klassische Tiroler Version."
+]
+},
+{
+"title": "Hähnchen-Kartoffel-Blech mit Zitrone und Rosmarin",
+"servings": "4",
+"min": 55,
+"tags": [],
+"ingredients": [
+{
+"name": "Hähnchenschenkel",
+"amount": "4"
+},
+{
+"name": "Kartoffeln",
+"amount": "1 kg"
+},
+{
+"name": "Karotten",
+"amount": "3"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "6 Zehen"
+},
+{
+"name": "Rosmarin",
+"amount": "2 Zweige"
+},
+{
+"name": "Olivenöl",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+}
+],
+"steps": [
+"Ofen auf 210 °C Umluft vorheizen.",
+"Kartoffeln und Karotten in Stücken, Zwiebeln in Spalten mit Öl, Salz und Rosmarin auf einem Blech mischen.",
+"Hähnchen mit Salz und Paprika einreiben, obenauf legen, Zitronenscheiben und ungeschälte Knoblauchzehen verteilen.",
+"45 Minuten backen, bis die Haut knusprig ist und das Gemüse gebräunt."
+]
+},
+{
+"title": "Kartoffelsuppe mit Würstchen",
+"servings": "4",
+"min": 40,
+"tags": [],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "1 kg"
+},
+{
+"name": "Karotten",
+"amount": "2"
+},
+{
+"name": "Lauch",
+"amount": "1 Stange"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "1,2 l"
+},
+{
+"name": "Majoran",
+"amount": "1 TL"
+},
+{
+"name": "Muskatnuss",
+"amount": "1 Prise"
+},
+{
+"name": "Würstchen",
+"amount": "4"
+},
+{
+"name": "Milch",
+"amount": "100 ml"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Zwiebel und Lauch andünsten, Kartoffeln und Karotten in Würfeln dazu, mit Brühe auffüllen.",
+"20 Minuten köcheln, die Hälfte pürieren, Milch einrühren.",
+"Mit Majoran, Muskat, Salz und Pfeffer abschmecken.",
+"Würstchen in Scheiben darin erwärmen, mit Petersilie servieren. Vegetarisch mit weißen Bohnen statt Würstchen."
+]
+},
+{
+"title": "Kartoffelpuffer mit Lachs und Kräuterquark",
+"servings": "2",
+"min": 40,
+"tags": [],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Eier",
+"amount": "2"
+},
+{
+"name": "Mehl",
+"amount": "2 EL"
+},
+{
+"name": "Rapsöl",
+"amount": "2 EL"
+},
+{
+"name": "Räucherlachs",
+"amount": "150 g"
+},
+{
+"name": "Magerquark",
+"amount": "250 g"
+},
+{
+"name": "Dill",
+"amount": "1 Bund"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+}
+],
+"steps": [
+"Kartoffeln und Zwiebel fein reiben, in einem Tuch kräftig ausdrücken.",
+"Mit Eiern, Mehl und Salz mischen.",
+"Kleine Puffer in Öl 4 Minuten pro Seite knusprig braten.",
+"Quark mit Dill, Zitrone und Salz verrühren.",
+"Mit Lachs und Quark servieren."
+]
+},
+{
+"title": "Schwedische Köttbullar mit Kartoffeln",
+"servings": "4",
+"min": 50,
+"tags": [],
+"ingredients": [
+{
+"name": "Rinderhackfleisch",
+"amount": "500 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Ei",
+"amount": "1"
+},
+{
+"name": "Paniermehl",
+"amount": "30 g"
+},
+{
+"name": "Piment",
+"amount": "0,5 TL"
+},
+{
+"name": "Muskatnuss",
+"amount": "1 Prise"
+},
+{
+"name": "Rinderbrühe",
+"amount": "300 ml"
+},
+{
+"name": "Sahne",
+"amount": "100 ml"
+},
+{
+"name": "Sojasauce",
+"amount": "1 EL"
+},
+{
+"name": "Senf",
+"amount": "1 TL"
+},
+{
+"name": "Mehl",
+"amount": "1 EL"
+},
+{
+"name": "Kartoffeln",
+"amount": "800 g"
+},
+{
+"name": "Preiselbeeren",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Zwiebel fein reiben, mit Hack, Ei, Paniermehl, Piment, Muskat und Salz verkneten, walnussgroße Bällchen formen.",
+"In einer Pfanne rundum 8 Minuten braun braten, herausnehmen.",
+"Mehl im Bratfett anschwitzen, mit Brühe ablöschen, Sahne, Sojasoße und Senf dazu, 5 Minuten köcheln.",
+"Bällchen zurück in die Soße, mit Salzkartoffeln und Preiselbeeren servieren."
+]
+},
+{
+"title": "Rahmchampignons mit Kartoffelstampf und Hähnchen",
+"servings": "2",
+"min": 35,
+"tags": [],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "Milch",
+"amount": "150 ml"
+},
+{
+"name": "Hähnchenbrust",
+"amount": "300 g"
+},
+{
+"name": "Champignons",
+"amount": "400 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Kochsahne",
+"amount": "100 ml"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "1 TL"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+}
+],
+"steps": [
+"Kartoffeln kochen und mit warmer Milch, Salz und Muskat stampfen.",
+"Hähnchen in Streifen braten, herausnehmen.",
+"Pilze in Scheiben und Zwiebel braun braten, Paprika dazu, mit Sahne und 50 ml Wasser ablöschen, 3 Minuten einkochen.",
+"Hähnchen zurück, mit Petersilie über dem Stampf servieren. Vegetarisch ohne Hähnchen, dafür mehr Pilze und ein Spiegelei."
+]
+},
+{
+"title": "Kartoffel-Linsen-Curry",
+"servings": "4",
+"min": 40,
+"tags": [
+"Asiatisch"
+],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "rote Linsen",
+"amount": "200 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Ingwer",
+"amount": "20 g"
+},
+{
+"name": "Currypulver",
+"amount": "2 TL"
+},
+{
+"name": "Kurkuma",
+"amount": "1 TL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Kokosmilch",
+"amount": "400 ml"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Babyspinat",
+"amount": "150 g"
+}
+],
+"steps": [
+"Zwiebel, Knoblauch und Ingwer andünsten, Gewürze 1 Minute mitrösten.",
+"Kartoffelwürfel, Linsen, Kokosmilch, Tomaten und 400 ml Wasser dazu, 25 Minuten köcheln.",
+"Spinat unterheben, salzen. Mit Joghurt servieren."
+]
+},
+{
+"title": "Steak mit Rosmarinkartoffeln und Pilzen",
+"servings": "2",
+"min": 40,
+"tags": [],
+"ingredients": [
+{
+"name": "Rumpsteak",
+"amount": "400 g"
+},
+{
+"name": "kleine Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "Champignons",
+"amount": "250 g"
+},
+{
+"name": "Rosmarin",
+"amount": "2 Zweige"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Butter",
+"amount": "15 g"
+}
+],
+"steps": [
+"Kartoffeln halbieren, mit Öl, Rosmarin und Salz bei 220 °C 30 Minuten backen.",
+"Steaks 30 Minuten vorher rausnehmen, trocken tupfen und salzen.",
+"In einer sehr heißen Pfanne 3 Minuten pro Seite braten, Butter und Knoblauch dazu und das Fleisch damit übergießen, 5 Minuten ruhen lassen.",
+"Pilze in derselben Pfanne braun braten. Alles zusammen servieren."
+]
+},
+{
+"title": "Lachs mit Senf-Dill-Soße und Salzkartoffeln",
+"servings": "2",
+"min": 30,
+"tags": [],
+"ingredients": [
+{
+"name": "Lachsfilet",
+"amount": "250 g"
+},
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+},
+{
+"name": "mittelscharfer Senf",
+"amount": "2 EL"
+},
+{
+"name": "süßer Senf",
+"amount": "1 EL"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "150 g"
+},
+{
+"name": "Dill",
+"amount": "1 Bund"
+},
+{
+"name": "Zitrone",
+"amount": "1"
+},
+{
+"name": "Brokkoli",
+"amount": "300 g"
+}
+],
+"steps": [
+"Kartoffeln in Salzwasser kochen, Brokkoli die letzten 5 Minuten dazu.",
+"Senf, Joghurt, Dill, Zitronensaft und Salz verrühren.",
+"Lachs auf der Haut 4 Minuten, dann 2 Minuten auf der anderen Seite braten.",
+"Mit Soße, Kartoffeln und Brokkoli servieren."
+]
+},
+{
+"title": "Hähnchen-Geschnetzeltes Zürcher Art",
+"servings": "2",
+"min": 30,
+"tags": [],
+"ingredients": [
+{
+"name": "Hähnchenbrust",
+"amount": "400 g"
+},
+{
+"name": "Champignons",
+"amount": "250 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Weißwein",
+"amount": "100 ml"
+},
+{
+"name": "Hühnerbrühe",
+"amount": "150 ml"
+},
+{
+"name": "Kochsahne",
+"amount": "100 ml"
+},
+{
+"name": "Speisestärke",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Kartoffeln",
+"amount": "600 g"
+}
+],
+"steps": [
+"Kartoffeln reiben und als Rösti braten oder einfach kochen.",
+"Hähnchen in feinen Streifen scharf anbraten, herausnehmen.",
+"Pilze und Zwiebel braten, mit Wein ablöschen und einkochen.",
+"Brühe und Sahne dazu, mit Stärke binden, Fleisch zurück, mit Salz, Pfeffer und etwas Zitrone abschmecken."
+]
+},
+{
+"title": "Gefüllte Ofenkartoffeln mit Chili und Käse",
+"servings": "4",
+"min": 70,
+"tags": [
+"Mexikanisch"
+],
+"ingredients": [
+{
+"name": "große Kartoffeln",
+"amount": "4"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "400 g"
+},
+{
+"name": "Kidneybohnen",
+"amount": "1 Dose"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Cheddar",
+"amount": "100 g"
+},
+{
+"name": "griechischer Joghurt",
+"amount": "200 g"
+},
+{
+"name": "Frühlingszwiebeln",
+"amount": "2"
+}
+],
+"steps": [
+"Kartoffeln einstechen und bei 200 °C 60 Minuten backen.",
+"Hack mit Zwiebel braun braten, Gewürze, Tomaten und Bohnen dazu, 15 Minuten einkochen.",
+"Kartoffeln aufschneiden, mit Chili füllen, Käse darüber, 5 Minuten überbacken.",
+"Mit Joghurt und Frühlingszwiebeln servieren."
+]
+},
+{
+"title": "Shepherd's Pie mit Linsen und Hack",
+"servings": "4",
+"min": 70,
+"tags": [],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "1 kg"
+},
+{
+"name": "Rinderhackfleisch",
+"amount": "400 g"
+},
+{
+"name": "Linsen",
+"amount": "100 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Karotten",
+"amount": "2"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Worcestersauce",
+"amount": "1 EL"
+},
+{
+"name": "Thymian",
+"amount": "1 TL"
+},
+{
+"name": "Rinderbrühe",
+"amount": "400 ml"
+},
+{
+"name": "Milch",
+"amount": "150 ml"
+},
+{
+"name": "Cheddar",
+"amount": "50 g"
+}
+],
+"steps": [
+"Kartoffeln kochen und mit Milch und Salz stampfen.",
+"Hack braun braten, Zwiebel und Karotten dazu, Tomatenmark rösten.",
+"Linsen, Brühe, Worcestersoße und Thymian dazu, 25 Minuten köcheln, bis die Linsen weich sind.",
+"In eine Form geben, Püree darauf, mit Käse bestreuen, bei 200 °C 25 Minuten backen."
+]
+},
+{
+"title": "Pilzgulasch mit Kartoffeln",
+"servings": "4",
+"min": 40,
+"tags": [],
+"ingredients": [
+{
+"name": "Pilze",
+"amount": "800 g"
+},
+{
+"name": "Zwiebeln",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Tomatenmark",
+"amount": "2 EL"
+},
+{
+"name": "Paprikapulver edelsüß",
+"amount": "2 EL"
+},
+{
+"name": "Kümmel",
+"amount": "1 TL"
+},
+{
+"name": "Gemüsebrühe",
+"amount": "500 ml"
+},
+{
+"name": "saure Sahne",
+"amount": "150 g"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Kartoffeln",
+"amount": "800 g"
+}
+],
+"steps": [
+"Pilze in Portionen bei hoher Hitze braun braten (nicht zu viele auf einmal, sonst kochen sie), herausnehmen.",
+"Zwiebeln 10 Minuten goldbraun dünsten, Knoblauch und Tomatenmark rösten, Paprika und Kümmel einrühren.",
+"Brühe und Pilze dazu, 15 Minuten köcheln.",
+"Saure Sahne unterziehen, mit Salzkartoffeln servieren."
+]
+},
+{
+"title": "Fischpfanne mit Kartoffeln und Tomaten",
+"servings": "2",
+"min": 35,
+"tags": [],
+"ingredients": [
+{
+"name": "Kabeljau",
+"amount": "300 g"
+},
+{
+"name": "Kartoffeln",
+"amount": "500 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Cherrytomaten",
+"amount": "250 g"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "schwarze Oliven",
+"amount": "50 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Petersilie",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Kartoffeln würfeln und in Öl 15 Minuten braten.",
+"Zwiebel, Knoblauch, Paprika und Tomaten dazu, 5 Minuten braten, bis die Tomaten weich sind.",
+"Fisch in Stücken salzen, mit Oliven darauflegen, Deckel drauf und 8 Minuten garen.",
+"Mit Petersilie servieren."
+]
+},
+{
+"title": "Rindfleisch-Wok mit Kartoffeln (Lomo Saltado)",
+"servings": "2",
+"min": 30,
+"tags": [],
+"ingredients": [
+{
+"name": "Hüftsteak",
+"amount": "350 g"
+},
+{
+"name": "Kartoffeln",
+"amount": "500 g"
+},
+{
+"name": "rote Zwiebel",
+"amount": "1"
+},
+{
+"name": "Tomaten",
+"amount": "2"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Sojasauce",
+"amount": "3 EL"
+},
+{
+"name": "Rotweinessig",
+"amount": "1 EL"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Rapsöl",
+"amount": "1 EL"
+},
+{
+"name": "Koriander",
+"amount": "1 Bund"
+}
+],
+"steps": [
+"Kartoffeln in Pommes-Form schneiden und bei 220 °C mit wenig Öl 25 Minuten knusprig backen.",
+"Rind in Streifen mit Kreuzkümmel und Salz würzen und im sehr heißen Wok 1 Minute anbraten.",
+"Zwiebel in Spalten, Knoblauch und Tomatenspalten 2 Minuten dazu.",
+"Sojasoße und Essig dazu, Ofenkartoffeln unterheben, mit Koriander servieren."
+]
+},
+{
+"title": "Shakshuka mit Kartoffeln und Spinat",
+"servings": "2",
+"min": 35,
+"tags": [
+"Orientalisch"
+],
+"ingredients": [
+{
+"name": "Kartoffeln",
+"amount": "400 g"
+},
+{
+"name": "Eier",
+"amount": "4"
+},
+{
+"name": "Babyspinat",
+"amount": "200 g"
+},
+{
+"name": "Zwiebel",
+"amount": "1"
+},
+{
+"name": "Knoblauch",
+"amount": "2 Zehen"
+},
+{
+"name": "Kreuzkümmel",
+"amount": "1 TL"
+},
+{
+"name": "Paprikapulver geräuchert",
+"amount": "1 TL"
+},
+{
+"name": "Tomaten aus der Dose",
+"amount": "400 g"
+},
+{
+"name": "Olivenöl",
+"amount": "1 EL"
+},
+{
+"name": "Feta",
+"amount": "50 g"
+}
+],
+"steps": [
+"Kartoffeln in kleinen Würfeln 10 Minuten in Öl braten.",
+"Zwiebel, Knoblauch und Gewürze dazu, dann Tomaten, 8 Minuten köcheln.",
+"Spinat unterheben, Mulden drücken, Eier hineinschlagen, zugedeckt 7 Minuten stocken lassen.",
+"Mit Feta servieren."
+]
+}
+]
