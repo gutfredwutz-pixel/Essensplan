@@ -492,23 +492,22 @@ function nutStats(days, home, opts) {
   const grp = keys => keys.map(i => rows[i]).filter(Boolean);
   const vit = NUT_GROUPS.find(g => g[0] === 'Vitamine')[1], min = NUT_GROUPS.find(g => g[0] === 'Mineralstoffe')[1];
   const ctx = { d, refs, home };
-  // Gruppen zugeklappt: Name und ein farbiger Balken (keine Wörter wie „gut“/„zu wenig“, Jakob Dez. 2026), wie viel insgesamt gedeckt ist. Antippen klappt auf.
+  // Gruppen als Kreise (Jakob, Dez. 2026): 3 oben, 2 unten, Kreis füllt sich je nach Anteil, Farbe = Bewertung, Antippen öffnet die Liste
   const group = (id, title, rs, lim) => {
     if (!rs.length) return [];
     const scored = rs.filter(r => r.st !== 'n'), st = lim ? worst(rs.map(r => r.st)) : groupSt(scored.length ? scored : rs);
     const pct = lim ? Math.max(...rs.map(r => r.pct)) : Math.round(scored.reduce((a, r) => a + Math.min(100, r.pct), 0) / Math.max(1, scored.length));
-    const open = openGroups.has(id);
-    const list = h('div', { class: 'ln nutl' + (open ? '' : ' hidden') }, ...nutRowsList(rs, ctx));
-    const head = h('div', { class: 'grph tap' + (open ? ' open' : '') },
-      h('span', { class: 'gt', text: title }), h('span', { class: 'mb ' + st }, h('i', { style: `width:${Math.min(100, pct)}%` })), h('span', { class: 'gchev' }));
-    head.onclick = () => { const o = !openGroups.has(id); if (o) openGroups.add(id); else openGroups.delete(id); head.classList.toggle('open', o); list.classList.toggle('hidden', !o); };
-    return [h('div', { class: 'grp' }, head, list)];
+    const C = 2 * Math.PI * 30, f = Math.max(0, Math.min(100, pct)) / 100;
+    const ring = h('div', { class: 'rg' });
+    ring.innerHTML = `<svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="rgb"/><circle cx="36" cy="36" r="30" class="rgf ${st}" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/></svg>`;
+    ring.append(h('b', { text: `${fmtInt(pct)} %` }));
+    return [h('button', { class: 'rgi', onclick: () => openNutList(title, rs, null, ctx) }, ring, h('span', { text: title }))];
   };
-  const groups = h('div', { class: 'grps' },
+  const groups = h('div', { class: 'rgs' },
     ...group('makro', 'Makros', grp([1, 2, 3])),
-    ...group('fett', 'Ballaststoffe, Omega-3', grp([4, 23])),
     ...group('vit', 'Vitamine', grp(vit)),
     ...group('min', 'Mineralstoffe', grp(min)),
+    ...group('fett', 'Ballaststoffe, Omega-3', grp([4, 23])),
     ...group('lim', 'Lieber nicht zu viel', grp([7, 5, 6]), true));
   out.push(secHead('Nährstoffe', one ? null : avgWord), groups);
   const menu = (title, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: title }), val, h('span', { class: 'chev', text: '›' }));
