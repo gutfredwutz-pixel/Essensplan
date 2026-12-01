@@ -401,6 +401,8 @@ function aiFoodPicked(x, g, m) {
   const c = m.wahl >= 0 ? m.cands[m.wahl] : null;
   if (c && c.own) { const f = Object.assign({}, c.own, { amt, gr: g }); return [f]; }
   if (c && m.anpassen && est) { const v = c.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${c.nm}, Werte angepasst` }]; }
+  // Kalorien und Makros wie auf dem Etikett (Schätzung der KI), Vitamine und Mineralstoffe aus der Datenbank (Jakob: BLS-Lachs 180 kcal, Supermarkt 205 bis 220)
+  if (c && est && Math.abs(c.v[0] - est[0]) > Math.max(8, est[0] * 0.05)) { const v = c.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `${c.nm}, Werte wie im Supermarkt` }]; }
   if (c) return [{ ...out, v: c.v, src: c.nm }];
   if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
   return [{ ...out, v: null, unknown: true, src: '' }];
@@ -489,6 +491,26 @@ function regrams(f) {
 // Live-Diktat des Geräts nur für diese Sitzung abschalten, wenn es verweigert wird (früher dauerhaft, dann kam der Text nur noch stückweise)
 const kcalAt = (v, g) => v && g ? Math.round(v[0] * g / 100) : 0;
 let LIVE_OFF = false; try { if (LS.get('ep_livesr') === 'off') LS.set('ep_livesr', ''); } catch (x) { }
+// Gedächtnis (Jakob, Dez. 2026): Wie diese Person ein Lebensmittel zuletzt eingetragen hat, gilt beim nächsten Mal wieder,
+// ohne Rückfrage („mein Lachs“). Zählt nur, was mit der neuen Auswertung (Feld t) oder von Hand eingetragen/korrigiert wurde.
+const memKey = s => norm(String(s || '').replace(/\(.*?\)/g, '')).replace(/\b(roh|frisch|mit haut|ohne haut)\b/g, '').trim();
+function habitIndex(who) {
+  const m = new Map();
+  for (const [id, e] of Object.entries(diary)) {
+    if (!id.startsWith(who + '_')) continue; const ds = id.slice(who.length + 1);
+    for (const f of (e && e.foods) || []) {
+      if (!f || !f.t || !f.v || !f.name || f.recipe) continue; const k = memKey(f.name); if (!k) continue;
+      const o = m.get(k); if (!o || o.t < f.t) m.set(k, { name: f.name, src: f.src || '', v: f.v, t: f.t, ds });
+    }
+  }
+  return m;
+}
+// Nur die gewohnten Lebensmittel, die im Gesagten vorkommen, gehen an die KI (hält die Anfrage klein)
+function habitContext(who, said) {
+  const s = ' ' + norm(said) + ' ', out = [];
+  for (const [k, x] of habitIndex(who)) { const ws = k.split(' ').filter(w => w.length >= 3); if (ws.length && ws.every(w => s.includes(w.replace(/(n|en|e|s)$/, '')))) out.push(`- ${x.name}: ${x.src ? x.src + ', ' : ''}${Math.round(x.v[0])} kcal, ${fmtInt(x.v[1])} g Eiweiß, ${fmtInt(x.v[2])} g Fett, ${fmtInt(x.v[3])} g KH je 100 g`); }
+  return out.length ? 'Gewohnt (so trägt die Person diese Lebensmittel normalerweise ein):\n' + out.slice(0, 30).join('\n') : '';
+}
 // KI-Zeilen in Einträge umwandeln: Datenbank-Zuordnung, Gruppe (Bratfett gehört zum Gericht), Rückfrage mit Auswahl
 // Stückzahl ohne Gewicht („2 Äpfel“, „1 Ei“): Gramm aus der eigenen Liste der Stückgewichte statt aus der Schätzung der KI
 // (Jakob, Dez. 2026: aus 2 Äpfeln wurden 300 g). Gibt die Gramm zurück oder null.
@@ -516,20 +538,25 @@ async function brandFood(x) {
   ok.sort((a, b) => (est ? Math.abs(a.v[0] - est) - Math.abs(b.v[0] - est) : 0));
   return ok[0];
 }
-async function buildFoodsFor(xs) {
-  const out = [], gidOf = {};
+async function buildFoodsFor(xs, who) {
+  const out = [], gidOf = {}, mem = who ? habitIndex(who) : new Map(), now = Date.now();
   for (const x of xs) { const pg = pieceGrams(x); if (pg) { x.grams = pg; x.stueck = true; } }
-  const [ms, brands] = await Promise.all([aiMatch(xs).catch(() => null), Promise.all(xs.map(x => brandFood(x).catch(() => null)))]);
-  for (const [k, x] of xs.entries()) {
+  // Gewohntes direkt übernehmen (keine Datenbank-Suche, keine Rückfrage)
+  const memOf = x => x.gewohnt ? mem.get(memKey(x.name)) || [...mem.values()].find(m => memKey(m.name).includes(memKey(x.name)) || memKey(x.name).includes(memKey(m.name))) : null;
+  const rest = xs.filter(x => !memOf(x));
+  const [ms, brands] = await Promise.all([rest.length ? aiMatch(rest).catch(() => null) : null, Promise.all(xs.map(x => memOf(x) ? null : brandFood(x).catch(() => null)))]);
+  for (const [i, x] of xs.entries()) {
     let g = Math.max(1, Math.round(+x.grams || 100)), fs;
-    const gid = Math.random().toString(36).slice(2, 9), b = brands[k], own = typeof findMine === 'function' && findMine(norm(x.name || '').split(' '));
-    if (b && !own) {
+    const gid = Math.random().toString(36).slice(2, 9), hm0 = memOf(x), k = rest.indexOf(x), b = brands[i], own = typeof findMine === 'function' && findMine(norm(x.name || '').split(' '));
+    const brand = b && !own && !hm0;
+    if (hm0) fs = [{ name: hm0.name, amt: x.label || `${g} g`, gr: g, portion: g, piece: g, v: hm0.v.slice(), src: hm0.src || 'Wie zuletzt eingetragen' }];
+    else if (brand) {
       const cnt = (String(x.label || '').match(/^\s*(\d+)/) || [])[1];
       if (b.portion && cnt && !/\d\s*(g|ml)\b/i.test(x.label || '')) g = +cnt * b.portion;
       fs = [{ name: cap(String(x.name || b.name).trim()), amt: x.label || `${g} g`, gr: g, portion: b.portion || g, piece: b.portion || g, v: b.v, src: `${b.brand ? b.brand + ' ' : ''}${b.name} (Packungswerte, Open Food Facts)` }];
     } else fs = ms ? aiFoodPicked(x, g, ms[k]) : aiFood(x, g);
-    fs.forEach(f => { f.gid = gid; f.check = false; });
-    if (fs.length === 1 && !(b && !own)) { const q = makeFoodQ(x, fs[0]); if (q) fs[0].q = q; }
+    fs.forEach(f => { f.gid = gid; f.check = false; f.t = now; });
+    if (fs.length === 1 && !hm0 && !brand) { const q = makeFoodQ(x, fs[0]); if (q) fs[0].q = q; }
     gidOf[norm(x.name || '')] = gid; out.push(...fs.map(f => [f, x]));
   }
   for (const [f, x] of out) if (x.zu && gidOf[norm(x.zu)]) f.gid = gidOf[norm(x.zu)];
@@ -556,13 +583,13 @@ async function logFoodText(name, ds, said) {
   let r = null;
   if (typeof aiCall === 'function' && aiState !== false) {
     const ps = planOn(ds), rs = recipes.filter(x => recipeNutrition(x).ok);
-    const ctx = (ps.length ? 'Geplant für diesen Tag:\n' + ps.map(p => `- ${p.title} (id ${p.id})`).join('\n') + '\n' : '') + (rs.length ? 'Eigene Rezepte: ' + rs.map(x => x.title).slice(0, 80).join(', ') : '') + (myFoods.length ? '\n' + myFoodsContext() : '');
+    const ctx = (ps.length ? 'Geplant für diesen Tag:\n' + ps.map(p => `- ${p.title} (id ${p.id})`).join('\n') + '\n' : '') + (rs.length ? 'Eigene Rezepte: ' + rs.map(x => x.title).slice(0, 80).join(', ') : '') + (myFoods.length ? '\n' + myFoodsContext() : '') + '\n' + habitContext(name, said);
     const d = await aiCall('diary', { text: said, context: ctx }).catch(() => null);
     if (d) {
       r = { foods: [], plans: {} };
       for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
       for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
-      r.foods.push(...await buildFoodsFor(d.foods || []));
+      r.foods.push(...await buildFoodsFor(d.foods || [], name));
     }
   }
   if (!r) r = parseDiary(said, ds);
@@ -701,7 +728,7 @@ function openDiary(name, ds, back) {
         lrow({ class: 'lr tap', onclick: () => { if (f.unknown) e.foods.splice(e.foods.indexOf(f), 1); else { delete f.q; f.check = false; } drawQ(); drawList(); changed(); } }, h('span', { class: 'tx', text: f.unknown ? 'Weglassen' : 'Passt so' }))),
       h('div', { class: 'dyqline' }, qIn, qMic));
   };
-  const pickOpt = (f, o) => { f.v = o.v; f.src = o.src; if (o.gr) { f.gr = o.gr; f.amt = `${fmtInt(o.gr)} g`; } f.unknown = false; f.check = false; delete f.q; drawQ(); drawList(); changed(); setStatus(`Übernommen: ${o.label}`); };
+  const pickOpt = (f, o) => { f.v = o.v; f.src = o.src; f.t = Date.now(); if (o.gr) { f.gr = o.gr; f.amt = `${fmtInt(o.gr)} g`; } f.unknown = false; f.check = false; delete f.q; drawQ(); drawList(); changed(); setStatus(`Übernommen: ${o.label}`); };
   // Antwort in eigenen Worten: die KI rechnet den Eintrag neu (auch Bratfett); ohne KI zählt eine Zahl als Gramm
   const answerQ = async () => {
     const f = pendingQ(), ans = qIn.value.trim(); if (!f || !ans) return; qIn.value = ''; qGrow();
@@ -723,7 +750,7 @@ function openDiary(name, ds, back) {
     else if (f.q) { setStatus('Das habe ich nicht verstanden. Wähl oben etwas aus oder such es.'); return; }
     drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`);
   };
-  const buildFoods = buildFoodsFor, makeQ = makeFoodQ;
+  const buildFoods = xs => buildFoodsFor(xs, name), makeQ = makeFoodQ;
   // Auswerten nacheinander, nie doppelt gleichzeitig
   let queue = Promise.resolve();
   const evalText = () => { const said = txt.value.trim(); if (!said) return queue; txt.value = ''; grow(); queue = queue.then(() => evalNow(said)); return queue; };
@@ -733,7 +760,7 @@ function openDiary(name, ds, back) {
     let r = null;
     if (typeof aiCall === 'function' && aiState !== false) {
       const ps = planOn(ds), rs = recipes.filter(x => recipeNutrition(x).ok);
-      const ctx = (ps.length ? 'Geplant für diesen Tag:\n' + ps.map(p => `- ${p.title} (id ${p.id})`).join('\n') + '\n' : '') + (rs.length ? 'Eigene Rezepte: ' + rs.map(x => x.title).slice(0, 80).join(', ') : '') + (myFoods.length ? '\n' + myFoodsContext() : '');
+      const ctx = (ps.length ? 'Geplant für diesen Tag:\n' + ps.map(p => `- ${p.title} (id ${p.id})`).join('\n') + '\n' : '') + (rs.length ? 'Eigene Rezepte: ' + rs.map(x => x.title).slice(0, 80).join(', ') : '') + (myFoods.length ? '\n' + myFoodsContext() : '') + '\n' + habitContext(name, said);
       const d = await aiCall('diary', { text: said, context: ctx }).catch(() => null);
       if (d) {
         r = { foods: [], plans: {} };
@@ -839,7 +866,7 @@ function openDiary(name, ds, back) {
       setStatus('');
     } catch (err) { toast('Kein Zugriff aufs Mikrofon'); }
   };
-  const addMine = f => { e.foods.unshift(f); drawList(); changed(); setStatus(`Eingetragen: ${f.name}, ${f.amt}`); };
+  const addMine = f => { f.t = Date.now(); e.foods.unshift(f); drawList(); changed(); setStatus(`Eingetragen: ${f.name}, ${f.amt}`); };
   drawPlans(); drawList(); drawSum(); drawQ();
   // Beim Schließen oder Tag wechseln: Aufnahme beenden, Getipptes auswerten, alles speichern
   const flush = () => { stopRec(); evalText(); const pend = !!saveT; clearTimeout(saveT); saveT = 0; queue.then(() => { if (pend || dirty) return persist(true); }); };
