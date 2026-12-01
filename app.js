@@ -932,8 +932,15 @@ function drawListBody() {
         confirmBtn('Leeren', 'Wirklich leeren?', () => done.forEach(i => queue('items/' + i.id, () => db.collection('items').doc(i.id).delete())), 'slclear'))));
     frag.push(h('div', { class: 'sldone' }, ...done.sort((a, b) => (b.checkedAt || 0) - (a.checkedAt || 0)).map(itemRow)));
   }
-  frag.push(...ideasBlock());
+  frag.push(...lowBlock(), ...ideasBlock());
   body.replaceChildren(...frag);
+}
+/* ---- Vorrat, der bald ausgeht (vorrat.js rechnet den Verbrauch aus Gegessen und Wochenplan) ---- */
+function lowBlock() {
+  if (typeof runningLow !== 'function' || !db) return [];
+  const low = runningLow(); if (!low.length) return [];
+  return [secHead('Geht bald aus'), h('div', { class: 'slideas' }, ...low.slice(0, 6).map(x => h('div', { class: 'slidea' },
+    h('div', { class: 'slname' }, h('span', { class: 'slt', text: x.name }), h('div', { class: 'slwhy' }, h('span', { text: x.txt }))), ideaBtns(x.name, () => listUI && drawListBody()))))];
 }
 /* ---- Was deiner Woche fehlt: Ideen direkt in der Liste ---- */
 const onListOpen = n => items.some(it => !it.checked && canon(it.name) === canon(n));
