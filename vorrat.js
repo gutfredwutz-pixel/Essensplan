@@ -243,7 +243,7 @@ function foodTips() {
   return out;
 }
 function buyRow(f) {
-  return lrow({ class: 'lr buy' }, h('span', { class: 'tx', text: f.name }), h('span', { class: 'n', text: f.txt || fitTxt(f) }), ideaBtns(f.name, () => render()));
+  return lrow({ class: 'lr buy' }, h('div', { class: 'bname' }, h('span', { class: 'tx', text: f.name }), h('span', { class: 'bwhy', text: f.txt || fitTxt(f) })), ideaBtns(f.name, () => render()));
 }
 
 /* ---------- Gericht-Ideen (KI) ---------- */
