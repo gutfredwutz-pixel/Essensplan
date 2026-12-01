@@ -2025,6 +2025,11 @@ html .rcat span:first-child{overflow:visible;text-overflow:clip}
 .rgf.g{stroke:var(--lv-g)}.rgf.y{stroke:var(--lv-y)}.rgf.o{stroke:var(--lv-o)}.rgf.r{stroke:var(--lv-r)}
 .rg b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
 .rgi>span{font-size:14px;line-height:1.3;text-align:center;color:#C7C7CC}
+/* Balken gedrückt halten: gewählter Balken weiß, Wert oben rechts weiß */
+.bars>div.sel b{background:#fff!important;opacity:1!important;filter:none!important}
+.bars.scrub>div:not(.sel) b{opacity:.3!important}
+.bars{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.sh span.cur{color:#fff}
 </style>
 </head>
 <body data-tab="start">

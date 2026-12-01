@@ -246,9 +246,11 @@ function trainBars(days) {
   else groups = days.map((d, i) => ({ lbl: statRange === 'week' ? WD[(parseYmd(d).getDay() + 6) % 7] : (i % 5 === 4 ? String(parseYmd(d).getDate()) : ''), days: [d] }));
   const vals = groups.map(g => g.days.reduce((a, d) => a + trainMin(d), 0)), total = vals.reduce((a, b) => a + b, 0);
   const n = days.reduce((a, d) => a + trainOf(d).length, 0), max = Math.max(60, ...vals);
-  return [secHead('Training', total ? `${n} mal, ${hm(total)}` : null),
-    h('div', { class: 'ln tap train', onclick: () => openTrainInfo(days) }, total ? h('div', { class: 'bars' + (statRange === 'month' ? ' thin' : '') }, ...groups.map((g, k) => h('div', {}, h('b', { style: `height:${vals[k] ? Math.max(4, vals[k] / max * 96) : 0}px` }), h('span', { text: g.lbl }))))
-      : h('div', { class: 'add', text: 'Noch kein Training eingetragen' }))];
+  const head = secHead('Training', total ? `${n} mal, ${hm(total)}` : null);
+  const box = h('div', { class: 'ln tap train', onclick: () => openTrainInfo(days) }, total ? h('div', { class: 'bars' + (statRange === 'month' ? ' thin' : '') }, ...groups.map((g, k) => h('div', {}, h('b', { style: `height:${vals[k] ? Math.max(4, vals[k] / max * 96) : 0}px` }), h('span', { text: g.lbl }))))
+      : h('div', { class: 'add', text: 'Noch kein Training eingetragen' }));
+  barScrub(head, box, groups.map((g, k) => `${barLabel(g)}: ${!vals[k] ? 'kein Training' : vals[k] < 60 ? vals[k] + ' min' : hm(vals[k])}`));
+  return [head, box];
 }
 
 /* ---------- Start, To-dos, News ---------- */
@@ -336,13 +338,31 @@ function sleepBars(days) {
   const avgOf = ds => { const v = ds.map(d => sleepMinutes(sleepOf(d))).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const vals = groups.map(g => avgOf(g.days)), all = vals.filter(x => x != null);
   const avg = all.length ? Math.round(avgOf(days)) : null, max = Math.max(600, ...all), y = m => Math.max(4, m / max * 96);
-  return [secHead('Schlaf', avg != null ? (days.length === 1 ? hm(avg) : `im Schnitt ${hm(avg)}`) : null),
-    h('div', { class: 'ln pad tap sleep', onclick: () => openSleepInfo(days) },
+  const head = secHead('Schlaf', avg != null ? (days.length === 1 ? hm(avg) : `im Schnitt ${hm(avg)}`) : null);
+  const txt = groups.map((g, k) => { if (vals[k] == null) return `${barLabel(g)}: nicht eingetragen`; if (g.days.length > 1) return `${barLabel(g)}: im Schnitt ${hm(Math.round(vals[k]))}`; const e = sleepOf(g.days[0]); return `${barLabel(g)}: ${hm(Math.round(vals[k]))}` + (e && e.bed && e.wake ? `, ${e.bed} bis ${e.wake}` : ''); });
+  const box = h('div', { class: 'ln pad tap sleep', onclick: () => openSleepInfo(days) },
       all.length ? h('div', { class: 'bars' + (statRange === 'month' ? ' thin' : '') },
         h('div', { class: 'eight', style: `bottom:${22 + y(480)}px` }, h('span', { text: '8 h' })),
         ...groups.map((g, k) => h('div', {}, h('b', { class: vals[k] != null && vals[k] >= 480 ? 'ok' : '', style: `height:${vals[k] != null ? y(vals[k]) : 0}px` }), h('span', { text: g.lbl }))))
-        : h('div', { class: 'add', text: 'Noch kein Schlaf eingetragen' }))];
+        : h('div', { class: 'add', text: 'Noch kein Schlaf eingetragen' }));
+  barScrub(head, box, txt);
+  return [head, box];
 }
+/* Balken gedrückt halten: oben rechts steht der Wert dieses Balkens statt des Schnitts, Finger kann über die Balken fahren (Jakob, Dez. 2026) */
+function barScrub(head, box, texts) {
+  const bars = box.querySelector('.bars'); if (!bars) return;
+  let meta = head.children[1]; if (!meta) { meta = h('span'); head.append(meta); }
+  const def = meta.textContent, cols = () => [...bars.children].filter(c => !c.classList.contains('eight'));
+  let t = 0, on = false, used = false, x0 = 0, y0 = 0;
+  const pick = x => { const cs = cols(); let k = cs.findIndex(c => { const r = c.getBoundingClientRect(); return x >= r.left - 3 && x <= r.right + 3; }); if (k < 0) return; bars.classList.add('scrub'); cs.forEach((c, i) => c.classList.toggle('sel', i === k)); meta.textContent = texts[k] || ''; meta.classList.add('cur'); };
+  const end = () => { clearTimeout(t); if (on) { on = false; bars.classList.remove('scrub'); cols().forEach(c => c.classList.remove('sel')); meta.textContent = def; meta.classList.remove('cur'); } };
+  bars.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; used = false; clearTimeout(t); t = setTimeout(() => { on = used = true; pick(x0); }, 220); }, { passive: true });
+  bars.addEventListener('touchmove', e => { const p = e.touches[0]; if (on) { e.preventDefault(); pick(p.clientX); } else if (Math.abs(p.clientX - x0) > 8 || Math.abs(p.clientY - y0) > 8) clearTimeout(t); }, { passive: false });
+  bars.addEventListener('touchend', end); bars.addEventListener('touchcancel', end);
+  bars.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('click', e => { if (used) { used = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+function barLabel(g) { const d = parseYmd(g.days[0]); return g.days.length > 1 ? MON[d.getMonth()] : `${WD[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}.`; }
 function goalStats(days) {
   const gl = mine(goals); if (!gl.length) return [];
   let hit = 0, tot = 0;
