@@ -960,7 +960,15 @@ function slAddBtn(n, onDone) {
 function slNoBtn(n, onDone) {
   return h('button', { class: 'slnob', 'aria-label': n + ' nicht vorschlagen', onclick: e => { e.stopPropagation(); if (Date.now() < ideaLock) return; ideaLock = Date.now() + 700; const m = noBuy(); m[canon(n)] = Date.now(); LS.set('ep_nobuy', JSON.stringify(m)); if (onDone) onDone(); else render(); } }, ic('xmark'));
 }
-function ideaBtns(n, onDone) { return h('span', { class: 'slbtnz' }, slNoBtn(n, onDone), slAddBtn(n)); }
+// Haken = hab ich schon: Jodsalz merkt sich das Profil, alles andere kommt in den Vorrat
+function slHaveBtn(n, onDone) {
+  return h('button', { class: 'slhave', 'aria-label': n + ' habe ich schon', onclick: e => { e.stopPropagation(); if (Date.now() < ideaLock) return; ideaLock = Date.now() + 700;
+    if (canon(n) === canon('Jodsalz') && typeof setAnswer === 'function') { setAnswer('jodsalz', 'ja'); toast('Gemerkt: du nimmst Jodsalz'); }
+    else if (typeof addPantry === 'function') { addPantry(n); toast(n + ' steht im Vorrat'); }
+    else { const m = noBuy(); m[canon(n)] = Date.now(); LS.set('ep_nobuy', JSON.stringify(m)); }
+    if (onDone) onDone(); else render(); } }, ic('check'));
+}
+function ideaBtns(n, onDone) { return h('span', { class: 'slbtnz' }, slNoBtn(n, onDone), slHaveBtn(n, onDone), slAddBtn(n)); }
 function slWhy(rows, d) {
   return h('div', { class: 'slwhy' }, ...rows.slice(0, 3).flatMap((r, k) => [k ? h('span', { text: ', ' }) : null,
     h('button', { class: 'slnut', onclick: e => { e.stopPropagation(); openNutInfo(r.i); } }, r.name)]).filter(Boolean));
