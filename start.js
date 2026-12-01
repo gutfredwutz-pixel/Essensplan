@@ -417,7 +417,7 @@ function openNutDetail(i, ctx) {
     const good = !lim ? (GOOD_SRC[i] || []) : [];
     if (good.length) out.push(secHead('Viel davon in'), h('div', { class: 'ln' }, ...good.map(([g0]) => [g0, nutOf({ name: g0 })]).sort((a, b) => ((b[1] || [])[i] || 0) - ((a[1] || [])[i] || 0)).map(([g0, v]) => { return lrow({ class: 'lr slfood' }, h('span', { class: 'tx', text: g0 }), v ? h('span', { class: 'n', text: fmtN(v[i] || 0, unit) + ' in 100 g' }) : null, slAddBtn(g0)); })), h('div', { class: 'sheetnote', text: 'Plus setzt es auf die Einkaufsliste.' }));
   }
-  out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0). Referenzwerte: DGE, EFSA, WHO.' }));
+  out.push(h('div', { class: 'sheetnote', text: 'Nährwerte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), für einige Grundlebensmittel Kalorien und Makros aus USDA FoodData Central. Referenzwerte: DGE, EFSA, WHO.' }));
   openSheet({ 2: 'Fett', 23: 'Omega-3', 3: 'Kohlenhydrate', 1: 'Eiweiß' }[i] || (ctx.refs[i] || REF[i] || [0, 'Nährstoff'])[1], out);
   if (ctx.back) sheetBack = ctx.back;
 }

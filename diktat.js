@@ -3,7 +3,9 @@
    Vorteil gegenüber der Spracherkennung von iOS: nur eine Mikrofon-Abfrage (keine zusätzliche „Spracherkennung“-Abfrage)
    und gleichmäßiger Text. Die App holt sich dafür einen Einmal-Schlüssel über die Funktion "ai" (stt_token, kind realtime).
    Klappt es nicht, schaltet sich das für die Sitzung ab (RT_OFF) und die bisherigen Wege greifen. */
-let RT_OFF = false;
+// Dez. 2026 abgeschaltet: lief auf Jakobs iPhone nicht zuverlässig (Text kam nicht, Aufnahme brach ab).
+// Stattdessen: aufnehmen, beim zweiten Tippen auf einmal aufschreiben lassen. Wort-für-Wort geht über das Mikrofon der iPhone-Tastatur.
+let RT_OFF = true;
 const RT_RATE = 16000;
 function b64pcm(int16) { const u8 = new Uint8Array(int16.buffer); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 // Startet Mikrofon und Verbindung. onText(ganzerText) bei jedem Zwischenstand, onLevel(0..1) für die Ringe.

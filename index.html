@@ -1733,6 +1733,8 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 .nw{padding:2px 0 24px}
 .nwin{width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:22px;font-weight:600;padding:6px 0 4px;outline:0}
 .nwin::placeholder{color:var(--ink3)}
+.nwtxt{display:block;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:17px;line-height:1.45;padding:14px 0 20px;outline:0;resize:none;overflow:hidden}
+.nwtxt::placeholder{color:var(--ink3)}
 .nwbody{display:flex;flex-direction:column;gap:26px;margin-top:26px}
 .nwsec{display:flex;flex-direction:column;gap:8px}
 .nwrow{flex-direction:row;align-items:center;justify-content:space-between}
@@ -1822,6 +1824,23 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 .chclear{border:0;background:none;font:inherit;font-size:15.5px;color:var(--ink3);padding:4px 0;cursor:pointer}
 /* Rezeptansicht: die spätere Balken-Regel .mb (Nährwert-Zeilen) hat die Kreise im Rezept verformt */
 .nutri2 .mb{width:auto;height:auto;background:none;margin:0;border-radius:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+
+/* Dez. 2026: Pille oben bleibt beim Scrollen stehen, der Inhalt läuft darunter durch (vorher rutschte sie in den Text) */
+.sheet .grab,.sheet.haspic .grab{position:sticky!important;top:-18px;z-index:6;display:block;width:auto;height:40px;margin:-18px -22px -22px!important;padding:0;border-radius:0;opacity:1;background:#000!important;box-shadow:none}
+.sheet .grab::after{content:'';position:absolute;left:50%;top:26px;width:40px;height:5px;margin-left:-20px;border-radius:999px;background:var(--ink3);opacity:.45}
+.sheet.haspic .grab{background:transparent!important}
+/* Zurück oben links, als Text wie bei Apple */
+.sheet .shead{flex-wrap:wrap}
+.shback{flex-basis:100%;display:flex;align-items:center;gap:6px;border:0;background:none;padding:0 0 10px;margin:0;font:inherit;font-size:16px;font-weight:500;color:var(--ink2);cursor:pointer;text-align:left}
+.shback .shbc{font-size:24px;line-height:16px;margin-top:-3px}
+.shback:active{opacity:.6;transform:scale(.98)}
+/* Lange Listen (Suche): feine Linie zwischen den Treffern, sonst verschwimmen die Zeilen */
+.ln.sep>.lr+.lr{border-top:1px solid rgba(255,255,255,.1)!important}
+.ln.sep>.lr{padding:14px 0!important}
+
+/* Eingabefelder ohne Kasten (Jakob, Dez. 2026): reiner Text, Platzhalter grau, wie bei „Neu“ */
+.sheet .inp,.sheet input.inp,.sheet textarea.inp{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:10px 0!important;font-size:17px;color:var(--ink);outline:0}
+.sheet .inp::placeholder{color:var(--ink3)}
 </style>
 </head>
 <body data-tab="start">
@@ -1857,6 +1876,7 @@ html header::after{content:'';position:absolute;left:0;right:0;top:100%;height:2
 <script src="app.js"></script>
 <script src="diktat.js"></script>
 <script src="diaryfoods.js"></script>
+<script src="markt.js"></script>
 <script src="tagebuch.js"></script>
 <script src="produkte.js"></script>
 <script src="start.js"></script>

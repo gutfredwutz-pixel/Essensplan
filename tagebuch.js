@@ -566,13 +566,22 @@ async function logFoodText(name, ds, said) {
   return r;
 }
 
-// Vorlage anlegen oder ändern: Name und was drin ist (mit Mengen)
-function newTpl(name, text, v) {
-  const ni = h('input', { class: 'inp', value: v ? v.name : '', placeholder: 'Name, z. B. Standard-Frühstück' });
-  const ti = h('textarea', { class: 'inp', rows: '3', placeholder: 'z. B. 80 g Haferflocken, 250 ml Milch 1,5 %, 1 Apfel' }); ti.value = v ? v.text : text;
-  const save = () => { const n = cap(ni.value.trim()), t = ti.value.trim(); if (!n || !t) return toast('Name und Inhalt eingeben');
-    db.collection('vorlagen').doc(v ? v.id : undefined).set({ who: name, name: n, text: t, created: v ? v.created || Date.now() : Date.now() }); closeSheet(); toast('Vorlage gespeichert'); };
-  openSheet(v ? 'Vorlage ändern' : 'Neue Vorlage', [h('div', { class: 'form' }, ni, ti, h('button', { class: 'btn p done', onclick: save }, 'Speichern'))]);
+// Vorlage anlegen oder ändern: Name und was drin ist (mit Mengen). Wie „Neu“ bei den To-dos:
+// zwei Textfelder ohne Kasten, speichert beim Tippen, leeres Feld = gelöscht (Jakob: kein Plus, keine Kästen)
+function newTpl(name, text, v, after) {
+  const docId = v ? v.id : 'v' + Date.now().toString(36); let saved = !!v;
+  const ni = h('input', { class: 'nwin', value: v ? v.name : '', placeholder: 'Name, z. B. Frühstück', enterkeyhint: 'next', autocomplete: 'off' });
+  const ti = h('textarea', { class: 'nwtxt', rows: '2', placeholder: 'Was gehört dazu? z. B. 80 g Haferflocken, 250 ml Milch 1,5 %, 1 Apfel' }); ti.value = v ? v.text : text || '';
+  const grow = () => { ti.style.height = 'auto'; ti.style.height = ti.scrollHeight + 'px'; };
+  const save = () => { const n = cap(ni.value.trim()), t = ti.value.trim();
+    if (!n || !t) { if (saved && !n && !t) { db.collection('vorlagen').doc(docId).delete(); saved = false; } return; }
+    db.collection('vorlagen').doc(docId).set({ who: name, name: n, text: t, created: v ? v.created || Date.now() : Date.now() }); saved = true; };
+  let tmr = 0; const later = () => { clearTimeout(tmr); tmr = setTimeout(save, 400); };
+  ni.addEventListener('input', later); ti.addEventListener('input', () => { grow(); later(); });
+  ni.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ti.focus(); } });
+  openSheet(v ? 'Vorlage' : 'Neue Vorlage', [h('div', { class: 'nw' }, ni, ti, h('div', { class: 'nwnote', text: 'Ein Tipp auf die Vorlage trägt alles auf einmal ein. Speichert sich von selbst.' }))]);
+  const x = $('#sheet .xclose'); if (x) { const o = x.onclick; x.onclick = () => { clearTimeout(tmr); save(); o && o(); if (after) after(); }; }
+  setTimeout(() => { grow(); if (!v) ni.focus(); }, 60);
 }
 function openDiary(name, ds, back) {
   const id = name + '_' + ds; const old = diary[id];
@@ -649,7 +658,7 @@ function openDiary(name, ds, back) {
       return h('div', { class: 'dyrow' + (f.unknown ? ' unk' : '') },
         h('div', { class: 'dytop' }, h('span', { class: 'dyname', text: f.name }), kc),
         h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: f.unknown ? 'Nicht gefunden, tippen zum Suchen' : f.src === 'BLS' ? 'Lebensmittel-Datenbank, tippen zum Ändern' : f.src }),
-        f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } drawList(); changed(); }),
+        f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const un = snap(); const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } drawList(); changed(); setStatus(`${l}: ${fmtInt(f.v[0])} kcal je 100 g`, 'Rückgängig', un); }),
         h('div', { class: 'dyamtrow' }, a, grT, h('button', { class: 'dydel', 'aria-label': 'Entfernen', onclick: () => { e.foods.splice(k, 1); drawList(); changed(); } }, ic('trash'))));
     }));
   };
@@ -672,13 +681,16 @@ function openDiary(name, ds, back) {
       h('div', { class: 'ln' },
         ...(q.opts || []).map(o => lrow({ class: 'lr tap', onclick: () => pickOpt(f, o) }, h('span', { class: 'tx' }, h('span', { text: o.label }), h('span', { class: 'desc', text: `${fmtInt(o.v[0])} kcal je 100 g${o.gr ? `, ${fmtInt(o.gr)} g` : ''}` })), h('span', { class: 'n', text: `${fmtInt(kcalAt(o.v, o.gr || f.gr))} kcal` }))),
         lrow({ class: 'lr tap', onclick: () => fixFood(f) }, h('span', { class: 'tx', text: 'Suchen' }), h('span', { class: 'chev', text: '›' })),
-        lrow({ class: 'lr tap', onclick: () => { if (f.unknown) e.foods.splice(e.foods.indexOf(f), 1); else { delete f.q; f.check = false; } drawQ(); drawList(); changed(); } }, h('span', { class: 'tx', text: f.unknown ? 'Weglassen' : 'Passt so' }))),
+        lrow({ class: 'lr tap', onclick: () => { const un = snap(); setTimeout(() => setStatus('Übernommen', 'Rückgängig', un)); if (f.unknown) e.foods.splice(e.foods.indexOf(f), 1); else { delete f.q; f.check = false; } drawQ(); drawList(); changed(); } }, h('span', { class: 'tx', text: f.unknown ? 'Weglassen' : 'Passt so' }))),
       h('div', { class: 'dyqline' }, qIn, qMic));
   };
-  const pickOpt = (f, o) => { f.v = o.v; f.src = o.src; f.t = Date.now(); if (o.gr) { f.gr = o.gr; f.amt = `${fmtInt(o.gr)} g`; } f.unknown = false; f.check = false; delete f.q; drawQ(); drawList(); changed(); setStatus(`Übernommen: ${o.label}`); };
+  // Jede Auswahl lässt sich zurücknehmen (Jakob: nach „Zucht“ waren seine eigenen Werte weg, ohne Weg zurück)
+  const snap = () => { const s = JSON.stringify(e.foods); return () => { e.foods = JSON.parse(s); drawQ(); drawList(); changed(); setStatus('Zurückgenommen'); }; };
+  const pickOpt = (f, o) => { const un = snap(); f.v = o.v; f.src = o.src; f.t = Date.now(); if (o.gr) { f.gr = o.gr; f.amt = `${fmtInt(o.gr)} g`; } f.unknown = false; f.check = false; delete f.q; drawQ(); drawList(); changed(); setStatus(`Übernommen: ${o.label}`, 'Rückgängig', un); };
   // Antwort in eigenen Worten: die KI rechnet den Eintrag neu (auch Bratfett); ohne KI zählt eine Zahl als Gramm
   const answerQ = async () => {
     const f = pendingQ(), ans = qIn.value.trim(); if (!f || !ans) return; qIn.value = ''; qGrow();
+    const un = snap();
     setStatus('Rechne deine Antwort ein …');
     const grp = e.foods.filter(x => x === f || (f.gid && x.gid === f.gid));
     let repl = null;
@@ -693,9 +705,11 @@ function openDiary(name, ds, back) {
       if (m && !/[a-zäöüß]{4,}/i.test(ans.replace(/gramm|etwa|ungefähr|ca/ig, ''))) { f.gr = Math.round(parseFloat(m[1].replace(',', '.'))); f.amt = `${fmtInt(f.gr)} g`; delete f.q; }
       else { const fs = parseFoods(ans.toLowerCase()); if (fs.length && !fs[0].unknown) repl = fs; }
     }
+    // Eigene Nährwerte genannt: die gelten, keine weitere Rückfrage dazu
+    if (repl && /kcal|kalorien|eiweiß|eiweiss|protein|fett|kohlenhydrat/i.test(ans)) repl.forEach(x => { delete x.q; x.check = false; });
     if (repl) { const i = Math.max(0, e.foods.indexOf(grp[0])); e.foods = e.foods.filter(x => !grp.includes(x)); e.foods.splice(i, 0, ...repl); }
     else if (f.q) { setStatus('Das habe ich nicht verstanden. Wähl oben etwas aus oder such es.'); return; }
-    drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`);
+    drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`, 'Rückgängig', un);
   };
   const buildFoods = xs => buildFoodsFor(xs, name), makeQ = makeFoodQ;
   // Auswerten nacheinander, nie doppelt gleichzeitig
@@ -780,7 +794,7 @@ function openDiary(name, ds, back) {
     if (cancel) { c.cancel(); live = null; off(); return; }
     live = { stop: async () => { live = null; setStatus('Einen Moment …'); const t = await c.stop(); off(); show(t); setStatus(''); if (T.el.value.trim()) T.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
   };
-  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; if (typeof rtStart === 'function' && !RT_OFF) return startRT(); if (SR && !LIVE_OFF) return startLive(); startRecording(); };
+  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; startRecording(); };
   mic.addEventListener('click', () => listen(mainTgt));
   const qTgt = { el: qIn, ph: 'Antworten …', grow: qGrow, mic: qMic, done: () => answerQ(), lbl: () => { } };
   qMic.addEventListener('click', () => listen(qTgt));
@@ -790,16 +804,9 @@ function openDiary(name, ds, back) {
       const stream = await getMic();
       chunks = []; rec = new MediaRecorder(stream);
       rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
-      // Zwischenstand alle paar Sekunden über die Cloud-Spracherkennung, damit man sieht, dass mitgeschrieben wird
-      const base = tgt.el.value.trim(); let busy = false, done = false;
-      const preview = setInterval(async () => {
-        if (busy || done || !chunks.length || typeof cloudTranscribe !== 'function' || cloudStt === false) return;
-        busy = true;
-        try { const t = await cloudTranscribe(new Blob(chunks, { type: chunks[0].type || 'audio/mp4' }), null, 'de'); if (!done && t) { tgt.el.value = [base, t.trim()].filter(Boolean).join(', '); tgt.grow(); } } catch (x) { }
-        busy = false;
-      }, 1500);
+      const base = tgt.el.value.trim();
       rec.onstop = async () => {
-        done = true; clearInterval(preview); tgt.el.value = base; tgt.grow(); tgt.el.classList.remove('livetxt'); tgt.el.placeholder = tgt.ph;
+        tgt.el.value = base; tgt.grow(); tgt.el.classList.remove('livetxt'); tgt.el.placeholder = tgt.ph;
         releaseMic(); if (meter) meter(); rec = null; tgt.mic.classList.remove('rec'); tgt.lbl('');
         const blob = new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' });
         setStatus('Schreibe auf, was du gesagt hast …');
@@ -809,7 +816,7 @@ function openDiary(name, ds, back) {
           else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.');
         } catch (err) { console.error(err); setStatus('Konnte die Aufnahme nicht auswerten. Tippe es sonst ein.'); }
       };
-      rec.start(1000); startMeter(stream); tgt.mic.classList.add('rec'); tgt.el.classList.add('livetxt'); tgt.el.placeholder = 'Was du sagst, erscheint hier'; tgt.lbl('rec');
+      rec.start(1000); startMeter(stream); tgt.mic.classList.add('rec'); tgt.el.placeholder = 'Ich höre zu …'; tgt.lbl('rec');
       setStatus('');
     } catch (err) { toast('Kein Zugriff aufs Mikrofon'); }
   };
@@ -819,10 +826,11 @@ function openDiary(name, ds, back) {
   const flush = () => { stopRec(); evalText(); const pend = !!saveT; clearTimeout(saveT); saveT = 0; queue.then(() => { if (pend || dirty) return persist(true); }); };
   const go = n => { flush(); openDiary(name, ymd(addDays(dt, n)), back); };
   // Vorlagen (z. B. Standard-Frühstück): ein Tipp trägt sie ein, lang drücken löscht. Anlegen über den Assistenten oder „+ Vorlage“
+  const reopen = () => openDiary(name, ds, back);
   function tplRow() {
     const mine = vorlagen.filter(v => v.who === name);
-    const add = h('button', { class: 'tpl dim', onclick: () => newTpl(name, txt.value.trim() || e.text || '') }, '+ Vorlage');
-    return h('div', { class: 'tpls' }, ...mine.map(v => onLong(h('button', { class: 'tpl', onclick: () => { queue = queue.then(() => evalNow(v.text)); } }, v.name), () => actionSheet(v.name, [['Bearbeiten', () => newTpl(name, v.text, v)], ['Löschen', () => db.collection('vorlagen').doc(v.id).delete(), 'red']]))), add);
+    const add = h('button', { class: 'tpl dim', onclick: () => { const t = txt.value.trim(); flush(); newTpl(name, t, null, reopen); } }, mine.length ? 'Neue Vorlage' : 'Vorlage anlegen');
+    return h('div', { class: 'tpls' }, ...mine.map(v => onLong(h('button', { class: 'tpl', onclick: () => { queue = queue.then(() => evalNow(v.text)); } }, v.name), () => actionSheet(v.name, [['Bearbeiten', () => { flush(); newTpl(name, v.text, v, reopen); }], ['Löschen', () => db.collection('vorlagen').doc(v.id).delete(), 'red']]))), add);
   }
   openSheet('Was hast du gegessen?', [h('div', { class: 'dy' },
     h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => go(-1) }, ic('chevron-left')), h('div', { text: dlabel }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => go(1) }, ic('chevron-right'))),
