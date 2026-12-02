@@ -803,7 +803,7 @@ function openDiary(name, ds, back) {
   };
   txt.addEventListener('input', () => { grow(); if (!rec) setStatus('', txt.value.trim() ? 'Eintragen' : '', evalText); });
   txt.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); txt.blur(); } });
-  txt.addEventListener('blur', () => { if (txt.value.trim() && !rec) evalText(); });
+  txt.addEventListener('blur', () => { if (txt.value.trim() && !rec && !live) evalText(); });
   // Aufnahme: Mikrofon im Feld, beim Zuhören ein klarer Fertig-Knopf
   let rec = null, chunks = [];
   const mic = h('button', { class: 'dybig', type: 'button', 'aria-label': 'Einsprechen' }, h('i', { class: 'r1' }), h('i', { class: 'r2' }), ic('microphone'));
@@ -844,7 +844,7 @@ function openDiary(name, ds, back) {
   // Wohin das Diktat schreibt: ins große Feld oder in die Antwort auf eine Rückfrage
   const mainTgt = { el: txt, ph: 'Oder hier eintippen', grow, mic, done: () => evalText(), lbl: m => { micLbl.textContent = m ? 'Ich höre zu. Fertig? Nochmal tippen.' : 'Tippen und sprechen'; } };
   let tgt = mainTgt;
-  // Zuerst Live-Diktat über die Cloud (nur eine Mikrofon-Abfrage, Text fließt mit), sonst Spracherkennung des Geräts, sonst Aufnahme
+  // Diktat in Abschnitten (dictStart in diktat.js): Text erscheint nach jeder kurzen Pause im Feld. Klappt das nicht, Aufnahme am Stück
   const startRT = async () => {
     const T = tgt, base = T.el.value.trim(); let cancel = false;
     live = { stop: () => { cancel = true; } };
@@ -852,12 +852,12 @@ function openDiary(name, ds, back) {
     const off = () => { T.mic.classList.remove('rec'); T.el.classList.remove('livetxt'); T.el.placeholder = T.ph; T.lbl(''); T.mic.style.setProperty('--lv', '0'); };
     const show = t => { T.el.value = [base, t].filter(Boolean).join(', '); T.grow(); };
     let c;
-    try { c = await rtStart({ onText: show, onLevel: v => T.mic.style.setProperty('--lv', v.toFixed(3)) }); }
-    catch (err) { live = null; off(); if (cancel) return; return SR && !LIVE_OFF ? startLive() : startRecording(); }
+    try { c = await dictStart({ onText: show, onLevel: v => T.mic.style.setProperty('--lv', v.toFixed(3)) }); }
+    catch (err) { live = null; off(); if (cancel) return; return startRecording(); }
     if (cancel) { c.cancel(); live = null; off(); return; }
-    live = { stop: async () => { live = null; setStatus('Einen Moment …'); const t = await c.stop(); off(); show(t); setStatus(''); if (T.el.value.trim()) T.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
+    live = { stop: async () => { live = null; setStatus('Schreibe den Rest auf …'); const t = await c.stop(); off(); show(t); setStatus(''); if (T.el.value.trim()) T.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
   };
-  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; startRecording(); };
+  const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; startRT(); };
   mic.addEventListener('click', () => listen(mainTgt));
   const qTgt = { el: qIn, ph: 'Antworten …', grow: qGrow, mic: qMic, done: () => answerQ(), lbl: () => { } };
   qMic.addEventListener('click', () => listen(qTgt));

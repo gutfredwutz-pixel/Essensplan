@@ -238,3 +238,9 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Fenster `openReview(week)`: Pfeile für Wochen, oben „Letztes Mal vorgenommen“ (die eine Sache vom letzten Review), „Als To-do anlegen“ für die wichtigste Sache (nächster Montag), unten Erinnerung (Aus/Wochentag + Uhrzeit, im Profil `review = { on, day, time }`, beim ersten Öffnen So 19:00).
 - Planung: ganz unten „Woche > Wochenreview“; ist es fällig (`reviewDue`, bis 3 Tage nach dem Termin), zusätzlich ganz oben.
 - Mitteilung: `push_tick` gibt `review` (aus dem Profil) und `reviewsDone` mit, `plan` schickt am gewählten Tag ab der Uhrzeit (bis 3 Std. später) einmal pro Woche (Schlüssel `w:<Woche>`), Link `./?tab=todo&review=1` öffnet das Fenster.
+
+## Diktat fortlaufend, Assistent wie Claude-App (2. Dez. 2026)
+
+- Diktat überall über `dictStart` (`diktat.js`): normale Aufnahme, an jeder kurzen Sprechpause (spätestens nach gut 5 s, hart nach 12 s) wird ein Abschnitt abgeschnitten, sofort aufgeschrieben (ElevenLabs mit vorab geholtem Einmal-Schlüssel, sonst Whisper) und im Feld angezeigt, während weiter aufgenommen wird. Stille-Abschnitte werden verworfen. Jakob: Text muss beim Sprechen sichtbar sein, sonst wirkt es, als würde nichts gespeichert.
+- Assistent: Fenster geht bis ganz oben (`.chsheet`, kein durchscheinender Rand). Eigene Nachrichten als graue Blase rechts, Text linksbündig, lange (> 260 Zeichen) eingeklappt mit „Mehr anzeigen“. Eingabe in grauem Feld mit runden Ecken; beim Diktieren unten X (verwerfen), Sprachbalken, Stopp (beenden, Text bleibt, weiterdiktieren möglich), Senden (beendet das Diktat und schickt ab).
+- Flex-Sheets: Kinder brauchen `flex-shrink:0`, sonst schrumpft die Pille oben auf 0 und der Text scrollt darüber.

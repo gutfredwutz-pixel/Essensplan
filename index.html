@@ -2088,6 +2088,36 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .ln .lr.shift{transition:transform .18s ease}
 .ln .lr.lift{position:relative;z-index:5;background:#1C1C1E;border-radius:10px;margin:0 -10px;padding-left:10px!important;padding-right:10px!important;transition:none;border-top-color:transparent!important}
 .ln .lr.lift+.lr{border-top-color:transparent!important}
+/* Assistent wie in der Claude-App (Jakob, 2. Dez. 2026): ganz hoch bis oben, eigene Nachrichten als Blase,
+   Eingabe in grauem Feld mit runden Ecken, beim Diktieren X / Sprachbalken / Stopp / Senden */
+.sheet.chsheet{height:100vh;height:100dvh;max-height:none;border-radius:0;padding-top:calc(var(--top) + 18px)}
+.sheet.chsheet .grab{top:calc(-18px - var(--top));height:calc(40px + var(--top));margin-top:calc(-18px - var(--top))!important}
+.sheet.chsheet .grab::after{top:calc(var(--top) + 26px)}
+.cm.u{align-items:flex-end;padding-left:48px}
+.cm.u .cmt{background:#2C2C2E;color:var(--ink);text-align:left;border-radius:20px;padding:10px 15px;font-size:16.5px}
+.sheet.chsheet>*{flex-shrink:0}
+.cm.u .cmt.clamp>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}
+.cmmore{border:0;background:none;color:var(--ink2);font:inherit;font-size:15px;padding:2px 6px 0;cursor:pointer}
+.chbar{padding:8px 0 calc(var(--bot) + 12px)!important;border-top:0!important}
+.chbox{background:#1C1C1E;border-radius:24px;padding:6px 8px 8px 16px}
+.chbox .chphoto{padding:8px 0 0;font-size:14px;color:var(--ink2)}
+.chbox .chin{display:block;width:100%;padding:10px 6px 6px 0;max-height:160px}
+.chtools{display:flex;align-items:center;gap:6px;margin-left:-8px}
+.chtools .chsp{flex:1}
+.chtools .chpic,.chtools .chmic{width:38px;height:38px}
+.chbox .chmic.rec::after{display:none}
+.chx,.chstop{flex:none;border:0;background:none;color:var(--ink);width:38px;height:38px;display:grid;place-items:center;cursor:pointer}
+.chx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.chstop{background:#3A3A3C;border-radius:50%;width:36px;height:36px}
+.chstop i{display:block;width:12px;height:12px;border-radius:2px;background:var(--ink)}
+.chwave{flex:1;min-width:0;height:30px;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden}
+.chwave i{flex:1;max-width:3px;min-width:2px;height:3px;border-radius:2px;background:var(--ink);transition:height .06s linear}
+.chx,.chwave,.chstop{display:none}
+.chbox.dict .chx,.chbox.dict .chstop{display:grid}
+.chbox.dict .chwave{display:flex}
+.chbox.dict .chpic,.chbox.dict .chmic,.chbox.dict .chsp{display:none}
+.chbox.wait .chwave i{opacity:.35}
+.chbox .chsend{margin:0}
 </style>
 </head>
 <body data-tab="start">

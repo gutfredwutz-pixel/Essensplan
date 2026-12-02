@@ -236,22 +236,25 @@ function openAssistant(prefill) {
   const send = h('button', { class: 'chsend', type: 'button', 'aria-label': 'Senden' }, svgEl('<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>'));
   const picLbl = h('div', { class: 'chphoto hidden' });
   const scroll = () => requestAnimationFrame(() => { const s = $('#sheet'); s.scrollTop = s.scrollHeight; });
-  const draw = () => {
+  const open_ = new Set();
+  const draw = (keep) => {
     list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'chhello', text: 'Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.' })]),
       ...msgs.map(m => h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
         m.img ? h('div', { class: 'cmimg', text: 'Foto' }) : null,
         m.box ? boxView(m.box) : null,
-        m.text ? h('div', { class: 'cmt', text: m.text }) : null,
+        m.text && m.role === 'user' && m.text.length > 260 && !open_.has(m) ? [h('div', { class: 'cmt clamp' }, h('span', { text: m.text })), h('button', { class: 'cmmore', type: 'button', onclick: () => { open_.add(m); draw(true); } }, 'Mehr anzeigen')] : m.text ? h('div', { class: 'cmt', text: m.text }) : null,
         ...((m.sugg || []).length ? [h('div', { class: 'cmsug' }, h('div', { class: 'nbl', text: 'Für die Einkaufsliste' }), ...m.sugg.map(x => h('div', { class: 'lr' }, h('span', { class: 'tx' }, x.name, x.grund ? h('span', { class: 'why', text: x.grund }) : null), slAddBtn(x.name))))] : []),
         ...(m.notes || []).map(n => h('button', { class: 'cmn' + (n.open || n.ds ? ' tap' : ''), onclick: () => noteOpen(n) }, n.text + (n.open || n.ds ? ' ›' : ''))))),
       ...(chatBusy ? [h('div', { class: 'cm a' }, h('div', { class: 'cmt dim', text: 'Einen Moment …' }))] : []));
-    scroll();
+    if (!keep) scroll();
   };
   // Hinweise nach dem Neuladen wieder antippbar machen (Funktionen gehen beim Speichern verloren)
   const noteOpen = n => { if (n.open) return n.open(); if (n.kind === 'essen') openDiary(me(), n.ds, () => openAssistant()); else if (n.kind === 'befinden') openBefinden(n.ds); else if (n.kind === 'schlaf') openSleep(n.ds); else if (n.kind === 'todo') openPlanDay(n.ds); else if (n.kind) goTab(n.kind, 1); };
+  let sending = false;
   const go = async () => {
-    const text = inp.value.trim(); if ((!text && !photo) || chatBusy) return;
-    if (dict) await stopDict();
+    if (chatBusy || sending) return;
+    if (dict) { sending = true; await stopDict(); sending = false; }
+    const text = inp.value.trim(); if (!text && !photo) return;
     const fr = photo; photo = null; picLbl.classList.add('hidden');
     const history = msgs.slice(-14).map(m => ({ role: m.role, text: m.text + ((m.notes || []).length ? '\n[Erledigt: ' + m.notes.map(n => n.text).join('; ') + ']' : '') }));
     msgs.push({ role: 'user', text: text || 'Schau dir das Foto an.', img: !!fr }); inp.value = ''; grow(); chatBusy = true; draw();
@@ -282,24 +285,34 @@ function openAssistant(prefill) {
   inp.addEventListener('input', grow);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
   pic.addEventListener('click', async () => { const f = await pickImage(); if (!f) return; photo = await toJpeg64(f, 1024); picLbl.textContent = 'Foto angehängt'; picLbl.classList.remove('hidden'); });
-  // Sprechen: Live-Diktat, Text erscheint im Feld; Senden schickt ab
-  let dict = null;
-  const stopDict = async () => { const c = dict; dict = null; mic.classList.remove('rec'); if (c && c.stop) { const t = await c.stop(); if (t) { inp.value = t; grow(); } } };
+  // Sprechen (Jakob, Dez. 2026, wie in der Claude-App): Text erscheint beim Sprechen im Feld. Unten dann X (verwerfen),
+  // Sprachbalken, Stopp (Diktat beenden, Text bleibt, Mikrofon startet es wieder) und Senden (beendet und schickt ab).
+  let dict = null, dbase = '';
+  const bars = Array.from({ length: 36 }, () => h('i'));
+  const wave = h('div', { class: 'chwave' }, ...bars);
+  const lvs = bars.map(() => 0);
+  const onLevel = v => { if (!box.isConnected) { const c = dict; dict = null; if (c && c.cancel) c.cancel(); return; } lvs.shift(); lvs.push(v); bars.forEach((b, i) => { b.style.height = Math.max(3, Math.round(lvs[i] * 26)) + 'px'; }); };
+  const x = h('button', { class: 'chx', type: 'button', 'aria-label': 'Diktat verwerfen' }, svgEl('<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'));
+  const stopB = h('button', { class: 'chstop', type: 'button', 'aria-label': 'Diktat beenden' }, h('i'));
+  const box = h('div', { class: 'chbox' });
+  const setMode = m => { box.classList.toggle('dict', m !== 'idle'); box.classList.toggle('wait', m === 'wait'); if (m === 'idle') { lvs.fill(0); onLevel(0); } };
+  const showDict = (t, busy) => { inp.value = [dbase, t].filter(Boolean).join(' '); grow(); inp.placeholder = busy && !t ? 'Schreibe auf …' : 'Ich höre zu …'; scroll(); };
+  const stopDict = async () => {
+    const c = dict; if (!c) return; dict = null; setMode('wait');
+    if (c.stop) { const t = await c.stop(); showDict(t, false); }
+    inp.placeholder = 'Schreib los'; setMode('idle');
+  };
   mic.addEventListener('click', async () => {
+    if (box.classList.contains('wait')) return;
     if (dict) return stopDict();
-    const base = inp.value.trim(); mic.classList.add('rec'); dict = {};
-    try { const c = await rtStart({ onText: t => { inp.value = [base, t].filter(Boolean).join(' '); grow(); }, onLevel: v => mic.style.setProperty('--lv', v.toFixed(3)) }); if (!dict) { c.cancel(); return; } dict = c; }
-    catch (e) {
-      dict = null; mic.classList.remove('rec');
-      // Ohne Live-Diktat: kurze Aufnahme, dann Text über die Cloud
-      try {
-        const st = await getMic(), rec = new MediaRecorder(st), ch = []; rec.ondataavailable = ev => ev.data.size && ch.push(ev.data);
-        rec.onstop = async () => { releaseMic(); mic.classList.remove('rec'); inp.placeholder = 'Wird aufgeschrieben …'; const t = await window.transcribeVideo(new Blob(ch, { type: ch[0] ? ch[0].type : 'audio/mp4' })).catch(() => ''); inp.placeholder = 'Schreib los'; if (t) { inp.value = [base, t.trim()].filter(Boolean).join(' '); grow(); } else toast('Nichts verstanden'); };
-        rec.start(500); mic.classList.add('rec'); inp.placeholder = 'Ich höre zu …'; dict = { stop: async () => { rec.stop(); return ''; } };
-      } catch (x) { toast('Kein Zugriff aufs Mikrofon'); }
-    }
+    dbase = inp.value.trim(); dict = {}; setMode('dict'); inp.placeholder = 'Ich höre zu …';
+    try { const c = await dictStart({ onText: showDict, onLevel }); if (!dict) { c.cancel(); return; } dict = c; }
+    catch (e) { dict = null; setMode('idle'); inp.placeholder = 'Schreib los'; toast('Kein Zugriff aufs Mikrofon'); }
   });
-  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, picLbl, h('div', { class: 'chrow' }, pic, h('div', { class: 'chfield' }, inp, mic), send))]);
+  stopB.addEventListener('click', stopDict);
+  x.addEventListener('click', () => { const c = dict; dict = null; if (c && c.cancel) c.cancel(); inp.value = dbase; grow(); inp.placeholder = 'Schreib los'; setMode('idle'); });
+  box.append(picLbl, inp, h('div', { class: 'chtools' }, pic, x, wave, h('span', { class: 'chsp' }), mic, stopB, send));
+  openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, box)]);
   $('#sheet').classList.add('fixh', 'chsheet');
   if (msgs.length) $('#sheet').querySelector('.shead').appendChild(h('button', { class: 'chclear', onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neu'));
   draw();

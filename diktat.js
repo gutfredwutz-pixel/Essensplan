@@ -71,3 +71,68 @@ async function rtStart({ onText, onLevel }) {
     RT_OFF = true; console.warn('Live-Diktat nicht verfügbar', e); throw e;
   }
 }
+
+/* Diktat in Abschnitten (Dez. 2026): läuft über die normale Aufnahme, die auf dem iPhone zuverlässig ist.
+   Bei jeder kurzen Sprechpause (spätestens nach gut 5 s) wird der Abschnitt abgeschnitten, sofort aufgeschrieben
+   (ElevenLabs, sonst Whisper) und im Feld angezeigt, während die Aufnahme weiterläuft. So wächst der Text beim Sprechen.
+   Ergebnis: { stop(): Promise<ganzer Text>, cancel() }. onText(text, wartet) bei jedem neuen Stück, onLevel(0..1) für die Anzeige. */
+async function dictStart({ onText, onLevel }) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('Aufnahme wird hier nicht unterstützt');
+  const stream = await getMic();
+  const AC = window.AudioContext || window.webkitAudioContext; let ac = null, an = null, buf = null;
+  try { ac = new AC(); ac.resume && ac.resume(); an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); buf = new Float32Array(an.fftSize); } catch (e) { an = null; }
+  const parts = [], waits = new Set(); let seg = null, closed = false, lv = 0, noise = 0.01, quietT = 0, timer = 0;
+  // Einmal-Schlüssel für die Spracherkennung immer einen im Voraus holen, dann geht jeder Abschnitt ohne Wartezeit los
+  const fetchTok = () => (typeof aiCall === 'function' && aiState !== false && cloudStt !== false ? aiCall('stt_token', {}).then(t => t && t.token).catch(() => null) : Promise.resolve(null));
+  let tokP = fetchTok();
+  const takeTok = () => { const p = tokP; tokP = fetchTok(); return p; };
+  const write = async blob => {
+    const tk = await takeTok();
+    if (tk) {
+      try {
+        const fd = new FormData(); fd.append('file', blob, 'teil.' + ((blob.type || '').includes('webm') ? 'webm' : 'm4a'));
+        fd.append('model_id', 'scribe_v3'); fd.append('language_code', 'de'); fd.append('tag_audio_events', 'false');
+        const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text?token=' + encodeURIComponent(tk), { method: 'POST', body: fd });
+        if (r.ok) { const j = await r.json(); return (j.text || '').trim(); }
+        console.warn('Scribe', r.status);
+      } catch (e) { console.warn('Scribe', e); }
+    }
+    return ((await window.transcribeVideo(blob).catch(() => '')) || '').trim();
+  };
+  const text = () => parts.map(p => p.t).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  let dead = false; const show = () => { if (!dead) onText(text(), waits.size > 0); };
+  const newSeg = () => { const r = new MediaRecorder(stream), ch = []; r.ondataavailable = ev => ev.data.size && ch.push(ev.data); r.start(); return { r, ch, t0: Date.now(), speech: !an }; };
+  const endSeg = s => {
+    if (!s) return;
+    const p = new Promise(res => {
+      s.r.onstop = async () => {
+        if (!s.speech || !s.ch.length) return res();
+        const slot = { t: '' }; parts.push(slot); show();
+        slot.t = await write(new Blob(s.ch, { type: s.ch[0].type || s.r.mimeType || 'audio/mp4' })).catch(() => '');
+        res();
+      };
+      try { s.r.stop(); } catch (e) { res(); }
+    });
+    waits.add(p); p.then(() => { waits.delete(p); show(); });
+  };
+  const cut = last => { const old = seg; seg = last ? null : newSeg(); endSeg(old); quietT = 0; };
+  seg = newSeg();
+  // Lautstärke messen: Sprechen erkennen und an Pausen schneiden
+  timer = setInterval(() => {
+    if (closed || !seg) return;
+    let rms = 0;
+    if (an) { an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; rms = Math.sqrt(s / buf.length); }
+    noise = rms < noise ? rms : noise + (rms - noise) * 0.004;
+    const loud = rms > Math.max(0.02, noise * 3), quiet = rms < Math.max(0.012, noise * 2);
+    const v = Math.min(1, rms * 6); lv = v > lv ? v : lv * 0.75 + v * 0.25; if (onLevel) onLevel(lv);
+    if (loud) { seg.speech = true; quietT = 0; } else if (quiet) quietT += 60;
+    const dur = Date.now() - seg.t0;
+    if (seg.speech && ((quietT >= 500 && dur >= 1200) || (dur >= 5500 && quietT >= 120) || dur >= 12000)) cut(false);
+    else if (!seg.speech && dur >= 8000) cut(false); // nur Stille: verwerfen und neu anfangen
+  }, 60);
+  const finish = () => { closed = true; clearInterval(timer); try { ac && ac.close(); } catch (e) { } releaseMic(); if (onLevel) onLevel(0); };
+  return {
+    stop: async () => { if (closed) return text(); if (seg && !seg.speech && Date.now() - seg.t0 > 400) seg.speech = true; cut(true); finish(); while (waits.size) await Promise.all([...waits]); return text(); },
+    cancel: () => { dead = true; if (closed) return; finish(); for (const s of [seg]) if (s) { s.speech = false; try { s.r.stop(); } catch (e) { } } seg = null; parts.length = 0; },
+  };
+}
