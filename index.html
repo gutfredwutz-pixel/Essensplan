@@ -2084,6 +2084,10 @@ html .dy .tpl:active{background:#1C1C1E!important}
 .rv .plsep{margin:6px 0 4px}
 html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .rv .bflink{text-align:left}
+/* To-dos ziehen (Dez. 2026): angehobene Zeile leicht größer auf dunkelgrau, die anderen rutschen weich zur Seite */
+.ln .lr.shift{transition:transform .18s ease}
+.ln .lr.lift{position:relative;z-index:5;background:#1C1C1E;border-radius:10px;margin:0 -10px;padding-left:10px!important;padding-right:10px!important;transition:none;border-top-color:transparent!important}
+.ln .lr.lift+.lr{border-top-color:transparent!important}
 </style>
 </head>
 <body data-tab="start">

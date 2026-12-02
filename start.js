@@ -63,13 +63,16 @@ function dueOn(x, ds) { // gilt dieses wiederkehrende To-do an diesem Tag?
   return false;
 }
 const isDone = (x, ds) => x.repeat ? !!(x.doneDays || {})[ds] : !!x.done;
+// Eigene Reihenfolge (Jakob, Dez. 2026): Sortiertes zuerst nach `ord`, Neues ohne `ord` danach wie bisher (Uhrzeit, Anlegen)
+const ordCmp = (a, b) => (a.ord != null || b.ord != null) ? (a.ord != null ? a.ord : 1e9) - (b.ord != null ? b.ord : 1e9) : 0;
+const tmCmp = (a, b) => ((a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0) || (a.created || 0) - (b.created || 0);
 function todayTodos() {
-  const t = today(), tm = x => x.time || '99';
+  const t = today();
   return mine(todos).filter(x => x.repeat ? dueOn(x, t) : (x.date || t) <= t && (!x.done || x.doneOn === t))
-    .sort((a, b) => (isDone(a, t) - isDone(b, t)) || (tm(a) < tm(b) ? -1 : tm(a) > tm(b) ? 1 : 0) || (a.created || 0) - (b.created || 0));
+    .sort((a, b) => (isDone(a, t) - isDone(b, t)) || ordCmp(a, b) || tmCmp(a, b));
 }
 function laterTodos() { const t = today(); return mine(todos).filter(x => !x.repeat && !x.done && x.date > t).sort((a, b) => a.date < b.date ? -1 : 1); }
-function repeatTodos() { return mine(todos).filter(x => x.repeat); }
+function repeatTodos() { return mine(todos).filter(x => x.repeat).sort((a, b) => ordCmp(a, b) || tmCmp(a, b)); }
 function toggleTodo(x) {
   const t = today();
   if (x.repeat) { const dd = Object.assign({}, x.doneDays); if (dd[t]) delete dd[t]; else dd[t] = true; db.collection('todos').doc(x.id).update({ doneDays: dd }); }
@@ -81,15 +84,51 @@ function todoRow(x, mode) {
   if (mode === 'later' && x.date) { const d = parseYmd(x.date); meta = x.date === ymd(addDays(new Date(), 1)) ? 'Morgen' : `${WD[(d.getDay() + 6) % 7]}, ${d.getDate()}. ${MON[d.getMonth()].slice(0, 3)}`; }
   if (mode === 'rep') meta = repLabel(x.repeat);
   meta = [meta, x.time || ''].filter(Boolean).join(', ');
-  const row = lrow({ class: 'lr' + (done ? ' done' : '') },
+  const row = lrow({ class: 'lr' + (done ? ' done' : ''), 'data-tid': x.id },
     mode === 'rep' ? h('span', { class: 'rp' }, svgEl('<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>'))
       : h('button', { class: 'ckb' + (done ? ' x' : ''), 'aria-label': 'Erledigt', onclick: () => toggleTodo(x) }),
     h('span', { class: 'tx tap', text: x.text, onclick: () => openTodo(x) }),
     meta ? h('span', { class: 'n', text: meta }) : null);
-  return onLong(row, () => todoMenu(x));
+  return mode === 'later' ? onLong(row, () => todoMenu(x)) : dragRow(row, () => todoMenu(x));
+}
+/* Gedrückt halten und ziehen = Reihenfolge ändern, gedrückt halten und loslassen = Menü (Jakob, Dez. 2026).
+   Nur innerhalb derselben Liste; die neue Reihenfolge landet als `ord` (1, 2, 3 …) an allen To-dos der Liste. */
+function dragRow(row, onMenu) {
+  let t = 0, x0 = 0, y0 = 0, held = false, moved = false, rows = [], from = 0, to = 0, hgt = 0;
+  const sibs = () => [...row.parentElement.children].filter(c => c.dataset.tid && c.classList.contains('done') === row.classList.contains('done'));
+  const start = () => {
+    held = true; moved = false; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { }
+    rows = sibs(); from = to = rows.indexOf(row); hgt = row.getBoundingClientRect().height;
+    row.classList.add('lift'); rows.forEach(r => { if (r !== row) r.classList.add('shift'); });
+  };
+  const move = y => {
+    const dy = y - y0; row.style.transform = `translateY(${dy}px) scale(1.02)`;
+    to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / hgt)));
+    rows.forEach((r, i) => { if (r === row) return; const s = from < to && i > from && i <= to ? -hgt : from > to && i < from && i >= to ? hgt : 0; r.style.transform = s ? `translateY(${s}px)` : ''; });
+  };
+  const finish = () => {
+    rows.forEach(r => { r.style.transform = ''; r.classList.remove('shift', 'lift'); });
+    if (!moved) { onMenu(); return; }
+    if (to === from) return;
+    const order = rows.slice(); order.splice(to, 0, order.splice(from, 1)[0]);
+    const par = row.parentElement, after = rows[rows.length - 1].nextSibling;
+    order.forEach(r => par.insertBefore(r, after));
+    order.forEach((r, i) => { const x = todos.find(q => q.id === r.dataset.tid); if (x && x.ord !== i + 1) db.collection('todos').doc(x.id).update({ ord: i + 1 }); });
+  };
+  row.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; held = false; clearTimeout(t); t = setTimeout(start, 400); }, { passive: true });
+  row.addEventListener('touchmove', e => {
+    const p = e.touches[0];
+    if (held) { e.preventDefault(); if (moved || Math.abs(p.clientY - y0) > 6) { moved = true; move(p.clientY); } }
+    else if (Math.abs(p.clientX - x0) > 8 || Math.abs(p.clientY - y0) > 8) clearTimeout(t);
+  }, { passive: false });
+  row.addEventListener('touchend', e => { clearTimeout(t); if (held) { e.preventDefault(); finish(); setTimeout(() => { held = false; }, 50); } }, { passive: false });
+  row.addEventListener('touchcancel', () => { clearTimeout(t); if (held) { moved = false; rows.forEach(r => { r.style.transform = ''; r.classList.remove('shift', 'lift'); }); held = false; } });
+  row.addEventListener('contextmenu', e => { e.preventDefault(); if (!held) onMenu(); });
+  row.addEventListener('click', e => { if (held) { e.stopPropagation(); e.preventDefault(); } }, true);
+  return row;
 }
 // Lang drücken auf ein To-do: verschieben, erledigen, löschen (Jakob, Dez. 2026)
-const moveTodo = (x, ds) => db.collection('todos').doc(x.id).update({ date: ds, done: false, doneOn: '' });
+const moveTodo = (x, ds) => db.collection('todos').doc(x.id).update({ date: ds, done: false, doneOn: '', ord: null });
 function todoMenu(x) {
   const t = today(), tm = ymd(addDays(new Date(), 1)), ue = ymd(addDays(new Date(), 2));
   const done = isDone(x, t), del = () => db.collection('todos').doc(x.id).delete();
@@ -285,7 +324,7 @@ function openAdd(kind) {
 // Planung (Jakob, Dez. 2026): Umschalter To-dos / Kalender. To-dos: Heute, Morgen, Rest der Woche mit Datum, Später.
 let planSub = 'todo', calSel = null, calMonth = null;
 const dayHead = (title, meta) => h('div', { class: 'sh dayh' }, h('span', { class: 'st', text: title }), meta ? h('span', { text: meta }) : null);
-const todosOn = ds => mine(todos).filter(x => x.repeat ? dueOn(x, ds) : x.date === ds && (!x.done || x.doneOn === ds || ds !== today())).sort((a, b) => ((a.time || '99') < (b.time || '99') ? -1 : 1) || (a.created || 0) - (b.created || 0));
+const todosOn = ds => mine(todos).filter(x => x.repeat ? dueOn(x, ds) : x.date === ds && (!x.done || x.doneOn === ds || ds !== today())).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
 PAGES.todo = function () { return planSub === 'cal' ? planCal() : planTodos(); };
 function planTodos() {
   const td = todayTodos(), gl = mine(goals), rep = repeatTodos(), t = today(), out = [];
@@ -297,11 +336,11 @@ function planTodos() {
   if (rvDue) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => openReview(rvDue) }, h('span', { class: 'tx', text: 'Wochenreview' }), h('span', { class: 'n', text: '20 Min.' }), h('span', { class: 'chev', text: '›' }))));
   out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
     h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
-  const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm);
+  const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
   out.push(dayHead('Morgen', shortDate(tm)), h('div', { class: 'ln todo' }, ...tmL.map(x => todoRow(x)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', tm) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
   // Rest der Woche: die nächsten 5 Tage nach morgen, nur Tage mit Einträgen
   for (let k = 2; k <= 6; k++) {
-    const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(x => !x.repeat && !x.done && x.date === ds);
+    const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(x => !x.repeat && !x.done && x.date === ds).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
     if (l.length) out.push(dayHead(WDL[parseYmd(ds).getDay()], shortDate(ds).replace(/^\S+ /, '')), h('div', { class: 'ln todo' }, ...l.map(x => todoRow(x))));
   }
   const later = mine(todos).filter(x => !x.repeat && !x.done && x.date > ymd(addDays(new Date(), 6))).sort((a, b) => a.date < b.date ? -1 : 1);
