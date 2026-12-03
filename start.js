@@ -32,25 +32,27 @@ function dayPicker(d, onChange) {
   const di = h('input', { class: 'inp', type: 'date', value: d, max: today(), onchange: e => onChange(e.target.value || today()) });
   return di;
 }
-// Schlaf eintragen (Jakob, Dez. 2026): Nacht als Wochentag wählen („Nacht auf Montag“) statt Datumsfeld
+// Schlaf eintragen (Jakob, Dez. 2026): Nacht, Einschlafen, Aufwachen als drei Zeilen; Antippen klappt ein Drehrad auf.
+// Standard: letzte Nacht, 22:00 bis 07:00 (Jakob: 22 Uhr erinnert daran, früher schlafen zu gehen)
 function openSleep(d0) {
   let d = d0 || today(), open = null;
+  const nightTxt = n => n === today() ? 'Letzte Nacht' : `${WD[(parseYmd(n).getDay() + 5) % 7]} auf ${WD[(parseYmd(n).getDay() + 6) % 7]}, ${parseYmd(n).getDate()}.${parseYmd(n).getMonth() + 1}.`;
   const draw = () => {
     const s = sleepOf(d) || {};
-    let bed = s.bed || '23:30', wake = s.wake || '07:00';
+    let bed = s.bed || '22:00', wake = s.wake || '07:00';
     const save = () => db.collection('sleep').doc(`${slug(me())}_${d}`).set({ who: me(), date: d, bed, wake });
-    const nights = [...Array(6)].map((_, i) => ymd(addDays(new Date(), -i)));
+    const nights = [...Array(14)].map((_, i) => ymd(addDays(new Date(), -i)));
     if (!nights.includes(d)) nights.push(d);
-    const tline = (lbl, val, set) => { const v = h('span', { class: 'nwval', text: val });
-      return h('div', { class: 'nwsec nwfold' + (open === lbl ? ' on' : '') },
-        h('button', { class: 'nwrow nwline', type: 'button', onclick: () => { open = open === lbl ? null : lbl; draw(); } }, h('span', { class: 'nwlbl', text: lbl }), v),
-        open === lbl ? timeWheel(val, t => { set(t); v.textContent = t; save(); }) : null); };
+    const fold = (lbl, val, body) => h('div', { class: 'nwsec nwfold' + (open === lbl ? ' on' : '') },
+      h('button', { class: 'nwrow nwline', type: 'button', onclick: () => { open = open === lbl ? null : lbl; draw(); } }, h('span', { class: 'nwlbl', text: lbl }), val),
+      open === lbl ? body() : null);
+    const tline = (lbl, val, set, h0) => { const v = h('span', { class: 'nwval', text: val });
+      return fold(lbl, v, () => timeWheel(val, t => { set(t); v.textContent = t; save(); }, h0)); };
+    const nline = () => fold('Nacht', h('span', { class: 'nwval', text: nightTxt(d) }),
+      () => wheel(nights.map(n => [n, nightTxt(n)]), d, n => { if (n !== d) { d = n; draw(); } }, 'wide'));
     const sc = $('#sheet').scrollTop, was = $('#ov').classList.contains('on') && $('#sheet').querySelector('.slp');
     const content = [h('div', { class: 'nw nwt slp' }, h('div', { class: 'nwbody' },
-      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Nacht auf' }),
-        h('div', { class: 'nwopts' }, ...nights.map(n => h('button', { class: n === d ? 'on' : '', onclick: () => { d = n; draw(); } }, nights.length > 6 && n === nights[6] ? shortDate(n) : WDL[parseYmd(n).getDay()]))),
-        h('div', { class: 'nwnote', text: `Von ${WDL[addDays(parseYmd(d), -1).getDay()]} auf ${WDL[parseYmd(d).getDay()]}${d === today() ? ', also letzte Nacht' : ''}` + (s.bed ? '' : '. Noch nicht eingetragen.') })),
-      h('div', { class: 'sqb slpbox' }, tline('Eingeschlafen', bed, v => { bed = v; }), tline('Aufgewacht', wake, v => { wake = v; })),
+      h('div', { class: 'sqb slpbox' }, nline(), tline('Eingeschlafen', bed, v => { bed = v; }, 12), tline('Aufgewacht', wake, v => { wake = v; })),
       h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig')))];
     if (was) { $('#sheet').replaceChildren(...$('#sheet').children[0] ? [$('#sheet').children[0], $('#sheet').children[1]] : [], ...content); $('#sheet').scrollTop = sc; }
     else openSheet('Schlaf', content);
@@ -76,12 +78,12 @@ function wheel(items, cur, onPick, cls) {
 }
 const pad2 = n => String(n).padStart(2, '0');
 // Uhrzeit: Stunden und Minuten (5er-Schritte) nebeneinander
-function timeWheel(val, onPick) {
+function timeWheel(val, onPick, h0 = 0) { // h0: erste Stunde im Rad (Einschlafen: 12, damit nach 23 gleich 00 kommt)
   const m = /^(\d{1,2}):(\d{2})/.exec(val || '') || [0, 9, 0];
   let hh = +m[1], mm = Math.round(+m[2] / 5) * 5 % 60;
   const out = () => onPick(`${pad2(hh)}:${pad2(mm)}`);
   return h('div', { class: 'whrow' },
-    wheel([...Array(24)].map((_, i) => [i, pad2(i)]), hh, v => { hh = v; out(); }),
+    wheel([...Array(24)].map((_, i) => [(i + h0) % 24, pad2((i + h0) % 24)]), hh, v => { hh = v; out(); }),
     h('span', { class: 'whc', text: ':' }),
     wheel([...Array(12)].map((_, i) => [i * 5, pad2(i * 5)]), mm, v => { mm = v; out(); }));
 }
