@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;display:flex;gap:36px;padding:36px;background:#3A3B3F;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.cap{font:600 17px Inter,sans-serif;color:#E6E7EA;margin:0 0 4px 6px}.sub{font:400 13.5px Inter,sans-serif;color:#B4B6BC;margin:0 0 12px 6px;max-width:380px;line-height:1.4}
+.ph{width:390px;height:844px;border-radius:48px;overflow:hidden;position:relative;background:#000;color:#fff;--mu:#8E8E93;--ln:#2C2C2E;--bx:#1C1C1E}
+.sb{height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 32px;font-weight:600;font-size:15px}
+.in{padding:4px 22px 0}
+.d{font-size:14px;color:var(--mu)}h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 16px;display:flex;justify-content:space-between;align-items:center}
+.gear{width:22px;height:22px;border-radius:50%;border:2px solid #9a9a9f;box-sizing:border-box}
+.mu{color:var(--mu)}.sm{font-size:13px}
+.hr{height:1px;background:var(--ln);margin:16px 0}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+.sec{font-size:17px;font-weight:650}
+.bar{height:6px;border-radius:3px;background:#2C2C2E;position:relative;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#fff}
+.g{background:#4CD964!important}.y{background:#FFCC00!important}.r{background:#FF5A5F!important}.gr{background:#8E8E93!important}
+.mac{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:12px}.mac b{display:block;font-size:13px;font-weight:500;color:var(--mu);margin-bottom:3px}.mac span{display:block;font-size:15px;font-weight:600;margin-bottom:6px}.mac small{font-weight:400;color:var(--mu);font-size:13px}
+.tri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.qb{background:var(--bx);border-radius:10px;padding:10px 12px}.qb b{display:block;font-size:13px;font-weight:500;color:var(--mu)}.qb span{display:block;font-size:17px;font-weight:650;margin-top:2px}.qb small{font-size:12px;color:var(--mu)}
+.td{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:15.5px}.ck{width:20px;height:20px;border-radius:50%;border:1.6px solid #6a6a70;flex:none;box-sizing:border-box}.ck.x{background:#fff;border-color:#fff}.td .t{margin-left:auto;color:var(--mu);font-size:14px}
+.fold{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:16px}.fold .v{color:var(--mu);font-size:14px;display:flex;gap:10px;align-items:center}
+.chev{display:inline-block;width:7px;height:7px;border-right:1.8px solid #8E8E93;border-bottom:1.8px solid #8E8E93;transform:rotate(-45deg)}.chev.dn{transform:rotate(45deg);margin-top:-4px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:82px;padding-bottom:20px;box-sizing:border-box;background:#000;border-top:1px solid var(--ln);display:flex;justify-content:space-around;align-items:center;font-size:11px;font-weight:600;color:#6c6c72}.tabs .on{color:#fff}
+.ai{position:absolute;right:24px;bottom:100px;width:54px;height:54px;border-radius:50%;background:#F2F2F4;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.ai:before,.ai:after{content:'';position:absolute;left:15px;height:3px;border-radius:2px;background:#000}.ai:before{top:25px;width:24px}.ai:after{top:31px;width:16px;left:19px}
+.ai i{position:absolute;right:16px;top:15px;width:6px;height:6px;border-radius:50%;background:#ff7aa8}
+.ring{position:relative;width:104px;height:104px;flex:none}.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ring .c b{font-size:22px;font-weight:700}.ring .c small{font-size:12px;color:var(--mu)}
+.tl{height:6px;border-radius:3px;background:#2C2C2E;position:relative}.tl i{position:absolute;top:0;bottom:0;border-radius:3px;background:#A9A6FF}
+.nb{border:1px solid #fff;padding:12px 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.cell{padding:12px 0}.cell b{display:block;font-size:13px;font-weight:500;color:var(--mu)}.cell span{display:block;font-size:20px;font-weight:650;margin-top:2px}.cell small{font-size:13px;color:var(--mu);font-weight:400}
+.mini{display:flex;gap:4px;align-items:flex-end;height:22px;margin-top:6px}.mini i{flex:1;background:#3a3a3e;border-radius:1px}.mini i.w{background:#fff}
+.open{padding:2px 0 6px 0}.open .l{display:flex;justify-content:space-between;padding:6px 0;font-size:15px}.open .l span{color:var(--mu);font-size:14px}
+</style></head><body>
+
+<!-- A -->
+<div><p class="cap">A  Alles auf einen Blick</p><p class="sub">Kalorien mit Makros nebeneinander, darunter drei Knöpfe, die gleichzeitig Wert und Eintragen sind. Der Rest als einklappbare Zeilen.</p>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="in">
+<div class="d">Donnerstag, 3. Dezember</div><h1>Hallo, Jakob<span class="gear"></span></h1>
+<div class="row"><span><b style="font-size:26px;font-weight:700">913</b> <span class="mu" style="font-size:15px">/ 3.064 kcal</span></span><span class="mu sm">noch 2.151</span></div>
+<div class="bar" style="margin-top:8px"><i style="width:30%"></i></div>
+<div class="mac">
+ <div><b>Eiweiß</b><span>44 <small>/ 180 g</small></span><div class="bar"><i class="r" style="width:24%"></i></div></div>
+ <div><b>Fett</b><span>31 <small>/ 102 g</small></span><div class="bar"><i class="y" style="width:30%"></i></div></div>
+ <div><b>Kohlenh.</b><span>104 <small>/ 357 g</small></span><div class="bar"><i class="gr" style="width:29%"></i></div></div>
+</div>
+<div style="height:18px"></div>
+<div class="tri">
+ <div class="qb"><b>Schlaf</b><span>7:20 h</span><small>23:40 bis 7:00</small></div>
+ <div class="qb"><b>Training</b><span>45 min</span><small>Kraft</small></div>
+ <div class="qb"><b>Gegessen</b><span>2</span><small>Einträge</small></div>
+</div>
+<div class="hr"></div>
+<div class="row" style="margin-bottom:4px"><span class="sec">Heute</span><span class="mu sm">3 von 7</span></div>
+<div class="td"><span class="ck"></span>Frieda wegen Samstag schreiben<span class="t">18:00</span></div>
+<div class="td"><span class="ck"></span>Statistik-Skript abholen</div>
+<div class="td"><span class="ck"></span>Zähne Zahnseide</div>
+<div class="td mu" style="font-size:14px;padding-left:32px">2 weitere</div>
+<div class="hr"></div>
+<div class="fold"><span>Bald essen</span><span class="v">Spinat, Eier <i class="chev dn"></i></span></div>
+<div class="fold"><span>Einkaufen</span><span class="v">3 gehen aus <i class="chev dn"></i></span></div>
+<div class="fold"><span>Supplemente</span><span class="v">1 Hinweis <i class="chev dn"></i></span></div>
+</div><div class="ai"><i></i></div><div class="tabs"><span class="on">Start</span><span>Statistik</span><span>Essen</span><span>Planung</span><span>News</span></div></div></div>
+
+<!-- B -->
+<div><p class="cap">B  Kalorienring</p><p class="sub">Ring links, Makros rechts daneben. Schlaf und Training als zwei schmale Zeilen mit Mini-Zeitstrahl. Unten eine Zeile „Mehr“, die alles Weitere aufklappt.</p>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="in">
+<div class="d">Donnerstag, 3. Dezember</div><h1>Hallo, Jakob<span class="gear"></span></h1>
+<div style="display:flex;gap:22px;align-items:center">
+ <div class="ring"><svg width="104" height="104"><circle cx="52" cy="52" r="46" fill="none" stroke="#2C2C2E" stroke-width="8"/><circle cx="52" cy="52" r="46" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="86.7 289" transform="rotate(-90 52 52)"/></svg><div class="c"><b>913</b><small>/ 3.064 kcal</small></div></div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:9px">
+  <div><div class="row" style="font-size:14px"><span>Eiweiß</span><span class="mu">44 / 180 g</span></div><div class="bar" style="margin-top:4px"><i class="r" style="width:24%"></i></div></div>
+  <div><div class="row" style="font-size:14px"><span>Fett</span><span class="mu">31 / 102 g</span></div><div class="bar" style="margin-top:4px"><i class="y" style="width:30%"></i></div></div>
+  <div><div class="row" style="font-size:14px"><span>Kohlenh.</span><span class="mu">104 / 357 g</span></div><div class="bar" style="margin-top:4px"><i class="gr" style="width:29%"></i></div></div>
+ </div></div>
+<div class="hr"></div>
+<div class="row" style="font-size:15.5px"><span>Schlaf</span><span><b>7 h 20</b> <span class="mu sm">23:40 bis 7:00</span></span></div>
+<div class="tl" style="margin:8px 0 14px"><i style="left:22%;right:18%"></i></div>
+<div class="row" style="font-size:15.5px"><span>Training</span><span><b>45 min</b> <span class="mu sm">Kraft</span></span></div>
+<div class="tl" style="margin:8px 0 0"><i style="left:0;width:30%;background:#fff"></i></div>
+<div class="hr"></div>
+<div class="row" style="margin-bottom:4px"><span class="sec">Heute</span><span class="mu sm">3 von 7</span></div>
+<div class="td"><span class="ck"></span>Frieda wegen Samstag schreiben<span class="t">18:00</span></div>
+<div class="td"><span class="ck"></span>Statistik-Skript abholen</div>
+<div class="td"><span class="ck"></span>Zähne Zahnseide</div>
+<div class="td"><span class="ck"></span>10 Seiten lesen</div>
+<div class="hr"></div>
+<div class="fold"><span>Mehr</span><span class="v">Bald essen, Einkaufen, Supplemente <i class="chev dn"></i></span></div>
+</div><div class="ai"><i></i></div><div class="tabs"><span class="on">Start</span><span>Statistik</span><span>Essen</span><span>Planung</span><span>News</span></div></div></div>
+
+<!-- C -->
+<div><p class="cap">C  Raster mit Kästen</p><p class="sub">Zahlen in einem eckigen Kasten (weißer Strich, wie bei den Nährwert-Details), vier Felder mit Wochen-Minibalken. Darunter To-dos, Rest eingeklappt (hier „Einkaufen“ aufgeklappt).</p>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="in">
+<div class="d">Donnerstag, 3. Dezember</div><h1>Hallo, Jakob<span class="gear"></span></h1>
+<div class="nb">
+ <div class="grid2">
+  <div class="cell" style="padding-top:0;border-right:1px solid var(--ln);padding-right:12px"><b>Kalorien</b><span>913 <small>/ 3.064</small></span><div class="bar" style="margin-top:8px"><i style="width:30%"></i></div></div>
+  <div class="cell" style="padding-top:0;padding-left:14px"><b>Eiweiß / Fett / KH</b><span style="font-size:17px;margin-top:4px">44 / 31 / 104 g</span><div style="display:flex;gap:5px;margin-top:8px"><div class="bar" style="flex:1"><i class="r" style="width:24%"></i></div><div class="bar" style="flex:1"><i class="y" style="width:30%"></i></div><div class="bar" style="flex:1"><i class="gr" style="width:29%"></i></div></div></div>
+ </div>
+ <div style="height:1px;background:var(--ln)"></div>
+ <div class="grid2">
+  <div class="cell" style="padding-bottom:0;border-right:1px solid var(--ln);padding-right:12px"><b>Schlaf</b><span>7 h 20</span><div class="mini"><i style="height:70%"></i><i style="height:95%"></i><i style="height:60%"></i><i style="height:85%"></i><i style="height:75%"></i><i style="height:100%"></i><i class="w" style="height:80%"></i></div></div>
+  <div class="cell" style="padding-bottom:0;padding-left:14px"><b>Training</b><span>45 min</span><div class="mini"><i style="height:60%"></i><i style="height:4%"></i><i style="height:100%"></i><i style="height:50%"></i><i style="height:4%"></i><i style="height:4%"></i><i class="w" style="height:75%"></i></div></div>
+ </div>
+</div>
+<div style="height:16px"></div>
+<div class="row" style="margin-bottom:4px"><span class="sec">Heute</span><span class="mu sm">3 von 7</span></div>
+<div class="td"><span class="ck"></span>Frieda wegen Samstag schreiben<span class="t">18:00</span></div>
+<div class="td"><span class="ck"></span>Statistik-Skript abholen</div>
+<div class="td"><span class="ck"></span>Zähne Zahnseide</div>
+<div class="hr" style="margin:12px 0"></div>
+<div class="fold" style="padding-top:2px"><span>Einkaufen</span><span class="v">3 <i class="chev dn" style="transform:rotate(225deg);margin-top:4px"></i></span></div>
+<div class="open"><div class="l">Hackfleisch<span>wohl alle</span></div><div class="l">Linsen<span>noch ca. 100 g</span></div><div class="l">Eier<span>noch ca. 2</span></div></div>
+<div class="fold"><span>Bald essen</span><span class="v">4 <i class="chev dn"></i></span></div>
+</div><div class="ai"><i></i></div><div class="tabs"><span class="on">Start</span><span>Statistik</span><span>Essen</span><span>Planung</span><span>News</span></div></div></div>
+</body></html>
