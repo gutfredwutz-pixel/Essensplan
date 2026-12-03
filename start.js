@@ -656,8 +656,8 @@ function calSwipe(el, fn) {
 }
 function calLine(x, ds) {
   const done = isDone(x, ds), c = catColor(x.cat);
-  return h('div', { class: 'cline' + (done ? ' done' : ''), onclick: e => { e.stopPropagation(); openTodo(x); } },
-    h('i', { style: c ? `border-color:${c}` : '' }), h('span', { class: 'ct' }, x.time ? h('span', { class: 'cm', text: x.time + ' ' }) : null, x.text));
+  return h('div', { class: 'cline' + (done ? ' done' : ''), style: c ? `--cc:${c}` : '', onclick: e => { e.stopPropagation(); openTodo(x); } },
+    h('span', { class: 'ct' }, x.time ? h('span', { class: 'cm', text: x.time + ' ' }) : null, x.text));
 }
 function planCal() {
   const t = today();
