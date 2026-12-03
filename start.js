@@ -193,7 +193,7 @@ function catMenu(x) {
 }
 // „+ Neu“: ganze Zeile antippbar, öffnet das Fenster zum Anlegen
 function addRow(ph, onAdd, kind) {
-  return lrow({ class: 'lr tap addr', onclick: () => openNew(kind) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: ph }));
+  return lrow({ class: 'lr tap addr', onclick: () => openNew(kind) }, plusDot(), h('span', { class: 'tx', text: ph }));
 }
 // Ein Fenster für neue und bestehende To-dos (Jakob, Dez. 2026: vorher zwei verschiedene, zu viele Knöpfe).
 // Oben der Text, darunter Wann als drei Knöpfe; Uhrzeit, Erinnern und Wiederholen als Zeilen mit Wert rechts,
@@ -477,24 +477,27 @@ function plusHead(lbl, fn) {
   return h('div', { class: 'sohd' }, h('span', { text: lbl }), h('button', { class: 'pluc', 'aria-label': lbl + ' eintragen', onclick: e => { e.stopPropagation(); fn(); } }, svgEl(PLUS_SVG)));
 }
 const plusDot = () => h('span', { class: 'pluc' }, svgEl(PLUS_SVG));
-// Kontakt-Symbol wie in der Telefon-App (grauer Kreis, weiße Figur)
-const CONTACT_SVG = '<svg class="cava" viewBox="0 0 40 40"><defs><linearGradient id="cag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5A5AA"/><stop offset="1" stop-color="#7D7D82"/></linearGradient><clipPath id="cac"><circle cx="20" cy="20" r="20"/></clipPath></defs><circle cx="20" cy="20" r="20" fill="url(#cag)"/><g clip-path="url(#cac)" fill="#fff"><circle cx="20" cy="15.5" r="7"/><ellipse cx="20" cy="36" rx="13" ry="10"/></g></svg>';
-// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Gewicht, darunter die Leiste „Persönliches“ (Menü mit Gewicht, Befinden …)
+// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Gewicht (täglich eintragen), darunter Wellbeing über die ganze Breite
+const WELL_SVG = '<svg class="wico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.2c.9-3.9 3.7-6.1 7.2-6.1s6.3 2.2 7.2 6.1"/></svg>';
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
   const tile = (lbl, v, foot, fn) => h('div', { class: 'stile sqb', onclick: fn }, plusDot(),
     h('span', { class: 'stl1', text: lbl }), h('span', { class: v ? 'sv' : 'sv n', text: v || '–' }), foot);
   const bar = pct => h('div', { class: 'stl' }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
-  // Gewicht: unten die Veränderung zur Vorwoche (gleiche Höhe wie die Balken der Nachbarn)
-  const ws = weightsOf(), w = ws[ws.length - 1], w0 = w && ws.filter(x => x.date <= ymd(addDays(parseYmd(w.date), -7))).slice(-1)[0];
-  const wd = w0 ? Math.round((w.kg - w0.kg) * 10) / 10 : null;
-  const wfoot = h('span', { class: 'swd', text: wd == null ? '' : `${wd > 0 ? '+' : wd < 0 ? '−' : '±'}${Math.abs(wd).toLocaleString('de-DE')} kg` });
+  // Gewicht: Wert von heute, sonst der letzte (grau); darunter die Veränderung zur Woche davor
+  const ws = weightsOf(), lw = ws[ws.length - 1], wk = ws.filter(x => x.date <= ymd(addDays(new Date(), -7))).slice(-1)[0];
+  const dif = lw && wk ? Math.round((lw.kg - wk.kg) * 10) / 10 : null;
+  const wFoot = h('span', { class: 'stf', text: dif == null ? (lw && lw.date !== t ? shortDate(lw.date) : '') : (dif === 0 ? '± 0' : (dif > 0 ? '+' : '−') + nf(Math.abs(dif))) + ' kg zur Woche' });
+  const wTile = tile('Gewicht', lw ? kgTxt(lw.kg) : '', wFoot, () => openWeight());
+  if (lw && lw.date !== t) wTile.querySelector('.sv').classList.add('old');
+  const j = typeof journalOf === 'function' ? journalOf(t) : null, bt = typeof befindenTxt === 'function' ? befindenTxt(j) : '';
   return [h('div', { class: 'sday' },
     tile('Schlaf', m != null ? short(m) : '', bar(m != null ? m / 480 * 100 : 0), () => openSleep()),
     tile('Training', tm ? short(tm) : '', bar(tm / 60 * 100), () => openTraining()),
-    tile('Gewicht', w ? kgTxt(w.kg) : '', wfoot, () => openWeight())),
-    h('div', { class: 'stile sqb pers wide', onclick: () => openPersonal() }, svgEl(CONTACT_SVG), h('span', { class: 'sv', text: 'Persönliches' }), h('span', { class: 'chev', text: '›' }))];
+    wTile),
+    h('div', { class: 'stile sqb wide well', onclick: () => openBefinden(t) }, svgEl(WELL_SVG),
+      h('div', { class: 'wtx' }, h('span', { class: 'sv', text: 'Wellbeing' }), h('span', { class: 'stl1', text: bt ? bt.split(', ').slice(0, 2).join(', ') : 'Stimmung, Energie, Haut' })), plusDot())];
 }
 // Persönliches: Menü mit Gewicht, Befinden; Unterseiten führen per Wischen zurück hierher
 function openPersonal() {
@@ -535,19 +538,67 @@ function dishTips(n = 2) {
   };
   return [secHead('Vorschlag'), h('div', { class: 'ln tipl' }, ...out.map(row))];
 }
+// Heute auf Start: höchstens 3 offene, Rest klappt direkt hier auf und zu (Jakob, 3. Dez. 2026: nicht zur Planung springen)
+let startTodosOpen = false;
 PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3, more = rows.length > MAX;
+  if (!more) startTodosOpen = false;
+  const tgl = () => { startTodosOpen = !startTodosOpen; render(); };
   return h('div', { class: 'pg startc' },
-    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute (3 To-dos), Kacheln, Persönliches; kein Vorschlag mehr
+    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute (3 To-dos, Rest klappt auf), Kacheln, Wellbeing; kein Vorschlag mehr
     h('div', { class: 'sov' }, ...kcalRing()),
     h('div', { class: 'sbox sqb' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
-      h('div', { class: 'ln todo' }, ...rows.slice(0, MAX),
-        rows.length > MAX ? lrow({ class: 'lr tap more', onclick: () => goTab('todo') }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` }), h('span', { class: 'chev', text: '›' })) : rows.length ? null : addRow('Neu', null))),
+      h('div', { class: 'ln todo' }, ...(startTodosOpen ? rows : rows.slice(0, MAX)),
+        more ? lrow({ class: 'lr tap more', onclick: tgl }, h('span', { class: 'tx', text: startTodosOpen ? 'Weniger' : `${rows.length - MAX} weitere` }), h('span', { class: 'chev fold' + (startTodosOpen ? ' up' : ''), text: '›' })) : rows.length ? null : addRow('Neues To-do', null))),
     h('div', { class: 'sov' }, ...dayLines()));
 };
+// Plus oben rechts im Kopf (Jakob, 3. Dez. 2026): immer weißer Kreis mit schwarzem Plus, macht je Seite das Naheliegende
+function quickAdd() {
+  const t = today();
+  actionSheet('Eintragen', [['Gegessen', () => openDiary(me(), t, render)], ['Schlaf', () => openSleep()], ['Training', () => openTraining()], ['Gewicht', () => openWeight()],
+    typeof openBefinden === 'function' ? ['Wellbeing', () => openBefinden(t)] : null, ['To-do', () => openNew('todo')]]);
+}
+function headPlus() {
+  if (tab === 'todo') return openNew('todo', planSub === 'cal' && calSel ? calSel : undefined);
+  if (tab === 'cal') return openDay(weekSel || ymd(new Date()), true);
+  if (tab === 'rec') return openRecPlus();
+  if (tab === 'pan') return typeof openPantryAdd === 'function' ? openPantryAdd() : null;
+  quickAdd();
+}
+// Seiten in graue Kästen gliedern wie Start (Jakob, 3. Dez. 2026): ab jeder Überschrift bis zur nächsten ein Kasten.
+// Überschrift mit .join bleibt im Kasten davor, .plsep fällt weg, .nobox/.nfoot beenden den Kasten.
+function boxify(root, lone) {
+  if (!root) return root;
+  let box = null;
+  for (const c of [...root.children]) {
+    if (c.classList.contains('gbox')) { box = null; continue; }
+    if (c.classList.contains('plsep')) { c.remove(); continue; }
+    if (c.classList.contains('nobox') || c.classList.contains('nfoot')) { box = null; continue; }
+    if (c.classList.contains('sh') && !(c.classList.contains('join') && box)) { box = h('div', { class: 'gbox' }); root.insertBefore(box, c); }
+    // In Fenstern: Liste ohne Überschrift bekommt einen eigenen Kasten
+    else if (!box && lone && c.matches('.ln, .slopen') && !c.matches('.dylink') && c.children.length) { const b = h('div', { class: 'gbox' }); root.insertBefore(b, c); b.append(c); continue; }
+    if (box) box.append(c);
+  }
+  return root;
+}
+// Fenster wie die Seiten (Jakob, 3. Dez. 2026): Abschnitte und Listen in graue Kästen; Auswahl-Knöpfe bleiben Knöpfe.
+// Formular-Zeilen (.nwfold, .nwrow, Textfelder) und Abschnitte (.fsec, .rsec, .dygrp) macht das CSS zu Kästen.
+function sheetBoxify(s) {
+  if (!s || s.classList.contains('chsheet')) return;
+  boxify(s, true);
+  s.querySelectorAll('.wg, .dnbody, .setpage, .slbody, .setsub').forEach(c => boxify(c, true));
+  // Kleine Einstellungs-Seiten (Mitteilungen, KI, Nie auf die Liste …): Inhalt in einen Kasten, Knöpfe darunter
+  s.querySelectorAll('.setsub').forEach(c => {
+    if (c.querySelector(':scope > .gbox')) return;
+    const keep = x => x.matches('button.btn, .sheetnote');
+    const parts = [...c.children].filter(x => !keep(x)); if (!parts.length) return;
+    const b = h('div', { class: 'gbox setbox' }); c.insertBefore(b, parts[0]);
+    parts.forEach(x => x.classList.contains('setcard') ? b.append(...x.children) && x.remove() : b.append(x));
+  });
+}
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });
   const di = h('input', { class: 'inp', type: 'date', value: ymd(addDays(new Date(), 1)) });

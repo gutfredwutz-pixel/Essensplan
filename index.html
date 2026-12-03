@@ -2608,6 +2608,79 @@ html #sheet .dy .tpl,html #sheet .dy .tpl.dim{border:0!important;background:#1C1
 /* Kopf Wochenplan/Kalender: Zeitraum groß und fett */
 html .calbar2 .ttl,.calhd .ttl{font-size:24px!important;font-weight:700!important;letter-spacing:-.2px!important}
 html .calbar2,.calhd{margin:0 0 14px!important}
+
+/* ===== Jakob, 3. Dez. 2026 (3): alle Seiten in grauen Kästen wie Start, Plus oben als weißer Kreis, Gewicht + Wellbeing auf Start ===== */
+.gbox{background:#1C1C1E;border-radius:16px;padding:14px 16px 8px;margin:0 4px 12px}
+html .gbox>.sh,html .pg>.gbox>.sh,html .gbox>.sh~.sh{margin:0 0 6px!important;border:0!important;padding:0!important}
+html .gbox>.sh.join{margin-top:18px!important}
+html .gbox>.ln,html .gbox>.reclist,html .gbox>.rcl,html .gbox>.rgs,html .gbox>.rtiles,html .gbox>.rcats{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+html .gbox>.ln{margin-top:0!important;margin-bottom:0!important}
+html .gbox>.ln.pad{padding-top:4px!important;padding-bottom:6px!important}
+html body #main .gbox>*:last-child{margin-bottom:6px!important}
+html body #main .gbox>.ln:empty{display:none}
+html body #main .gbox>.sh:last-child{margin-bottom:6px!important}
+html .gbox .mvtile{background:#2C2C2E!important;margin:8px 0 6px!important}
+html .gbox .ln.nl>*:first-child{padding-top:4px!important}
+html .gbox .reclist>*{border-color:#2C2C2E!important}
+html .gbox .rcat{background:#2C2C2E!important}
+html body .gbox .sh .mtog{background:#2C2C2E!important;border:0!important;border-radius:10px!important;color:#F2F2F4!important}
+html .pg.plan .tcfil,html .recn .rectop,html .recn .rfbar,html .recn .rvrow{margin-left:4px;margin-right:4px}
+/* Kopf: Wagen, Plus, Zahnrad nebeneinander */
+html #cart:not(.hidden)~#tadd{margin-left:4px}
+html body .gbox .rcg,html body .gbox .rch,html body .gbox .rcl{background:#1C1C1E!important}
+html body .gbox>.reclist>*:first-child{padding-top:6px!important}
+html body .gbox+.nfoot{margin:20px 8px 0!important}
+/* Auswahl-Fenster (Lang drücken, Plus oben) im selben grauen Kasten */
+html body .acts{background:#1C1C1E;border-radius:16px;padding:4px 16px;margin:0 0 12px}
+html body .acts .act{padding:13px 0}
+html body .acts .act:active{opacity:.6}
+html #tadd:not(.hidden)~#gear{margin-left:0}
+/* Plus in Zeilen: weißer Kreis statt losem „+“ */
+.lr.addr{gap:12px}.lr.addr .pluc{width:24px;height:24px}.lr.addr .pluc svg{width:14px;height:14px}
+/* Heute auf Start auf- und zuklappen */
+.startc .chev.fold{transform:rotate(90deg);display:inline-block;transition:transform .2s}
+.startc .chev.fold.up{transform:rotate(-90deg)}
+/* Gewicht-Kachel und Wellbeing */
+.stile .sv.old{color:var(--ink3)}
+.stile .stf{font-size:12.5px;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stile.well{margin-top:8px;flex-direction:row;align-items:center;gap:14px;padding:9px 14px}
+.startc .sov,.startc .sbox{margin-bottom:8px!important}
+.stile.well .wico{width:30px;height:30px;flex:none;fill:none;stroke:#F2F2F4;stroke-width:1.7;stroke-linecap:round}
+.stile.well .wtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.stile.well .stl1{padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stile.well .sv{font-size:16px;padding:0}
+.stile.well .pluc{position:static;margin:0;width:26px;height:26px}.stile.well .pluc svg{width:15px;height:15px}
+
+/* ===== Fenster wie die Seiten (Jakob, 3. Dez. 2026): Abschnitte und Zeilen als graue Kästen ===== */
+html body #sheet .gbox{margin-left:0;margin-right:0}
+html body #sheet .gbox .box{background:#2C2C2E!important;border:0!important;border-radius:12px!important}
+/* Formular-Zeilen (Uhrzeit, Erinnern, Textfelder): jede ein Kasten, dicht untereinander */
+html body #sheet :is(.nwfold,label.nwsec,.nwrow){background:#1C1C1E;border-radius:16px;padding:13px 16px}
+html body #sheet .nwfold{padding:0 16px}
+html body #sheet .nwfold.on{padding-bottom:14px}
+html body #sheet .gbox :is(.slrow,.slgrp,.slopen,.sldone,.slideas,.slidea){background:#1C1C1E!important}
+html body #sheet .nwbody>:is(.nwfold,label.nwsec,.nwrow)+:is(.nwfold,label.nwsec,.nwrow){margin-top:-18px}
+html body #sheet :is(.nwfold,label.nwsec,.nwrow) .nwopts button{background:#2C2C2E}
+html body #sheet :is(.nwfold,label.nwsec,.nwrow) .nwopts button.on{background:#F2F2F4!important}
+html body #sheet label.nwsec :is(input,textarea){background:transparent}
+/* Gericht planen, Rezept, Gegessen */
+html body #sheet .fsec{background:#1C1C1E!important;border-radius:16px!important;padding:14px 16px 16px!important;margin:0 0 12px!important;box-shadow:none!important}
+html body #sheet .fsec h3{margin-top:0}
+html body #sheet .schip{background:#2C2C2E!important;border-radius:10px!important;box-shadow:none!important;color:#F2F2F4}
+html body #sheet .fsec .chip{border-radius:8px}
+html body #sheet .rsec{background:#1C1C1E;border-radius:16px;padding:14px 16px 10px;margin-bottom:12px}
+html body #sheet .rsec h3{margin-top:0}
+html body #sheet .dy .dygrp:not(.dyadd){background:#1C1C1E;border-radius:16px;padding:14px 16px 6px;margin:0 0 12px}
+html body #sheet .dy .dygrp:not(.dyadd) h3{margin-top:0}
+html body #sheet .dy .tpl.dim{border:0!important;background:#1C1C1E!important;color:#C7C7CC}
+html body #sheet .ln.dylink{margin-left:0;margin-right:0}
+html body #sheet .gbox.setbox{padding:14px 16px 12px}
+html body #sheet .gbox.setbox .setnote,html body #sheet .gbox.setbox .muted{text-align:left!important;margin-left:0!important;margin-right:0!important}
+html body #sheet .gbox.setbox .row button,html body #sheet .gbox .row .btn{border-radius:10px!important;background:#2C2C2E!important;color:#F2F2F4!important}
+html body #sheet .gbox.setbox+button.btn{margin-top:4px}
+/* Zusammengeführt: Zeilen in Kästen, die schon grau sind (Schlaf), nicht doppelt einrahmen; Start passt über den Assistenten */
+html body #sheet .sqb :is(.nwfold,label.nwsec,.nwrow){background:none;padding-left:0;padding-right:0;border-radius:0}
+html body .startc .skcal.sqb{padding-top:12px!important;padding-bottom:12px!important}
 </style>
 </head>
 <body data-tab="start">
@@ -2621,7 +2694,7 @@ html .calbar2,.calhd{margin:0 0 14px!important}
     <h1 id="title">Essenswoche</h1>
     <span class="status" id="status"></span>
     <button class="ib cartb hidden" id="cart" aria-label="Einkaufsliste" onclick="openShopList()"></button>
-    <button class="ib taddb hidden" id="tadd" aria-label="Neues To-do" onclick="openNew('todo', planSub === 'cal' && calSel ? calSel : undefined)"></button>
+    <button class="ib taddb hidden" id="tadd" aria-label="Neues To-do" onclick="headPlus()"></button>
     <button class="ib gearb hidden" id="gear" aria-label="Einstellungen" onclick="openTop('set')"></button>
     <button class="av big hidden" id="who" aria-label="Ich und Nährstoffe" onclick="openTop('nutri')"></button>
   </div>

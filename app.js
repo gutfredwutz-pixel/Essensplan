@@ -566,8 +566,8 @@ function renderHead() {
   const w = $('#who'); const m = me(); w.classList.toggle('hidden', !household); w.style.background = colorOf(m); w.textContent = (m || '?')[0];
   const gr = $('#gear'); if (gr && !gr.firstChild) gr.append(ic('gear')); if (gr) gr.classList.toggle('hidden', !household); // Einstellungen auf jeder Seite (Jakob, 3. Dez. 2026)
   const ct = $('#cart'); if (ct) { if (!ct.firstChild) ct.append(svgEl('<svg class="ti" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>')); ct.classList.toggle('hidden', !FOOD.includes(tab)); }
-  // Neues To-do (Jakob, 3. Dez. 2026): großes Plus oben rechts statt „+ Neu“ unten in der Liste
-  const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || tab !== 'todo'); }
+  // Plus oben rechts (Jakob, 3. Dez. 2026): weißer Kreis, schwarzes Plus, auf jeder Seite außer News; was es tut: headPlus in start.js
+  const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || !['start', 'stat', 'todo', 'cal', 'rec', 'pan'].includes(tab)); ta.setAttribute('aria-label', { todo: 'Neues To-do', cal: 'Gericht planen', rec: 'Neues Rezept', pan: 'In den Vorrat' }[tab] || 'Eintragen'); }
   document.body.dataset.tab = tab;
 }
 function renderTabs() {
@@ -765,7 +765,7 @@ function render() {
   if (tab === 'rec' && recUI && m.contains(recUI.wrap)) { recUI.draw(); return; }
   if (tab === 'nutri') { (nutriFn || nutriHome)(); window.scrollTo(0, scroll); return; }
   if (tab === 'set') { m.replaceChildren(renderSettings()); window.scrollTo(0, scroll); return; }
-  if (PAGES[tab]) { m.replaceChildren(PAGES[tab]()); window.scrollTo(0, scroll); return; }
+  if (PAGES[tab]) { const pg = PAGES[tab](); if (tab !== 'start' && typeof boxify === 'function') boxify(pg); m.replaceChildren(pg); window.scrollTo(0, scroll); return; }
   if (tab !== 'cal' && tab !== 'list' && tab !== 'rec') return;
   m.replaceChildren(tab === 'cal' ? renderCal() : tab === 'list' ? renderList() : renderRec());
   window.scrollTo(0, scroll);
@@ -1004,6 +1004,7 @@ function drawListBody() {
   }
   frag.push(...lowBlock(), ...ideasBlock());
   body.replaceChildren(...frag);
+  if (typeof boxify === 'function') boxify(body, true);
 }
 /* ---- Vorrat, der bald ausgeht (vorrat.js rechnet den Verbrauch aus Gegessen und Wochenplan) ---- */
 function lowBlock() {
@@ -1327,7 +1328,7 @@ function renderRec() {
     vrow.replaceChildren(h('span', { text: filtering ? (res.length === 1 ? '1 Rezept' : `${res.length} Rezepte`) : `${recipes.length} Rezepte` }), viewSw);
     vrow.classList.toggle('hidden', !recipes.length);
     if (!recipes.length) return body.replaceChildren(emptyArt('Noch keine Rezepte'));
-    if (filtering) return body.replaceChildren(res.length ? listOf(res, recView === 'tiles') : grey('Nichts gefunden'));
+    if (filtering) return body.replaceChildren(res.length ? (recView === 'tiles' ? listOf(res, true) : h('div', { class: 'gbox' }, listOf(res, false))) : grey('Nichts gefunden'));
     // Oft gekocht (sonst Favoriten)
     let often = recSort(recipes.filter(r => recFreq(r) > 0)).slice(0, 5), oftenT = 'Oft gekocht';
     if (!often.length) { often = recipes.filter(r => r.fav).slice(0, 5); oftenT = 'Favoriten'; }
@@ -1349,9 +1350,10 @@ function renderRec() {
       out.push(box);
     }
     body.replaceChildren(...out);
+    if (typeof boxify === 'function') boxify(body);
   };
   inp.addEventListener('input', draw);
-  wrap.append(h('div', { class: 'rectop' }, h('div', { class: 'addbar' }, inp, h('button', { class: 'ib p big', 'aria-label': 'Neu', onclick: openRecPlus }, ic('plus')))), bar, vrow, body);
+  wrap.append(h('div', { class: 'rectop' }, h('div', { class: 'addbar' }, inp)), bar, vrow, body);
   recUI = { wrap, draw };
   draw();
   return wrap;
@@ -1527,6 +1529,7 @@ function openSheet(title, content) {
   sheetBack = null;
   const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh', 'chsheet', 'shop');
   s.replaceChildren(h('div', { class: 'grab' }), h('div', { class: 'shead' }, h('h2', { text: title }), h('button', { class: 'ib xclose', 'aria-label': 'Schließen', onclick: closeSheet }, ic('xmark'))), ...content.filter(Boolean));
+  if (typeof sheetBoxify === 'function') sheetBoxify(s);
   s.style.transition = ''; s.style.transform = ''; ov.style.removeProperty('--ovo'); ov.classList.remove('out');
   s.classList.toggle('full', !!topSheet); ov.classList.add('on'); s.scrollTop = 0; lockBody(true); barColor();
   if (!was) { sheetAt = Date.now(); s.classList.remove('rise'); void s.offsetWidth; s.classList.add('rise'); }
@@ -1534,7 +1537,7 @@ function openSheet(title, content) {
 // Einheitlicher Look (Jakob, 3. Dez. 2026): In allen Fenstern stehen Überschrift + Zeilen bzw. Infotext in einem grauen Kasten wie auf Start.
 // Läuft automatisch bei jeder Änderung im Fenster (auch wenn ein Fenster sich selbst neu zeichnet). Ausnahme: Klasse „nobox“.
 const BOXED = '.gbox,.sbx,.sqb,.nobox,.chsheet,.nbox';
-function boxify(root) {
+function sheetBoxAuto(root) {
   const parents = new Set();
   root.querySelectorAll('.ln,.sh,.slinfo,.slideas').forEach(el => { const p = el.parentElement; if (p && !p.closest(BOXED) && !el.closest(BOXED)) parents.add(p); });
   const ok = el => { const c = el.classList; return (c.contains('ln') || c.contains('slinfo') || c.contains('slideas')) && !c.contains('nobox') && !!el.firstChild; };
@@ -1549,7 +1552,7 @@ function boxify(root) {
     for (const r of runs) { if (!r.some(ok)) continue; const g = h('div', { class: 'gbox' }); r[0].before(g); g.append(...r); }
   }
 }
-(() => { let q = false; new MutationObserver(() => { if (q) return; q = true; queueMicrotask(() => { q = false; boxify($('#sheet')); }); }).observe($('#sheet'), { childList: true, subtree: true }); })();
+(() => { let q = false; new MutationObserver(() => { if (q) return; q = true; queueMicrotask(() => { q = false; sheetBoxAuto($("#sheet")); }); }).observe($('#sheet'), { childList: true, subtree: true }); })();
 function closeSheet() { sheetBack = null; setSub = null; $('#ov').classList.remove('on'); lockBody(false); barColor(); topSheet = null; $('#sheet').classList.remove('full'); }
 function dismissSheet() {
   const s = $('#sheet'), ov = $('#ov'); if (ov.dataset.locked) return;
