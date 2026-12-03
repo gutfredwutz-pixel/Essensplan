@@ -2424,6 +2424,10 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 .slpbox .nwfold.on{padding-bottom:16px}
 .persbox{padding:2px 16px!important;margin:6px 0 0!important}
 .persbox .lr{padding:14px 0!important;margin:0!important}
+/* Einstellungen auf jeder Seite (Jakob, 3. Dez. 2026): Plus bzw. Wagen steht links daneben */
+#gear,[data-cid=gear]{margin-left:auto!important}
+:is(#cart,#tadd):not(.hidden)~:is(#gear,[data-cid=gear]),:is([data-cid=cart],[data-cid=tadd]):not(.hidden)~[data-cid=gear]{margin-left:0!important}
+#tadd,[data-cid=tadd]{margin-right:0!important}
 </style>
 </head>
 <body data-tab="start">
