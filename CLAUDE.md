@@ -298,4 +298,5 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Knopf „Standard-Mahlzeit anlegen“/„Bearbeiten“ im Eintragen-Fenster jetzt mit 10 px runden Ecken (Jakob: komplett eckig wirkte alt).
 - Edel statt billig (Jakob, 3. Dez. 2026): Kacheln mit Rand bekommen Klasse `.sqb`: weiche Apple-Ecken (Figma-Squircle, Radius 15, Glättung 60 %, als SVG im `border-image`, weil `border-radius` nur Kreisbögen kann), Füllung minimal grau (Weiß 6 %), Rand fein (0,8 px) und etwas heller (Weiß 30 %). Kalorienkreis mit dickerem Ring (10 von 100). Neue Kacheln/Kästen so bauen, nicht mit `border-radius`.
 - Planung: neues To-do über großen weißen Plus-Kreis oben rechts im Kopf (`#tadd`, nur im Reiter Planung, im Kalender für den gewählten Tag); „+ Neu“-Zeilen in der Liste entfallen.
+- Start ganz in Kästen (`.sqb`, Jakob 3. Dez. 2026 „lieber mit Kästen“): Kalorien-Kasten (Kreis 114 px mit Mittellinie: Plus mittig oben, Kalorien mittig unten; Makro-Balken 7 px), Kacheln, Befinden, „Heute“ und „Vorschlag“ als Kästen (`.sbox`). Alles muss oberhalb des Assistenten-Knopfs enden (bei 390 × 844 bis ca. y = 690).
 

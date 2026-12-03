@@ -452,7 +452,7 @@ function kcalRing() {
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
   // Jakob (3. Dez. 2026): Plus mittig in der oberen Hälfte des Kreises, Kalorien mittig in der unteren. Kreis = Essen eintragen, Makros = Nährwerte des Tages
-  return [h('div', { class: 'skcal' },
+  return [h('div', { class: 'skcal sqb' },
     h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'kru' }, plusDot()), h('div', { class: 'krl' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
     h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
 }
@@ -513,10 +513,11 @@ PAGES.start = function () {
   const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 2;
   return h('div', { class: 'pg startc' },
     h('div', { class: 'sov' }, ...kcalRing(), ...dayLines()),
-    secHead('Heute', all ? `${all - open} von ${all}` : null),
-    h('div', { class: 'ln todo' }, ...rows.slice(0, MAX),
-      rows.length > MAX ? lrow({ class: 'lr tap more', onclick: () => goTab('todo') }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` }), h('span', { class: 'chev', text: '›' })) : rows.length ? null : addRow('Neu', null)),
-    ...dishTips(1));
+    // Heute und Vorschlag als Kästen wie die Übersicht (Jakob, 3. Dez. 2026: „lieber mit Kästen“)
+    h('div', { class: 'sbox sqb' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
+      h('div', { class: 'ln todo' }, ...rows.slice(0, MAX),
+        rows.length > MAX ? lrow({ class: 'lr tap more', onclick: () => goTab('todo') }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` }), h('span', { class: 'chev', text: '›' })) : rows.length ? null : addRow('Neu', null))),
+    (b => b.length ? h('div', { class: 'sbox sqb' }, ...b) : null)(dishTips(1)));
 };
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });
