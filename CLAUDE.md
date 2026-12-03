@@ -16,7 +16,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 - Lange Listen zum Auswählen (z. B. Suche) bekommen feine Linien zwischen den Zeilen (`.ln.sep`, Jakob Dez. 2026: sonst „unclean“). Eingabefelder ohne Kasten, kein Plus daneben: reiner Text mit grauem Platzhalter, Enter übernimmt.
 - Unterseiten in Sheets haben oben links „‹ Zurück“ (erscheint automatisch, sobald `sheetBack` gesetzt ist, `showSheetBack` in `app.js`) und führen zur vorigen Seite, nie zum Start. Die Pille oben bleibt beim Scrollen stehen (`.sheet .grab` sticky mit schwarzem Streifen).
-- Statistik-Reihenfolge (Jakob, Dez. 2026): Schlaf, Kalorien + Nährstoffe zusammen (ohne Linie, `.sh.join`), Training („im Schnitt … am Tag“ über den Zeitraum), Mehr, Ziele.
+- Statistik-Reihenfolge (Jakob, Dez. 2026): Schlaf, Kalorien + Nährstoffe zusammen (ohne Linie, `.sh.join`), Training, Gewicht („im Schnitt … am Tag“ über den Zeitraum), Mehr, Ziele.
 - Statistik: Schlaf- und Trainingsbalken gedrückt halten zeigt oben rechts den Wert des Balkens (Woche: nur Wochentag, Monat: Wochentag + Tag; Dauer, Uhrzeiten), Finger über die Balken fahren wechselt (`barScrub` in `start.js`).
 - Statistik/Nährwerte: Nährstoff-Gruppen als Kreise (3 oben, 2 unten, `.rgs`), Füllung = Anteil, Farbe = Bewertung, Antippen öffnet die Liste (`openNutList`). Keine Liste direkt auf der Seite.
 - **Eckige Kästen erlaubt** (Jakob, Dez. 2026): Wo viel Text und Zahlen zusammenkommen und bei antippbarem grauem Text: weißer 1-px-Strich, Ecken nicht gerundet (`.nbox`, `.qbox`). Detailseiten (`openNutDetail`) über `detailLayout`: oben Kasten mit allen Werten, darunter Erklärungen je Wert (`.nex`), dann „Genauer hingeschaut“ (`nutAnalysis`, feste Regeln mit Rechenbeispielen). Standard-Mahlzeiten im Eintragen-Fenster als eckige Kästen.
@@ -98,7 +98,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 ## News (`news.js`, `supabase/functions/news`, `supabase-news.sql`, Ende Nov. 2026)
 
 - Die Datenbank ruft stündlich `news_tick()` auf (pg_cron `news-tick`, Minute 7); gebaut wird um 6, 12 und 17 Uhr (Berlin) oder wenn der Stand älter als 8 Std. ist, höchstens alle 20 Min. Öffnet jemand die News und der Stand ist älter als 3 Std., stößt `news_get` neu an.
-- Funktion `news` (Verify JWT an, Secret `ANTHROPIC_API_KEY`): RSS von Tagesschau (API mit ganzem Text), Spiegel, Zeit, Deutschlandfunk, heise, t3n, The Decoder, Handelsblatt und FAZ (Bezahlschranke, nur Anriss, höchstens eine je Bereich). Haiku wählt Bereich für Bereich aus (KI, Wirtschaft, Deutschland, Welt, Weiterbildung und Arbeitsmarkt), danach Zusammenfassung mit Einordnung und Begriffen. Börse von Yahoo, alles in Euro: DAX, MSCI ACWI IMI (SPDR-ETF `SPYI.DE`, darin ist Jakob investiert), Bitcoin, Tesla (`TL0.DE`), SpaceX (`SPCX`, Dollar umgerechnet), dazu „Größte Bewegungen im DAX“ (ab 1,5 %, höchstens 5, Liste `DAX` in der Funktion). Je Kurs Monatsverlauf (`trend`) und KI-Erklärung „Warum?“ (`why`, aus Marktberichten und Meldungen, ehrlich wenn kein Anlass). In der App: Prozent antippen wechselt zu Punkten/Euro (`ep_mkabs`), Zeile antippen öffnet Verlauf und Erklärung. Musk-Themen (Tesla, SpaceX, xAI) bei KI/Wirtschaft bevorzugt. Ergebnis über `news_save` mit Einmal-Token in `news_state` (nur Datenbank), Fehler stehen in `news_state.error`.
+- Funktion `news` (Verify JWT an, Secret `ANTHROPIC_API_KEY`): RSS von Tagesschau (API mit ganzem Text), Spiegel, Zeit, Deutschlandfunk, heise, t3n, The Decoder, Handelsblatt und FAZ (Bezahlschranke, nur Anriss, höchstens eine je Bereich). Haiku wählt Bereich für Bereich aus (KI, Wirtschaft, Deutschland, Welt, Weiterbildung und Arbeitsmarkt), danach Zusammenfassung mit Einordnung und Begriffen. Börse von Yahoo, alles in Euro: DAX, MSCI ACWI IMI (SPDR-ETF `SPYI.DE`, darin ist Jakob investiert), Bitcoin, Tesla (`TL0.DE`), SpaceX (`SPCX`, Dollar umgerechnet), dazu „Größte Bewegungen im DAX“ (ab 1,5 %, höchstens 5, Liste `DAX` in der Funktion). Je Kurs Monatsverlauf (`trend`) und KI-Erklärung „Warum?“ (`why`, aus Marktberichten und Meldungen, ehrlich wenn kein Anlass). In der App: Zeile antippen (auch die Prozente rechts) öffnet die Übersicht mit Punkten/Euro, Verlauf und Erklärung; Börse in normaler Schrift wie überall. „Größte Bewegungen im DAX“ ist eine einklappbare Zeile unter der Börse (`ep_mvopen`). Bilder kommen verkleinert über wsrv.nl (`newsThumb`, Rückfall Original) und werden nach dem App-Start vorgeladen (`preloadNewsImgs`). Musk-Themen (Tesla, SpaceX, xAI) bei KI/Wirtschaft bevorzugt. Ergebnis über `news_save` mit Einmal-Token in `news_state` (nur Datenbank), Fehler stehen in `news_state.error`.
 - Haiku verschachtelt Listen manchmal (`picks:[{picks:[...]}]`), `flat()` fängt das ab.
 - App: Seite `PAGES.news`, Artikel als Sheet, Stand im Browser unter `ep_news`. Testdaten in `dev/news.json`.
 - App startet erst nach `DOMContentLoaded` (vorher blitzte beim Öffnen kurz die Rezeptseite auf, weil `start.js` noch nicht geladen war).
@@ -161,6 +161,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 ## Aufbau (Stand jetzt)
 
+- Tempo: `sw.js` holt App-Dateien frisch, nimmt aber nach 1,2 s ohne Antwort die gespeicherte Fassung (Cache `ep-app-v1`). Tesseract lädt erst bei Bedarf (`loadTesseract`).
 - Reines HTML/CSS/JS ohne Build-Schritt, gehostet über **GitHub Pages** (Branch `main`, Push = live nach ca. 1 Minute). Kein Service-Worker-Cache für App-Dateien; nach Änderungen App einmal ganz schließen.
 - `index.html`: Markup + gesamtes CSS (viele nachträgliche „Runde N“-Blöcke am Ende, die frühere Regeln überschreiben; beim Neubau aufräumen).
 - `app.js`: fast alles (Daten, Tabs, Wischen, Liste, Woche, Rezepte, Nährstoffe, Einstellungen, KI, Spracherkennung).
@@ -244,6 +245,13 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Diktat überall über `dictStart` (`diktat.js`): normale Aufnahme, an jeder kurzen Sprechpause (spätestens nach gut 5 s, hart nach 12 s) wird ein Abschnitt abgeschnitten, sofort aufgeschrieben (ElevenLabs mit vorab geholtem Einmal-Schlüssel, sonst Whisper) und im Feld angezeigt, während weiter aufgenommen wird. Stille-Abschnitte werden verworfen. Jakob: Text muss beim Sprechen sichtbar sein, sonst wirkt es, als würde nichts gespeichert.
 - Assistent: Fenster geht bis ganz oben (`.chsheet`, kein durchscheinender Rand). Eigene Nachrichten als graue Blase rechts, Text linksbündig, lange (> 260 Zeichen) eingeklappt mit „Mehr anzeigen“. Eingabe in grauem Feld mit runden Ecken; beim Diktieren unten X (verwerfen), Sprachbalken, Stopp (beenden, Text bleibt, weiterdiktieren möglich), Senden (beendet das Diktat und schickt ab).
 - Flex-Sheets: Kinder brauchen `flex-shrink:0`, sonst schrumpft die Pille oben auf 0 und der Text scrollt darüber.
+
+## Gewicht (3. Dez. 2026)
+
+- Sammlung `weight`, Doc `<person>_<datum>` (`who`, `date`, `kg`), ein Wert pro Tag. Start: vierter Knopf „Gewicht“ (Knöpfe jetzt 2 × 2). Fenster `openWeight` in `start.js`: Tag mit Pfeilen, große Zahl mit „kg“ direkt dahinter, speichert beim Tippen, leeres Feld löscht, darunter „Zuletzt“ (8 Einträge, antippen springt zum Tag).
+- Das neueste Gewicht wird ins Profil übernommen (`weightToProfile`), damit Kalorien- und Eiweißbedarf mitgehen.
+- Statistik: „Gewicht“ als weiße Linie nach Training (`weightChart`), oben rechts aktueller Wert / Veränderung im Zeitraum, gestrichelte Linien bei Höchst- und Tiefstwert, gedrückt halten zeigt Tag und Wert. Ohne Eintrag im Zeitraum: Zeile mit letztem Wert.
+- Der Assistent sieht das Gewicht im Tageskontext (`dayFacts`), eintragen kann er es noch nicht.
 
 ## Aufgeräumt nach Jakobs Liste (3. Dez. 2026)
 

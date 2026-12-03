@@ -108,7 +108,7 @@ const _catC = new Map();
 /* ============ Zustand ============ */
 let db = null, sample = null, dict = null, userCap = null, canWrite = true;
 let items = [], plan = [], recipes = [], known = new Map(), profiles = {}, diary = {};
-let todos = [], goals = [], sleeps = [], trainings = [], pushes = null, journal = [], suppSkips = [], vorlagen = []; const PAGES = {}; // Seiten aus start.js
+let todos = [], goals = [], sleeps = [], trainings = [], weights = [], pushes = null, journal = [], suppSkips = [], vorlagen = []; const PAGES = {}; // Seiten aus start.js
 let tab = 'start', view = 'week', anchor = (() => { const t = dayOnly(new Date()); try { return localStorage.getItem('ep_weekstart') === 'mo' ? new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((t.getDay() + 6) % 7)) : t; } catch (e) { return t; } })(), monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let loaded = { items: false, plan: false, recipes: false };
 try { const s = localStorage.getItem('ep_view'); if (s === 'month' || s === 'week') view = s; } catch (e) { }
@@ -184,7 +184,7 @@ function startData(ready) {
   const done = () => { if (loaded.items && loaded.plan && loaded.recipes) { clearTimeout(timer); setStatus(''); } };
   const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; done(); renderSoon(); }, e => { lastErr = (e && (e.message || e.code)) || ''; setStatus('Fehler beim Laden'); console.error(e); });
   sub('items', v => items = v); sub('plan', v => plan = v); sub('recipes', v => recipes = v);
-  sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
+  sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('weight', v => weights = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
   sub('journal', v => journal = v); sub('reviews', v => { reviews = v; if (openReviewAtStart) { openReviewAtStart = false; setTimeout(() => openReview(), 600); } }); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
   db.collection('push').onSnapshot(snap => { const first = pushes === null; pushes = snap.docs.map(x => ({ id: x.id, ...x.data() })); if (first) pushSync(); });
   db.collection('known').onSnapshot(snap => { known = new Map(snap.docs.map(x => [x.id, x.data()])); });
@@ -2142,9 +2142,10 @@ function buildImporter(onResult) {
 
 /* Texterkennung auf Bildern */
 let ocrWorker = null;
+// Texterkennung wird erst geladen, wenn sie gebraucht wird (spart beim App-Start)
+function loadTesseract() { return window.Tesseract ? Promise.resolve() : new Promise(ok => { const sc = document.createElement('script'); sc.src = 'lib/tesseract/tesseract.min.js'; sc.onload = sc.onerror = () => ok(); document.head.appendChild(sc); }); }
 async function ocrImages(images, onProg) {
-  // Tesseract lädt erst hier (vorher bei jedem App-Start, Dez. 2026: Start zu langsam)
-  if (!window.Tesseract) await new Promise(res => { const sc = document.createElement('script'); sc.src = 'lib/tesseract/tesseract.min.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
+  await loadTesseract();
   if (!window.Tesseract) return '';
   onProg && onProg('Lese Text aus den Bildern …', 0);
   if (!ocrWorker) {

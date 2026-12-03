@@ -2135,6 +2135,33 @@ html .nwdel.nwsoft{color:#8E8E93;margin-top:-6px}
 .sheet.chsheet .shead{margin-bottom:8px}
 .sheet.chsheet .chclear{color:#F2F2F4;font-weight:550}
 .cm.a{padding-right:0}
+
+/* News Dez. 2026 (3): Börse in normaler Schrift, Prozente öffnen die Übersicht, DAX-Bewegungen einklappbar */
+.ln.mk .lr .tx,.ln.mk .lr .n,.ln.mk .lr .chg{font-size:15.5px;font-weight:400;font-variant-numeric:normal;letter-spacing:0}
+.ln.mk .lr .n{color:var(--ink3)}
+.ln.mk .lr .chg{width:auto;min-width:64px;text-align:right;margin-left:14px}
+.ln.mk .mvtog .tx{color:var(--ink2)}
+.ln.mk .mvtog .n{margin-left:auto}
+.ln.mk .mvtog .chev{display:inline-block;transition:transform .2s ease}
+.ln.mk .mvtog.on .chev{transform:rotate(90deg)}
+.ln.mk .mvlist{display:none;padding-left:14px}
+.ln.mk .mvlist.on{display:block}
+
+/* Gewicht (Dez. 2026) */
+.qbs{grid-template-columns:repeat(2,1fr)!important}
+.wgrow{display:flex;align-items:baseline;gap:10px;margin:18px 0 8px}
+.wg .wgin{font-size:44px;font-weight:700;flex:none;min-width:0;max-width:70%;padding:0}
+.wg .ln{padding:0!important}
+.wgrow{cursor:text}
+.wgu{font-size:22px;color:var(--ink3);font-weight:600}
+.wgh{margin:30px 0 2px}
+.wgbox{padding:6px 0 4px}
+.wgplot{position:relative;height:128px;margin:10px 44px 6px 0;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.wgsvg{display:block;width:100%;height:100%;overflow:visible}
+.wgl{stroke:#2C2C2E;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 4}
+.wgdots i{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#F2F2F4}
+.wgdots i.sel{width:12px;height:12px;margin:-6px 0 0 -6px;box-shadow:0 0 0 3px #000}
+.wgsc span{position:absolute;right:-44px;transform:translateY(-50%);font-size:12.5px;color:var(--ink3);width:40px;text-align:right}
 </style>
 </head>
 <body data-tab="start">

@@ -83,6 +83,7 @@ function dayFacts(name, ds) {
   }
   const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) out.push(`Schlaf ${hm(m)} (${sl.bed} bis ${sl.wake})`);
   const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${x.kind}`).join(', '));
+  const wg = weights.find(x => x.who === name && x.date === ds); if (wg) out.push(`Gewicht ${String(wg.kg).replace('.', ',')} kg`);
   const j = journalOf(ds, name); if (j) { const b = befindenTxt(j); if (b) out.push(b); if ((j.symptome || []).length) out.push('Symptome: ' + j.symptome.join(', ')); if (j.notiz) out.push('Notiz: ' + j.notiz.replace(/\n/g, ' / ')); if ((j.fotos || []).length) out.push(`${j.fotos.length} Foto(s)`); }
   const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) out.push('Supplemente vergessen: ' + sk.join(', '));
   return out;
@@ -344,7 +345,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Die Datenbank hebt jede gelöschte oder überschriebene Fassung 60 Tage auf (docs_history).
    history_list liefert sie für den eigenen Haushalt, history_restore schreibt eine Fassung zurück.
    Bei „Gegessen“ (diary) werden nur die fehlenden Einträge wieder hinzugefügt, damit Neues erhalten bleibt. */
-const COLL_NAME = { todos: 'To-do', items: 'Einkaufsliste', recipes: 'Rezept', plan: 'Wochenplan', pantry: 'Vorrat', goals: 'Ziel', diary: 'Gegessen', sleep: 'Schlaf', training: 'Training', journal: 'Befinden', vorlagen: 'Standard-Mahlzeit', foods: 'Meine Lebensmittel' };
+const COLL_NAME = { todos: 'To-do', items: 'Einkaufsliste', recipes: 'Rezept', plan: 'Wochenplan', pantry: 'Vorrat', goals: 'Ziel', diary: 'Gegessen', sleep: 'Schlaf', training: 'Training', weight: 'Gewicht', journal: 'Befinden', vorlagen: 'Standard-Mahlzeit', foods: 'Meine Lebensmittel' };
 function histLabel(r) {
   const d = r.data || {};
   if (r.coll === 'diary') return null;
