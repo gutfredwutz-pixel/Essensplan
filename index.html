@@ -2531,6 +2531,9 @@ html body #sheet .gbox.setbox+button.btn{margin-top:4px}
 /* Zusammengeführt: Zeilen in Kästen, die schon grau sind (Schlaf), nicht doppelt einrahmen; Start passt über den Assistenten */
 html body #sheet .sqb :is(.nwfold,label.nwsec,.nwrow){background:none;padding-left:0;padding-right:0;border-radius:0}
 html body .startc .skcal.sqb{padding-top:12px!important;padding-bottom:12px!important}
+/* Assistent nur auf Start, unten mittig über der Leiste (Jakob, 3. Dez. 2026) */
+html #aib{right:auto;left:calc(50% - 29px)}
+body:not([data-tab=start]) #aib{display:none}
 </style>
 </head>
 <body data-tab="start">
