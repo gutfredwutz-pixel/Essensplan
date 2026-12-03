@@ -566,8 +566,8 @@ function renderHead() {
   const w = $('#who'); const m = me(); w.classList.toggle('hidden', !household); w.style.background = colorOf(m); w.textContent = (m || '?')[0];
   const gr = $('#gear'); if (gr && !gr.firstChild) gr.append(ic('gear')); if (gr) gr.classList.toggle('hidden', !household || tab !== 'start');
   const ct = $('#cart'); if (ct) { if (!ct.firstChild) ct.append(svgEl('<svg class="ti" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>')); ct.classList.toggle('hidden', !FOOD.includes(tab)); }
-  // Neues To-do (Jakob, 3. Dez. 2026): großes Plus oben rechts statt „+ Neu“ unten in der Liste
-  const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || tab !== 'todo'); }
+  // Plus oben rechts (Jakob, 3. Dez. 2026): weißer Kreis, schwarzes Plus, auf jeder Seite außer News; was es tut: headPlus in start.js
+  const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || !['start', 'stat', 'todo', 'cal', 'rec', 'pan'].includes(tab)); ta.setAttribute('aria-label', { todo: 'Neues To-do', cal: 'Gericht planen', rec: 'Neues Rezept', pan: 'In den Vorrat' }[tab] || 'Eintragen'); }
   document.body.dataset.tab = tab;
 }
 function renderTabs() {
@@ -765,7 +765,7 @@ function render() {
   if (tab === 'rec' && recUI && m.contains(recUI.wrap)) { recUI.draw(); return; }
   if (tab === 'nutri') { (nutriFn || nutriHome)(); window.scrollTo(0, scroll); return; }
   if (tab === 'set') { m.replaceChildren(renderSettings()); window.scrollTo(0, scroll); return; }
-  if (PAGES[tab]) { m.replaceChildren(PAGES[tab]()); window.scrollTo(0, scroll); return; }
+  if (PAGES[tab]) { const pg = PAGES[tab](); if (tab !== 'start' && typeof boxify === 'function') boxify(pg); m.replaceChildren(pg); window.scrollTo(0, scroll); return; }
   if (tab !== 'cal' && tab !== 'list' && tab !== 'rec') return;
   m.replaceChildren(tab === 'cal' ? renderCal() : tab === 'list' ? renderList() : renderRec());
   window.scrollTo(0, scroll);
@@ -818,7 +818,7 @@ function renderWeek() {
         h('span', { class: 'dots' }, ...[...Array(Math.min(3, list.length))].map(() => h('i'))));
       if (!open) return bar;
       return h('div', { class: 'wkgrp' }, bar, h('div', { class: 'ln wkin' }, ...list.map(p => h('div', { class: 'lr tap', onclick: () => openPlan(p) }, h('span', { class: 'tx', text: p.title || 'Ohne Namen' }), h('span', { class: 'n', text: p.prep ? 'Mealprep' : p.meal || '' }), h('span', { class: 'chev', text: '›' }))),
-        h('div', { class: 'lr tap addr', onclick: () => openDay(ds, true) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: list.length ? 'Noch etwas planen' : 'Gericht planen' }))));
+        h('div', { class: 'lr tap addr', onclick: () => openDay(ds, true) }, plusDot(), h('span', { class: 'tx', text: list.length ? 'Noch etwas planen' : 'Gericht planen' }))));
     }));
   };
   draw();
@@ -1325,7 +1325,7 @@ function renderRec() {
     vrow.replaceChildren(h('span', { text: filtering ? (res.length === 1 ? '1 Rezept' : `${res.length} Rezepte`) : `${recipes.length} Rezepte` }), viewSw);
     vrow.classList.toggle('hidden', !recipes.length);
     if (!recipes.length) return body.replaceChildren(emptyArt('Noch keine Rezepte'));
-    if (filtering) return body.replaceChildren(res.length ? listOf(res, recView === 'tiles') : grey('Nichts gefunden'));
+    if (filtering) return body.replaceChildren(res.length ? (recView === 'tiles' ? listOf(res, true) : h('div', { class: 'gbox' }, listOf(res, false))) : grey('Nichts gefunden'));
     // Oft gekocht (sonst Favoriten)
     let often = recSort(recipes.filter(r => recFreq(r) > 0)).slice(0, 5), oftenT = 'Oft gekocht';
     if (!often.length) { often = recipes.filter(r => r.fav).slice(0, 5); oftenT = 'Favoriten'; }
@@ -1347,9 +1347,10 @@ function renderRec() {
       out.push(box);
     }
     body.replaceChildren(...out);
+    if (typeof boxify === 'function') boxify(body);
   };
   inp.addEventListener('input', draw);
-  wrap.append(h('div', { class: 'rectop' }, h('div', { class: 'addbar' }, inp, h('button', { class: 'ib p big', 'aria-label': 'Neu', onclick: openRecPlus }, ic('plus')))), bar, vrow, body);
+  wrap.append(h('div', { class: 'rectop' }, h('div', { class: 'addbar' }, inp)), bar, vrow, body);
   recUI = { wrap, draw };
   draw();
   return wrap;

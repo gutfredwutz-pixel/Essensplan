@@ -624,7 +624,7 @@ function tplPage(name) {
   const mine = vorlagen.filter(v => v.who === name).sort((a, b) => (a.created || 0) - (b.created || 0));
   return [h('div', { class: 'ln' }, ...mine.map(v => lrow({ class: 'lr col tap', onclick: () => tplEdit(name, v, '', refreshSet) },
       h('div', { class: 'top' }, h('span', { class: 'tx', text: v.name }), h('span', { class: 'chev', text: '›' })), h('div', { class: 'sub', text: v.text }))),
-    lrow({ class: 'lr tap addr', onclick: () => tplEdit(name, null, '', refreshSet) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))),
+    lrow({ class: 'lr tap addr', onclick: () => tplEdit(name, null, '', refreshSet) }, plusDot(), h('span', { class: 'tx', text: 'Neu' }))),
     h('div', { class: 'sheetnote', text: 'Zum Beispiel dein Standard-Frühstück. Im Eintragen-Fenster stehen sie als Knöpfe, ein Tipp trägt alles ein. Der Assistent kennt sie auch.' })];
 }
 // Vorlage anlegen oder ändern: Name und was drin ist (mit Mengen). Wie „Neu“ bei den To-dos:

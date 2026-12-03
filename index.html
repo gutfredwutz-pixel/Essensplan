@@ -2394,6 +2394,48 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 .stile.pers .sv{font-size:14px;font-weight:600}
 .startc .sov+.sov{margin-top:0}
 .startc .sday{margin:0!important}
+
+/* ===== Jakob, 3. Dez. 2026 (3): alle Seiten in grauen Kästen wie Start, Plus oben als weißer Kreis, Gewicht + Wellbeing auf Start ===== */
+.gbox{background:#1C1C1E;border-radius:16px;padding:14px 16px 8px;margin:0 4px 12px}
+html .gbox>.sh,html .pg>.gbox>.sh,html .gbox>.sh~.sh{margin:0 0 6px!important;border:0!important;padding:0!important}
+html .gbox>.sh.join{margin-top:18px!important}
+html .gbox>.ln,html .gbox>.reclist,html .gbox>.rcl,html .gbox>.rgs,html .gbox>.rtiles,html .gbox>.rcats{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+html .gbox>.ln{margin-top:0!important;margin-bottom:0!important}
+html .gbox>.ln.pad{padding-top:4px!important;padding-bottom:6px!important}
+html body #main .gbox>*:last-child{margin-bottom:6px!important}
+html body #main .gbox>.ln:empty{display:none}
+html body #main .gbox>.sh:last-child{margin-bottom:6px!important}
+html .gbox .mvtile{background:#2C2C2E!important;margin:8px 0 6px!important}
+html .gbox .ln.nl>*:first-child{padding-top:4px!important}
+html .gbox .reclist>*{border-color:#2C2C2E!important}
+html .gbox .rcat{background:#2C2C2E!important}
+html body .gbox .sh .mtog{background:#2C2C2E!important;border:0!important;border-radius:10px!important;color:#F2F2F4!important}
+html .pg.plan .tcfil,html .recn .rectop,html .recn .rfbar,html .recn .rvrow{margin-left:4px;margin-right:4px}
+/* Kopf: Wagen, Plus, Zahnrad nebeneinander */
+html #cart:not(.hidden)~#tadd{margin-left:4px}
+html body .gbox .rcg,html body .gbox .rch,html body .gbox .rcl{background:#1C1C1E!important}
+html body .gbox>.reclist>*:first-child{padding-top:6px!important}
+html body .gbox+.nfoot{margin:20px 8px 0!important}
+/* Auswahl-Fenster (Lang drücken, Plus oben) im selben grauen Kasten */
+html body .acts{background:#1C1C1E;border-radius:16px;padding:4px 16px;margin:0 0 12px}
+html body .acts .act{padding:13px 0}
+html body .acts .act:active{opacity:.6}
+html #tadd:not(.hidden)~#gear{margin-left:0}
+/* Plus in Zeilen: weißer Kreis statt losem „+“ */
+.lr.addr{gap:12px}.lr.addr .pluc{width:24px;height:24px}.lr.addr .pluc svg{width:14px;height:14px}
+/* Heute auf Start auf- und zuklappen */
+.startc .chev.fold{transform:rotate(90deg);display:inline-block;transition:transform .2s}
+.startc .chev.fold.up{transform:rotate(-90deg)}
+/* Gewicht-Kachel und Wellbeing */
+.stile .sv.old{color:var(--ink3)}
+.stile .stf{font-size:12.5px;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stile.well{margin-top:8px;flex-direction:row;align-items:center;gap:14px;padding:9px 14px}
+.startc .sov,.startc .sbox{margin-bottom:8px!important}
+.stile.well .wico{width:30px;height:30px;flex:none;fill:none;stroke:#F2F2F4;stroke-width:1.7;stroke-linecap:round}
+.stile.well .wtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.stile.well .stl1{padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stile.well .sv{font-size:16px;padding:0}
+.stile.well .pluc{position:static;margin:0;width:26px;height:26px}.stile.well .pluc svg{width:15px;height:15px}
 </style>
 </head>
 <body data-tab="start">
@@ -2407,7 +2449,7 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
     <h1 id="title">Essenswoche</h1>
     <span class="status" id="status"></span>
     <button class="ib cartb hidden" id="cart" aria-label="Einkaufsliste" onclick="openShopList()"></button>
-    <button class="ib taddb hidden" id="tadd" aria-label="Neues To-do" onclick="openNew('todo', planSub === 'cal' && calSel ? calSel : undefined)"></button>
+    <button class="ib taddb hidden" id="tadd" aria-label="Neues To-do" onclick="headPlus()"></button>
     <button class="ib gearb hidden" id="gear" aria-label="Einstellungen" onclick="openTop('set')"></button>
     <button class="av big hidden" id="who" aria-label="Ich und Nährstoffe" onclick="openTop('nutri')"></button>
   </div>

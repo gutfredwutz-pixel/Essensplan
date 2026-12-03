@@ -12,7 +12,8 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 ## Geschmacksregeln (gelten für jedes Design)
 
-- **Keine Kästen, keine runden Pillen-Knöpfe.** Zwischen Themen (Abschnitten) eine feine, dezente Linie (Jakob, Ende Nov. 2026: sonst unübersichtlich), aber keine Linien zwischen einzelnen Zeilen. Inhalte stehen als reine Textzeilen auf Schwarz, mit Abstand statt Rahmen (Look wie iOS-Notizen, aber ohne gruppierte Kästen). Abgerundete Karten mit Inhalt drauf wirken für Jakob nach KI-Look; sie wurden zweimal abgelehnt. Hervorgehobenes und Auswahl in Weiß, nicht in Farbe (kein Gelb, kein Orange); Auswahl-Knöpfe als Text. Haken: weißer Kreis, schwarzer Haken, kein Orange.
+- **Neu (3. Dez. 2026): Alle Hauptseiten in grauen Kästen wie Start** (`#1C1C1E`, 16 px Ecken, ohne Rand; `boxify` in `start.js` macht aus jeder Überschrift `.sh` bis zur nächsten einen Kasten `.gbox`, `.sh.join` bleibt im Kasten davor). Das ersetzt die folgende ältere Regel für Seiten; innerhalb der Kästen weiter Textzeilen. Plus immer als weißer Kreis mit schwarzem Plus, nie loses „+“; Hauptaktion einer Seite als großes Plus oben rechts (`#tadd`, `headPlus`).
+- (Alt) **Keine Kästen, keine runden Pillen-Knöpfe.** Zwischen Themen (Abschnitten) eine feine, dezente Linie (Jakob, Ende Nov. 2026: sonst unübersichtlich), aber keine Linien zwischen einzelnen Zeilen. Inhalte stehen als reine Textzeilen auf Schwarz, mit Abstand statt Rahmen (Look wie iOS-Notizen, aber ohne gruppierte Kästen). Abgerundete Karten mit Inhalt drauf wirken für Jakob nach KI-Look; sie wurden zweimal abgelehnt. Hervorgehobenes und Auswahl in Weiß, nicht in Farbe (kein Gelb, kein Orange); Auswahl-Knöpfe als Text. Haken: weißer Kreis, schwarzer Haken, kein Orange.
 
 - Lange Listen zum Auswählen (z. B. Suche) bekommen feine Linien zwischen den Zeilen (`.ln.sep`, Jakob Dez. 2026: sonst „unclean“). Eingabefelder ohne Kasten, kein Plus daneben: reiner Text mit grauem Platzhalter, Enter übernimmt.
 - Unterseiten in Sheets haben oben links „‹ Zurück“ (erscheint automatisch, sobald `sheetBack` gesetzt ist, `showSheetBack` in `app.js`) und führen zur vorigen Seite, nie zum Start. Die Pille oben bleibt beim Scrollen stehen (`.sheet .grab` sticky mit schwarzem Streifen).
@@ -300,3 +301,9 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Planung: neues To-do über großen weißen Plus-Kreis oben rechts im Kopf (`#tadd`, nur im Reiter Planung, im Kalender für den gewählten Tag); „+ Neu“-Zeilen in der Liste entfallen.
 - Start (Reihenfolge): Kalorien-Kasten (Kreis 114 px mit Mittellinie: Plus mittig oben, Kalorien mittig unten), „Heute“ (3 To-dos), Kacheln Schlaf / Training / Persönlich (Kontakt-Symbol wie in der Telefon-App, öffnet Menü `openPersonal` mit Gewicht und Befinden, Unterseiten mit Zurück), „Vorschlag“. Alles muss oberhalb des Assistenten-Knopfs enden (bei 390 × 844 bis ca. y = 690).
 
+
+## Einheitlicher Kasten-Look, Plus oben, Gewicht + Wellbeing (3. Dez. 2026, spät)
+
+- Plus oben rechts (`#tadd`, weißer Kreis) auf Start und Statistik (Auswahl „Eintragen“: Gegessen, Schlaf, Training, Gewicht, Wellbeing, To-do, `quickAdd`), Planung (neues To-do), Wochenplan (Gericht planen für gewählten Tag), Rezepte (Neu, Plus neben der Suche entfällt), Vorrat (`openPantryAdd`: Feld, Enter übernimmt, Fenster bleibt offen). Reihenfolge im Kopf: Wagen, Plus, Zahnrad. News ohne Plus.
+- Start: Kacheln Schlaf / Training / Gewicht (Wert, darunter Veränderung zur Vorwoche), darunter „Wellbeing“ über die ganze Breite (Personen-Symbol als Strichzeichnung, öffnet `openBefinden`). „Persönlich“-Menü entfällt. „Heute“ zeigt 2 offene, „N weitere“ klappt direkt auf Start auf und zu (`startTodosOpen`), kein Sprung zur Planung.
+- Auswahl-Fenster (`actionSheet`) als grauer Kasten. Sheets sonst noch im alten schwarzen Stil (nächster Schritt).
