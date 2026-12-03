@@ -157,6 +157,7 @@ async function init() {
     household = JSON.parse(hh);
     let gone = false;
     const ready = signIn().then(() => sb.rpc('join_household', { p_code: household.code })).then(chk => { if (chk && chk.error && /not_found/.test(chk.error.message)) gone = true; }, () => { });
+    window.epReady = ready; // Mitteilungen/Widget: Datenbank-Funktionen erst nach der Anmeldung aufrufen
     startData(ready);
     await ready; if (gone) { LS.del('ep_household'); return showWelcome(); }
     if (!me()) showWho();
@@ -2309,6 +2310,7 @@ async function pushKey() { // Schlüssel zum Signieren: beim ersten Mal hier erz
   if (pushPub) return pushPub;
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
   const priv = await crypto.subtle.exportKey('jwk', kp.privateKey), pub = b64u(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)));
+  await window.epReady; // vorher lehnt die Datenbank ab (Dez. 2026: deshalb kamen nie Mitteilungen)
   const { data, error } = await sb.rpc('push_setup', { p_url: CFG.url, p_anon: CFG.key, p_site: location.origin, p_pub: pub, p_priv: priv });
   if (error || !data) throw error || new Error('setup');
   return (pushPub = data);
@@ -2343,7 +2345,8 @@ function pushPage(note, seg) {
   if (!pushOk() || !pushHome()) return [note('Geht nur, wenn die App vom Home-Bildschirm geöffnet wird (ab iOS 16.4).')];
   if (Notification.permission === 'denied') return [note('Mitteilungen sind für die App ausgeschaltet. Wieder an in den iPhone-Einstellungen unter Mitteilungen, dann Essensplan.')];
   if (!pushPub && !pushErr) pushKey().catch(e => { pushErr = (e && e.message) || 'setup'; console.warn(e); if (setSub === 'Mitteilungen') refreshSet(); });
-  if (pushErr && !pushPub) return [note('Noch nicht eingerichtet. Dafür einmal in Supabase die Mitteilungen einrichten (Anleitung von Claude).')];
+  if (pushErr && !pushPub) return [note(navigator.onLine === false ? 'Gerade keine Verbindung.' : 'Die Einrichtung hat nicht geklappt.'),
+    h('button', { class: 'btn s', style: 'width:100%;margin-top:20px', onclick: () => { pushErr = ''; refreshSet(); } }, 'Nochmal versuchen')];
   const d = pushDoc(), st = h('div', { class: 'muted setnote', style: 'display:none' }), say = t => { st.textContent = t; st.style.display = t ? '' : 'none'; };
   const act = async (f, busy) => { say(busy); try { await f(); say(''); } catch (e) { say(e && e.message === 'denied' ? 'Nicht erlaubt. Wieder an in den iPhone-Einstellungen unter Mitteilungen.' : 'Hat nicht geklappt, bitte nochmal versuchen.'); console.warn(e); return; } refreshSet(); };
   const two = (on, onOn, onOff) => h('div', { class: 'seg wide' }, h('button', { class: on ? 'on' : '', onclick: () => !on && onOn() }, 'An'), h('button', { class: on ? '' : 'on', onclick: () => on && onOff() }, 'Aus'));
@@ -2354,7 +2357,7 @@ function pushPage(note, seg) {
     lab('Anstupser', 36),
     two(d.nudge !== false, () => db.collection('push').doc(d.id).update({ nudge: true }).then(refreshSet), () => db.collection('push').doc(d.id).update({ nudge: false }).then(refreshSet)),
     note('Höchstens zweimal am Tag, mittags und abends, wenn gerade kein To-do mit Uhrzeit ansteht: was bei Zielen und To-dos ohne Uhrzeit heute noch offen ist.'),
-    h('button', { class: 'btn s', style: 'width:100%;margin-top:20px', onclick: async e => { e.target.disabled = true; const r = await sb.rpc('push_test', { p_id: d.id }); e.target.textContent = r.error ? 'Hat nicht geklappt' : 'Kommt gleich'; } }, 'Probe schicken'));
+    h('button', { class: 'btn s', style: 'width:100%;margin-top:20px', onclick: async e => { e.target.disabled = true; await window.epReady; const r = await sb.rpc('push_test', { p_id: d.id }); e.target.textContent = r.error ? 'Hat nicht geklappt' : 'Kommt gleich'; } }, 'Probe schicken'));
   return out;
 }
 /* ---- KI über die Supabase-Funktion "ai" ---- */
@@ -2474,8 +2477,14 @@ let appUpdated = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => { });
   // Neue Fassung liegt bereit: beim nächsten Wechsel weg von der App still neu laden (nicht mitten in einem offenen Fenster)
-  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') appUpdated = true; });
-  document.addEventListener('visibilitychange', () => { if (appUpdated && document.visibilityState === 'hidden' && !$('#ov').classList.contains('on')) location.reload(); });
+  // Dez. 2026: Jakob sah Neues nicht, weil die Home-Bildschirm-App meist nur fortgesetzt statt neu geöffnet wird.
+  // Daher auch beim Zurückkommen nachsehen; liegt Neues bereit und ist kein Fenster offen, gleich neu laden.
+  const busy = () => $('#ov').classList.contains('on') || topSheet || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') { appUpdated = true; if (document.visibilityState === 'visible' && !busy()) location.reload(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (appUpdated && !$('#ov').classList.contains('on')) location.reload(); return; }
+    navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ type: 'check' })).catch(() => { });
+  });
   navigator.serviceWorker.addEventListener('message', e => { const q = e.data && e.data.type === 'open' && new URL(e.data.url).searchParams, u = q && q.get('tab'); if (u && PAGES[u]) { if (topSheet || $('#ov').classList.contains('on')) closeSheet(); goTab(u, 1); if (q.get('review')) setTimeout(() => openReview(), 300); } });
 }
 let openReviewAtStart = false;

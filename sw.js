@@ -25,6 +25,8 @@ self.addEventListener('fetch', e => {
   }));
 });
 let refreshing = null;
+// App kommt wieder nach vorne (ohne neu geöffnet zu werden): auch dann nach einer neuen Fassung sehen
+self.addEventListener('message', e => { if (e.data && e.data.type === 'check') e.waitUntil(refresh()); });
 const stamp = r => r && (r.headers.get('etag') || r.headers.get('last-modified'));
 function refresh() { return refreshing || (refreshing = refreshAll().finally(() => { refreshing = null; })); }
 async function refreshAll() {
