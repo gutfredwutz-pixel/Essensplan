@@ -539,15 +539,14 @@ PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 2;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3;
   return h('div', { class: 'pg startc' },
-    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute, Kacheln, Vorschlag
+    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute (3 To-dos), Kacheln, Persönliches; kein Vorschlag mehr
     h('div', { class: 'sov' }, ...kcalRing()),
     h('div', { class: 'sbox sqb' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
       h('div', { class: 'ln todo' }, ...rows.slice(0, MAX),
         rows.length > MAX ? lrow({ class: 'lr tap more', onclick: () => goTab('todo') }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` }), h('span', { class: 'chev', text: '›' })) : rows.length ? null : addRow('Neu', null))),
-    h('div', { class: 'sov' }, ...dayLines()),
-    (b => b.length ? h('div', { class: 'sbox sqb' }, ...b) : null)(dishTips(1)));
+    h('div', { class: 'sov' }, ...dayLines()));
 };
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });
