@@ -93,7 +93,7 @@ function todoRow(x, mode) {
 }
 /* Gedrückt halten und ziehen = Reihenfolge ändern, gedrückt halten und loslassen = Menü (Jakob, Dez. 2026).
    Nur innerhalb derselben Liste; die neue Reihenfolge landet als `ord` (1, 2, 3 …) an allen To-dos der Liste. */
-function dragRow(row, onMenu) {
+function dragRow(row, onMenu, onOrder) {
   let t = 0, x0 = 0, y0 = 0, held = false, moved = false, rows = [], from = 0, to = 0, hgt = 0;
   const sibs = () => [...row.parentElement.children].filter(c => c.dataset.tid && c.classList.contains('done') === row.classList.contains('done'));
   const start = () => {
@@ -113,6 +113,7 @@ function dragRow(row, onMenu) {
     const order = rows.slice(); order.splice(to, 0, order.splice(from, 1)[0]);
     const par = row.parentElement, after = rows[rows.length - 1].nextSibling;
     order.forEach(r => par.insertBefore(r, after));
+    if (onOrder) return onOrder(order.map(r => r.dataset.tid));
     order.forEach((r, i) => { const x = todos.find(q => q.id === r.dataset.tid); if (x && x.ord !== i + 1) db.collection('todos').doc(x.id).update({ ord: i + 1 }); });
   };
   row.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; held = false; clearTimeout(t); t = setTimeout(start, 400); }, { passive: true });
@@ -294,22 +295,60 @@ function trainBars(days) {
 }
 
 /* ---------- Start, To-dos, News ---------- */
+// Start kompakt (Entwurf B, Jakob Dez. 2026): alles Wichtige ohne Scrollen, Nebensachen unter „Mehr“ zum Aufklappen
+let startTodoOpen = false, startMore = LS.get('ep_startmore') === '1';
+function kcalRing() {
+  const name = me(), pf = profiles[name]; if (!pf) return [];
+  const t = today(), d = dayIntake(name, t), refs = allRefs(needsOf(pf));
+  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 46, C = 2 * Math.PI * R;
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 104 104'); svg.setAttribute('class', 'kring');
+  svg.innerHTML = `<circle cx="52" cy="52" r="${R}" fill="none" stroke="#2C2C2E" stroke-width="8"/>` + (p > 0 ? `<circle cx="52" cy="52" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 52 52)"/>` : '');
+  const pp = d.tot[1] / refs[1][0] * 100;
+  const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
+    return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} ${r[2]}` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
+  return [h('div', { class: 'skcal', onclick: () => openDayNut(0) },
+    h('div', { class: 'kringw' }, svg, h('div', { class: 'kringc' }, h('b', { text: de(k) }), h('span', { text: `/ ${de(kr)} kcal` }))),
+    h('div', { class: 'smacs' }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
+}
+function dayLines() {
+  const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t), tr = trainOf(t);
+  const pos = x => { let v = toMin(x) - 21 * 60; if (v < 0) v += 1440; return Math.max(0, Math.min(100, v / (13 * 60) * 100)); };
+  const val = (b, n) => h('span', { class: 'sv' }, h('b', { text: b }), n ? h('span', { class: 'n', text: ' ' + n }) : null);
+  const kinds = [...new Set(tr.map(x => (TRAIN.find(k => k[0] === x.kind) || ['', ''])[1]).filter(Boolean))].join(', ');
+  const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
+  return [h('div', { class: 'sday' },
+    h('div', { class: 'sdl', onclick: () => openSleep() }, h('div', { class: 'smr' }, h('span', { text: 'Schlaf' }), m != null ? val(short(m), `${s.bed} bis ${s.wake}`) : h('span', { class: 'n', text: 'Eintragen ›' })),
+      h('div', { class: 'stl sl' }, m != null ? h('i', { style: `left:${pos(s.bed)}%;right:${100 - pos(s.wake)}%` }) : null)),
+    h('div', { class: 'sdl', onclick: () => openTraining() }, h('div', { class: 'smr' }, h('span', { text: 'Training' }), tm ? val(short(tm), kinds) : h('span', { class: 'n', text: 'Eintragen ›' })),
+      h('div', { class: 'stl' }, tm ? h('i', { style: `left:0;width:${Math.min(100, tm / 90 * 100)}%` }) : null)))];
+}
+function startButtons() {
+  const t = today(), e = diary[me() + '_' + t], n = e ? (e.foods || []).length : 0;
+  const btn = (label, val, fn) => h('button', { class: 'qb', onclick: fn }, h('span', { class: 'qbl', text: label }), h('span', { class: 'qbv', text: val || 'Eintragen' }));
+  return [h('div', { class: 'qbs two' },
+    btn('Gegessen', n ? (n === 1 ? '1 Eintrag' : `${n} Einträge`) : '', () => openDiary(me(), t, render)),
+    btn('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)))];
+}
+const foldRow = (label, meta, open, fn) => lrow({ class: 'lr tap fold' + (open ? ' open' : ''), onclick: fn }, h('span', { class: 'tx', text: label }), h('span', { class: 'fchev' }), meta ? h('span', { class: 'n', text: meta }) : null);
 PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
   const meals = planOn(t), shop = items.filter(i => !i.checked).length;
-  return h('div', { class: 'pg' },
-    ...sleepBlock(),
-    ...kcalBlock(),
-    ...inputBlock(),
-    secHead('Heutige To-dos', all ? `${all - open} von ${all}` : null),
-    h('div', { class: 'ln todo' }, ...openT.map(x => todoRow(x)), ...openG.map(goalRow), addRow('Neu', null)),
-    ...foodTips(),
-    ...suppTip(),
-    secHead('Essen'),
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 4, cut = rows.length > MAX + 1 && !startTodoOpen;
+  const more = startMore ? [...foodTips(), ...suppTip(), secHead('Essen'),
     h('div', { class: 'ln food' }, ...meals.map(p => lrow({ class: 'lr tap', onclick: () => goTab('cal', 1) }, h('span', { class: 'tx', text: p.title || (recipeOf(p) || {}).title || '' }), p.meal ? h('span', { class: 'n', text: p.meal }) : null)),
-      lrow({ class: 'lr tap', onclick: () => openShopList() }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' }))));
+      lrow({ class: 'lr tap', onclick: () => openShopList() }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' })))] : [];
+  return h('div', { class: 'pg startc' },
+    ...kcalRing(),
+    ...dayLines(),
+    ...startButtons(),
+    secHead('Heute', all ? `${all - open} von ${all}` : null),
+    h('div', { class: 'ln todo' }, ...(cut ? rows.slice(0, MAX) : rows),
+      cut ? lrow({ class: 'lr tap more', onclick: () => { startTodoOpen = true; render(); } }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` })) : addRow('Neu', null)),
+    h('div', { class: 'ln smore' }, foldRow('Mehr', '', startMore, () => { startMore = !startMore; LS.set('ep_startmore', startMore ? '1' : '0'); render(); })),
+    ...more);
 };
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });

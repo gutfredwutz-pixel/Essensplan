@@ -1165,35 +1165,123 @@ let recQuery = '', recFilter = '';
 const TILE_STYLE = { 'Favoriten': 'linear-gradient(135deg,#F0609C,#FFA9CB)', 'Lange nicht gekocht': 'linear-gradient(135deg,#6E7CF0,#A9B4FF)', 'Proteinreich': 'linear-gradient(135deg,#E07B1F,#FFBE7D)', 'Fleischgerichte': 'linear-gradient(135deg,#C84646,#F09A8E)', 'Fisch': 'linear-gradient(135deg,#24869C,#8FD3E0)', 'Vegetarisch': 'linear-gradient(135deg,#2F8A4A,#93D3A3)', 'Vegan': 'linear-gradient(135deg,#8C5E3C,#D3B08F)', 'Pasta': 'linear-gradient(135deg,#C99A12,#F6D774)', 'Italienisch': 'linear-gradient(135deg,#3B9B5A,#E06A5E)', 'Asiatisch': 'linear-gradient(135deg,#D0453F,#F4B04F)', 'Orientalisch': 'linear-gradient(135deg,#B5652B,#E8C07A)', 'Mexikanisch': 'linear-gradient(135deg,#2E8B57,#E2553C)', 'Meal Prep': 'linear-gradient(135deg,#0F9F8F,#7ADCC8)' };
 const TAG_LABEL = t => ({ Fleischgerichte: 'Fleisch' })[t] || t; // kurze Namen, damit nichts abgeschnitten wird
 function tagsOf(r) { if (r.mealprep) return ['Meal Prep']; const off = r.off || []; return [...new Set([...autoTags(r).filter(t => !off.includes(t)), ...(r.tags || [])])]; }
+// Rezepte (Jakob, Dez. 2026): keine lange ABC-Liste. Oben „Oft gekocht“, darunter Kategorien zum Aufklappen
+// (Reihenfolge per Gedrückthalten und Ziehen, Proteinreich zuerst), Filter nach Küche, Ernährung, Nährwerten, Zutaten, Vorrat, Zeit.
+// Ansicht Kacheln oder Liste (`ep_recview`).
+const REC_CATS = ['Proteinreich', 'Favoriten', 'Vegetarisch', 'Fleischgerichte', 'Fisch', 'Pasta', 'Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Schnell', 'Lange nicht gekocht', 'Meal Prep'];
+const REC_KITCHEN = ['Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Pasta'], REC_DIET = ['Vegetarisch', 'Vegan', 'Fleischgerichte', 'Fisch'];
+const REC_NUT = [['p30', 'ab 30 g Eiweiß'], ['k600', 'unter 600 kcal'], ['fib', 'viel Ballaststoffe']], REC_TIME = [['20', 'bis 20 min'], ['40', 'bis 40 min'], ['', 'egal']];
+let recF = { cat: '', k: [], d: [], n: [], z: [], vorrat: false, t: '' }, recOpen = new Set();
+let recView = LS.get('ep_recview') === 'tiles' ? 'tiles' : 'list';
+const recActive = () => !!(recF.cat || recF.k.length || recF.d.length || recF.n.length || recF.z.length || recF.vorrat || recF.t);
+function recCatOrder() { const pf = profiles[me()] || {}, saved = (pf.recCats || []).filter(c => REC_CATS.includes(c)); return [...saved, ...REC_CATS.filter(c => !saved.includes(c))]; }
+function saveRecCats(order) { const name = me(); profiles[name] = Object.assign({}, profiles[name], { recCats: order }); db.collection('profiles').doc(name).update({ recCats: order }); }
+const recFreq = r => plan.filter(p => p.recipeId === r.id && p.date <= ymd(new Date())).length;
+function recInCat(c) {
+  const lim = ymd(addDays(new Date(), -21)), t0 = ymd(new Date());
+  if (c === 'Favoriten') return recipes.filter(r => r.fav);
+  if (c === 'Lange nicht gekocht') return recipes.filter(r => recFreq(r) && (lastCooked(r) || '0') <= lim && !plan.some(p => p.recipeId === r.id && p.date > t0));
+  if (c === 'Schnell') return recipes.filter(r => tagsOf(r).includes('Schnell') || (r.min && r.min <= 20));
+  if (c === 'Proteinreich') return recipes.filter(r => { if (tagsOf(r).includes(c)) return true; const n = recipeNutrition(r); return n.ok && n.per[1] >= 40; });
+  return recipes.filter(r => tagsOf(r).includes(c));
+}
+function recMatch(r) {
+  const tg = tagsOf(r);
+  if (recF.cat && !recInCat(recF.cat).includes(r)) return false;
+  if (recF.k.length && !recF.k.some(k => tg.includes(k))) return false;
+  if (recF.d.length && !recF.d.some(k => tg.includes(k))) return false;
+  if (recF.t && !(r.min && r.min <= +recF.t)) return false;
+  if (recF.z.length) { const ing = (r.ingredients || []).map(g => norm(g.name || '') + ' ' + canon(g.name || '')).join(' | '); if (!recF.z.every(z => ing.includes(norm(z)) || ing.includes(canon(z)))) return false; }
+  if (recF.n.length) { const n = recipeNutrition(r); if (!n.ok) return false;
+    if (recF.n.includes('p30') && n.per[1] < 30) return false;
+    if (recF.n.includes('k600') && n.per[0] >= 600) return false;
+    if (recF.n.includes('fib') && n.per[4] < 8) return false; }
+  if (recF.vorrat && !(typeof pantryRecipes === 'function' && pantryRecipes().some(x => x.r === r))) return false;
+  return true;
+}
+// Reihenfolge: oft gekocht, Favoriten, zuletzt gekocht, dann viel Eiweiß pro Portion (nicht ABC)
+const recProt = r => { const n = recipeNutrition(r); return n.ok ? n.per[1] : 0; };
+const recSort = list => list.sort((a, b) => recFreq(b) - recFreq(a) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (lastCooked(b) || '').localeCompare(lastCooked(a) || '') || recProt(b) - recProt(a));
+function recTile(r) {
+  const n = recipeNutrition(r);
+  return h('button', { class: 'rtile', onclick: () => openRecipeView(r) }, h('b', { text: r.title }),
+    h('span', { class: 'rtn' }, h('span', { text: r.min ? `${r.min} min` : '' }), n.ok ? h('span', {}, h('i', { text: `${fmtInt(n.per[1])} g` }), ` / ${fmtInt(n.per[0])} kcal`) : null));
+}
+function recChips() {
+  const ch = [];
+  const x = (label, rm) => ch.push(h('button', { class: 'rfc', onclick: () => { rm(); recUI && recUI.draw(); } }, h('span', { text: label }), h('span', { class: 'rfx', text: '✕' })));
+  if (recF.cat) x(TAG_LABEL(recF.cat), () => recF.cat = '');
+  recF.k.forEach(k => x(k, () => recF.k = recF.k.filter(y => y !== k)));
+  recF.d.forEach(k => x(TAG_LABEL(k), () => recF.d = recF.d.filter(y => y !== k)));
+  recF.n.forEach(k => x(REC_NUT.find(y => y[0] === k)[1], () => recF.n = recF.n.filter(y => y !== k)));
+  recF.z.forEach(k => x(k, () => recF.z = recF.z.filter(y => y !== k)));
+  if (recF.vorrat) x('Mit meinem Vorrat', () => recF.vorrat = false);
+  if (recF.t) x(`bis ${recF.t} min`, () => recF.t = '');
+  return ch;
+}
+function openRecFilter() {
+  const body = h('div', { class: 'nwbody' }), cnt = h('button', { class: 'btn p done rfgo', onclick: () => { closeSheet(); recUI && recUI.draw(); } });
+  const tog = (arr, k) => { const i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else arr.push(k); };
+  const opts = (list, isOn, fn) => h('div', { class: 'nwopts' }, ...list.map(([k, l]) => h('button', { class: isOn(k) ? 'on' : '', onclick: () => { fn(k); draw(); } }, l)));
+  const zi = h('input', { class: 'rfzin', placeholder: recF.z.length ? 'Weitere Zutat' : 'Zutat eingeben, z. B. Hähnchen', enterkeyhint: 'done' });
+  zi.addEventListener('keydown', e => { if (e.key === 'Enter' && zi.value.trim()) { recF.z.push(cap(zi.value.trim())); zi.value = ''; draw(); setTimeout(() => zi.focus(), 30); } });
+  const draw = () => {
+    const n = recipes.filter(recMatch).length;
+    body.replaceChildren(
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Küche' }), opts(REC_KITCHEN.map(k => [k, k]), k => recF.k.includes(k), k => tog(recF.k, k))),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Ernährung' }), opts(REC_DIET.map(k => [k, TAG_LABEL(k)]), k => recF.d.includes(k), k => tog(recF.d, k))),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Nährwerte pro Portion' }), opts(REC_NUT, k => recF.n.includes(k), k => tog(recF.n, k))),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Zutaten' }),
+        h('div', { class: 'rfz' }, ...recF.z.map(z => h('button', { class: 'rfc', onclick: () => { recF.z = recF.z.filter(y => y !== z); draw(); } }, h('span', { text: z }), h('span', { class: 'rfx', text: '✕' }))), zi),
+        opts([['v', 'Mit meinem Vorrat']], () => recF.vorrat, () => recF.vorrat = !recF.vorrat)),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Zeit' }), opts(REC_TIME, k => recF.t === k, k => recF.t = k)),
+      recActive() ? h('button', { class: 'rfreset', onclick: () => { recF = { cat: '', k: [], d: [], n: [], z: [], vorrat: false, t: '' }; draw(); } }, 'Alle Filter zurücksetzen') : null);
+    cnt.textContent = n === 1 ? '1 Rezept zeigen' : `${n} Rezepte zeigen`;
+  };
+  draw();
+  openSheet('Filter', [h('div', { class: 'nw rfil' }, body, cnt)]);
+}
 function renderRec() {
-  const wrap = h('div');
+  const wrap = h('div', { class: 'recn' });
   const inp = h('input', { class: 'field', placeholder: 'Rezept suchen', value: recQuery, autocomplete: 'off' });
-  const tiles = h('div', { class: 'rcats' });
-  const listEl = h('div', { class: 'reclist' });
-  const head = h('div', { class: 'rechead hidden' });
+  const bar = h('div', { class: 'rfbar' }), vrow = h('div', { class: 'rvrow' }), body = h('div', { class: 'recbody' });
+  const listOf = (list, tiles) => tiles ? h('div', { class: 'rtiles' }, ...list.map(recTile)) : h('div', { class: 'reclist' }, ...list.map((r, i) => recCard(r, i)));
   const draw = () => {
     const q = norm(inp.value); recQuery = inp.value;
-    // Kacheln
-    const allTags = new Set(); recipes.forEach(r => tagsOf(r).forEach(t => allTags.add(t)));
-    const tileNames = ['Favoriten', 'Proteinreich', 'Vegetarisch', 'Fleischgerichte', 'Fisch', 'Italienisch', 'Asiatisch', 'Orientalisch', 'Mexikanisch', 'Schnell', 'Lange nicht gekocht'].concat(recipes.some(r => r.mealprep) ? ['Meal Prep'] : []);
-    const lim21 = ymd(addDays(new Date(), -21)), today0 = ymd(new Date());
-    const countOf = t => t === 'Favoriten' ? recipes.filter(r => r.fav).length : t === 'Lange nicht gekocht' ? recipes.filter(r => (lastCooked(r) || '0') <= lim21 && !plan.some(p => p.recipeId === r.id && p.date > today0)).length : recipes.filter(r => tagsOf(r).includes(t)).length;
-    tiles.replaceChildren(...tileNames.filter(t => countOf(t) || t === 'Favoriten').map((t, i) => h('button', { type: 'button', class: 'rcat' + (recFilter === t ? ' on' : '') + (t === 'Lange nicht gekocht' ? ' wide' : ''), onclick: () => { recFilter = recFilter === t ? '' : t; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, h('span', { text: TAG_LABEL(t) }), h('span', { class: 'tcount', text: String(countOf(t)) }))));
-    head.replaceChildren(...(recFilter ? [h('b', { text: recFilter }), h('button', { class: 'btn s sm', onclick: () => { recFilter = ''; draw(); } }, 'Alle Rezepte')] : [h('b', { text: 'Alle Rezepte' })]));
-    head.classList.toggle('hidden', !recipes.length);
-    tiles.classList.toggle('hidden', !tileNames.length);
-    let list = recipes.filter(r => !q || norm(r.title).includes(q));
-    const today = ymd(new Date());
-    if (recFilter === 'Favoriten') list = list.filter(r => r.fav);
-    else if (recFilter === 'Lange nicht gekocht') { const lim = ymd(addDays(new Date(), -21)); list = list.filter(r => (lastCooked(r) || '0') <= lim && !plan.some(p => p.recipeId === r.id && p.date > today)).sort((a, b) => (lastCooked(a) || '0').localeCompare(lastCooked(b) || '0')); }
-    else if (recFilter) list = list.filter(r => tagsOf(r).includes(recFilter));
-    const freq = r => plan.filter(p => p.recipeId === r.id).length;
-    if (recFilter !== 'Lange nicht gekocht') list.sort((a, b) => freq(b) - freq(a) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.title.localeCompare(b.title, 'de'));
-    listEl.replaceChildren(...list.map((r, i) => recCard(r, i)));
-    if (!list.length) listEl.append(recFilter ? emptyArt('Noch keine Rezepte in dieser Kategorie') : recipes.length ? grey('Nichts gefunden') : emptyArt('Noch keine Rezepte'));
+    const filtering = recActive() || !!q;
+    const chips = recChips();
+    bar.replaceChildren(...(chips.length ? chips : ['Küche', 'Zutaten', 'Nährwerte', 'Zeit'].map(l => h('button', { class: 'rfb', onclick: openRecFilter }, h('span', { text: l }), h('span', { class: 'rdn' })))),
+      ...(chips.length ? [h('button', { class: 'rfb mu', onclick: openRecFilter }, h('span', { text: 'Filter' }), h('span', { class: 'rdn' }))] : []));
+    const res = filtering ? recSort(recipes.filter(r => (!q || norm(r.title).includes(q)) && recMatch(r))) : null;
+    const viewSw = h('span', { class: 'rvsw' }, ...[['tiles', 'Kacheln'], ['list', 'Liste']].flatMap(([k, l], i) => [i ? h('span', { class: 'sl', text: ' / ' }) : null, h('button', { class: recView === k ? 'on' : '', onclick: () => { recView = k; LS.set('ep_recview', k); draw(); } }, l)]).filter(Boolean));
+    vrow.replaceChildren(h('span', { text: filtering ? (res.length === 1 ? '1 Rezept' : `${res.length} Rezepte`) : `${recipes.length} Rezepte` }), viewSw);
+    vrow.classList.toggle('hidden', !recipes.length);
+    if (!recipes.length) return body.replaceChildren(emptyArt('Noch keine Rezepte'));
+    if (filtering) return body.replaceChildren(res.length ? listOf(res, recView === 'tiles') : grey('Nichts gefunden'));
+    // Oft gekocht (sonst Favoriten)
+    let often = recSort(recipes.filter(r => recFreq(r) > 0)).slice(0, 5), oftenT = 'Oft gekocht';
+    if (!often.length) { often = recipes.filter(r => r.fav).slice(0, 5); oftenT = 'Favoriten'; }
+    const cats = recCatOrder().map(c => [c, recInCat(c)]).filter(([c, l]) => l.length);
+    const out = [];
+    if (often.length) out.push(h('div', { class: 'sh' }, h('span', { class: 'st', text: oftenT })), listOf(often, recView === 'tiles'));
+    out.push(h('div', { class: 'sh rcath' }, h('span', { class: 'st', text: 'Kategorien' })));
+    if (recView === 'tiles') out.push(h('div', { class: 'rcats' }, ...cats.map(([c, l]) => h('button', { type: 'button', class: 'rcat', onclick: () => { recF.cat = c; draw(); window.scrollTo(0, 0); } }, h('span', { text: TAG_LABEL(c) }), h('span', { class: 'tcount', text: String(l.length) })))));
+    else {
+      const box = h('div', { class: 'rcl' });
+      for (const [c, l] of cats) {
+        const op = recOpen.has(c);
+        const head = h('div', { class: 'lr tap fold rch' + (op ? ' open' : ''), onclick: () => { if (recOpen.has(c)) recOpen.delete(c); else recOpen.add(c); draw(); } },
+          h('span', { class: 'tx', text: TAG_LABEL(c) }), h('span', { class: 'n', text: String(l.length) }), h('span', { class: 'fchev' }));
+        const grp = h('div', { class: 'rcg', 'data-tid': c }, head, op ? listOf(recSort(l.slice()), false) : null);
+        if (typeof dragRow === 'function') dragRow(grp, () => { }, order => saveRecCats([...order, ...recCatOrder().filter(x => !order.includes(x))]));
+        box.append(grp);
+      }
+      out.push(box);
+    }
+    body.replaceChildren(...out);
   };
   inp.addEventListener('input', draw);
-  wrap.append(h('div', { class: 'rectop' }, h('div', { class: 'addbar' }, inp, h('button', { class: 'ib p big', 'aria-label': 'Neu', onclick: openRecPlus }, ic('plus'))), tiles), head, listEl);
+  wrap.append(h('div', { class: 'rectop' }, h('div', { class: 'addbar' }, inp, h('button', { class: 'ib p big', 'aria-label': 'Neu', onclick: openRecPlus }, ic('plus')))), bar, vrow, body);
   recUI = { wrap, draw };
   draw();
   return wrap;
