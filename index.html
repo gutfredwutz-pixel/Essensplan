@@ -2531,6 +2531,14 @@ html body #sheet .gbox.setbox+button.btn{margin-top:4px}
 /* Zusammengeführt: Zeilen in Kästen, die schon grau sind (Schlaf), nicht doppelt einrahmen; Start passt über den Assistenten */
 html body #sheet .sqb :is(.nwfold,label.nwsec,.nwrow){background:none;padding-left:0;padding-right:0;border-radius:0}
 html body .startc .skcal.sqb{padding-top:12px!important;padding-bottom:12px!important}
+/* Börse wie die Aktien-App (Jakob, 3. Dez. 2026) */
+html body .ln.mk .lr.mkr{display:flex;align-items:center;gap:12px;padding:11px 0!important;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+html body .ln.mk .lr.mkr:active{opacity:.7}
+html body .ln.mk .lr.mkr .tx{flex:1;min-width:0;font-size:17px!important;font-weight:600!important;color:#F2F2F4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkmini{width:64px;height:26px;flex:none}
+.mkb{flex:none;min-width:98px;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-size:15.5px;font-weight:650;color:#fff;text-align:right;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.mkb.up{background:#30D158}.mkb.dn{background:#FF453A}
+.mkb:active{transform:scale(.94);opacity:.85}
 </style>
 </head>
 <body data-tab="start">

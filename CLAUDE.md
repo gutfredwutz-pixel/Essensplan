@@ -264,7 +264,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - **Bald essen / Einkaufen**: `gapState` rechnet mit den letzten 7 ganzen Tagen ohne heute (heute fehlt oft noch Essen). Unter „Bald essen“ steht, was in der Woche wenig war (`.tipwk`), Gründe als „für Vitamin C, …“. Einkaufen: höchstens 2 Sachen, die ausgehen, dann Wochenlücken-Vorschläge.
 - **Statistik Tag-Modus**: Kalorien + Nährstoffe seitlich wischen wechselt den Tag (`statNutOff`, `daySwipe`, `statSwipe`); Knopf zeigt Heute/Gestern/Datum.
 - **Schneller Start**: Sammlungen liegen zusätzlich in IndexedDB (`idbGet`/`idbSet`, Datenbank `ep-cache`) und erscheinen sofort, der Server-Stand ersetzt sie (Laden vom Server erst nach `join_household`). Neu zeichnen beim Laden gebündelt (`renderSoon`). `canon` und `catOf` merken sich Ergebnisse (Start-Aufbau war ~7× langsamer). Tesseract lädt erst bei Bedarf.
-- **Börse** (News): Nur die Prozente rechts (mit ›) öffnen das Fenster, „Warum?“ steht dort oben; Name und Kurs sind nicht antippbar (Jakob, 3. Dez. 2026).
+- **Börse** (News, Jakob 3. Dez. 2026 abends, ersetzt die alte Regel): Zeile wie die Aktien-App: Name groß, kleiner Monatsverlauf (`mkMini`), rechts farbiges Feld (`.mkb`, grün/rot) mit Prozent. Feld antippen wechselt bei allen Zeilen zwischen Prozent und Kurs (Punkte/Euro, `mkMode` in `ep_mkmode`), ganze Zeile antippen öffnet die Erklärung (`openMarket`). Gilt auch im Fenster DAX-Bewegungen.
 - **Leiste unten schwebt** (Jakob, 3. Dez. 2026): 14 px vom Rand, abgerundet (28 px), `#1C1C1E` undurchsichtig, feiner Rand und Schatten, keine Linie über die ganze Breite (letzter CSS-Block in `index.html`).
 
 ## Startseite, Rezepte, Wochenplan neu (3. Dez. 2026)
