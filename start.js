@@ -178,13 +178,17 @@ const moveTodo = (x, ds) => db.collection('todos').doc(x.id).update({ date: ds, 
 function todoMenu(x) {
   const t = today(), tm = ymd(addDays(new Date(), 1)), ue = ymd(addDays(new Date(), 2));
   const done = isDone(x, t), del = () => db.collection('todos').doc(x.id).delete();
-  if (x.repeat) return actionSheet(x.text, [[done ? 'Nicht erledigt' : 'Erledigt', () => toggleTodo(x)], ['Bearbeiten', () => openTodo(x)], ['Löschen', del, 'red']]);
+  if (x.repeat) return actionSheet(x.text, [[done ? 'Nicht erledigt' : 'Erledigt', () => toggleTodo(x)], ['Bearbeiten', () => openTodo(x)], ['Bereich', () => catMenu(x)], ['Löschen', del, 'red']]);
   actionSheet(x.text, [
     (x.date || t) <= t ? ['Auf morgen', () => { moveTodo(x, tm); toast('Auf morgen verschoben'); }] : ['Auf heute', () => moveTodo(x, t)],
     ['Auf übermorgen', () => { moveTodo(x, ue); toast('Auf ' + WDL[parseYmd(ue).getDay()] + ' verschoben'); }],
     ['Anderer Tag', () => openTodo(x)],
+    ['Bereich', () => catMenu(x)],
     [done ? 'Nicht erledigt' : 'Erledigt', () => toggleTodo(x)],
     ['Löschen', del, 'red']]);
+}
+function catMenu(x) {
+  actionSheet('Bereich', [...TCATS.map(([k, l]) => [(x.cat === k ? '✓ ' : '') + l, () => { db.collection('todos').doc(x.id).update({ cat: k }); LS.set('ep_tcat', k); }]), ['Kein Bereich', () => db.collection('todos').doc(x.id).update({ cat: '' })]]);
 }
 // „+ Neu“: ganze Zeile antippbar, öffnet das Fenster zum Anlegen
 function addRow(ph, onAdd, kind) {
@@ -198,7 +202,7 @@ function openTodo(x) { todoSheet(x); }
 function todoSheet(x0, o = {}) {
   const isNew = !x0, docId = x0 ? x0.id : 'n' + Date.now().toString(36);
   let kind = o.kind === 'goal' ? 'goal' : 'todo', open = null, saved = !isNew;
-  const x = x0 || { who: me(), text: '', date: o.date || today(), time: '', repeat: '', cat: LS.get('ep_tcat') || '', remind: 'off', done: false, doneOn: '', doneDays: {}, created: Date.now() };
+  const x = x0 || { who: me(), text: '', date: o.date || today(), time: '', repeat: '', cat: (typeof todoCat !== 'undefined' && todoCat) || LS.get('ep_tcat') || '', remind: 'off', done: false, doneOn: '', doneDays: {}, created: Date.now() };
   const ti = h('input', { class: 'nwin', value: x.text || '', placeholder: 'Was steht an?', enterkeyhint: 'done', autocomplete: 'off' });
   const saveNew = () => {
     const v = cap(ti.value.trim());
@@ -523,8 +527,15 @@ let planSub = 'todo', calSel = null, calMonth = null;
 const dayHead = (title, meta) => h('div', { class: 'sh dayh' }, h('span', { class: 'st', text: title }), meta ? h('span', { text: meta }) : null);
 const todosOn = ds => mine(todos).filter(x => x.repeat ? dueOn(x, ds) : x.date === ds && (!x.done || x.doneOn === ds || ds !== today())).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
 PAGES.todo = function () { return planSub === 'cal' ? planCal() : planTodos(); };
+// Filter nach Bereich oben in der To-do-Liste (Jakob, Dez. 2026)
+let todoCat = LS.get('ep_tfil') || '';
+const cf = x => !todoCat || x.cat === todoCat;
+function catFilter() {
+  return h('div', { class: 'tcfil' }, ...[['', 'Alle', ''], ...TCATS].map(([k, l, c]) => h('button', { class: todoCat === k ? 'on' : '', onclick: () => { todoCat = k; LS.set('ep_tfil', k); render(); } },
+    c ? h('i', { style: `background:${c}` }) : null, l)));
+}
 function planTodos() {
-  const td = todayTodos(), gl = mine(goals), rep = repeatTodos(), t = today(), out = [];
+  const td = todayTodos().filter(cf), gl = todoCat ? [] : mine(goals), rep = repeatTodos().filter(cf), t = today(), out = [catFilter()];
   const tm = ymd(addDays(new Date(), 1));
   // Termine mit Uhrzeit, aber Mitteilungen auf diesem Gerät aus: einmal oben darauf hinweisen
   if (mine(todos).some(x => todoRem(x) >= 0 && !x.done) && typeof pushDoc === 'function' && !pushDoc()) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Mitteilungen'; openTop('set'); } }, h('span', { class: 'tx', text: 'Erinnerungen einschalten' }), h('span', { class: 'chev', text: '›' }))));
@@ -533,14 +544,14 @@ function planTodos() {
   if (rvDue) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => openReview(rvDue) }, h('span', { class: 'tx', text: 'Wochenreview' }), h('span', { class: 'n', text: '20 Min.' }), h('span', { class: 'chev', text: '›' }))));
   out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
     h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
-  const tmL = mine(todos).filter(x => !x.repeat && !x.done && x.date === tm).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
+  const tmL = mine(todos).filter(cf).filter(x => !x.repeat && !x.done && x.date === tm).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
   out.push(dayHead('Morgen', shortDate(tm)), h('div', { class: 'ln todo' }, ...tmL.map(x => todoRow(x)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', tm) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
   // Rest der Woche: die nächsten 5 Tage nach morgen, nur Tage mit Einträgen
   for (let k = 2; k <= 6; k++) {
-    const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(x => !x.repeat && !x.done && x.date === ds).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
+    const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(cf).filter(x => !x.repeat && !x.done && x.date === ds).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
     if (l.length) out.push(dayHead(WDL[parseYmd(ds).getDay()], shortDate(ds).replace(/^\S+ /, '')), h('div', { class: 'ln todo' }, ...l.map(x => todoRow(x))));
   }
-  const later = mine(todos).filter(x => !x.repeat && !x.done && x.date > ymd(addDays(new Date(), 6))).sort((a, b) => a.date < b.date ? -1 : 1);
+  const later = mine(todos).filter(cf).filter(x => !x.repeat && !x.done && x.date > ymd(addDays(new Date(), 6))).sort((a, b) => a.date < b.date ? -1 : 1);
   if (later.length) out.push(dayHead('Später'), h('div', { class: 'ln todo' }, ...later.map(x => todoRow(x, 'later'))));
   if (gl.length) out.push(h('div', { class: 'plsep' }), dayHead('Ziele jeden Tag', 'diese Woche'), h('div', { class: 'ln goals' }, ...gl.map(goalRow)));
   if (rep.length) out.push(dayHead('Wiederkehrend'), h('div', { class: 'ln todo' }, ...rep.map(x => todoRow(x, 'rep'))));
