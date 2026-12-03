@@ -82,7 +82,7 @@ export function reviewWeek(ds: string) {
   return d.toISOString().slice(0, 10);
 }
 const openToday = (x: Todo, ds: string) => x.repeat ? dueOn(x, ds) && !(x.doneDays || {})[ds] : !x.done && (x.date || ds) <= ds;
-export const remindOf = (x: Todo) => x.remind === 'off' ? -1 : (x.remind === undefined || x.remind === '' ? 15 : Number(x.remind));
+export const remindOf = (x: Todo) => x.remind === 'off' || x.remind === undefined || x.remind === '' || x.remind === null || isNaN(Number(x.remind)) ? -1 : Number(x.remind); // Standard: aus (Jakob, Dez. 2026)
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const join = (a: string[]) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
 
@@ -91,14 +91,28 @@ export function plan(s: Sub, now = new Date()) {
   const sent = new Set((s.sent || []).map((x) => x.key));
   const out: { key: string; kind: string; msg: Record<string, unknown> }[] = [];
   const todos = s.todos || [], goals = s.goals || [];
-  // 1. Erinnerungen für To-dos mit Uhrzeit (wählbar im To-do, Standard 15 Minuten vorher)
+  // 1. Erinnerungen (Dez. 2026): Minuten oder Tage vorher (`remind` in Minuten, 1 Tag = 1440), Standard aus.
+  //    Ohne Uhrzeit zählt 9 Uhr. Geprüft wird jeder Termin der nächsten Tage, der in die Erinnerungszeit fällt.
+  const dayNo = (d: string) => Math.round(ymdDate(d).getTime() / 86400000);
+  const now0 = dayNo(ds) * 1440 + min;
   for (const x of todos) {
-    const tm = toMin(x.time || ''), rem = remindOf(x);
-    if (tm < 0 || rem < 0 || !openToday(x, ds) || (!x.repeat && (x.date || ds) !== ds)) continue;
-    const at = tm - rem, key = `r:${x.id}:${ds}:${rem}`;
-    if (min < at || min - at > 20 || sent.has(key)) continue;
-    const body = rem === 0 || min >= tm ? `Jetzt, um ${x.time}` : `In ${tm - min >= 60 ? 'einer Stunde' : tm - min === 1 ? 'einer Minute' : (tm - min) + ' Minuten'}, um ${x.time}`;
-    out.push({ key, kind: 'remind', msg: { title: x.text || 'To-do', body, tag: 'r-' + x.id, url: './?tab=todo' } });
+    const rem = remindOf(x); if (rem < 0) continue;
+    const tm0 = toMin(x.time || ''), tm = tm0 >= 0 ? tm0 : 9 * 60;
+    const span = Math.ceil(rem / 1440) + 1;
+    for (let k = 0; k <= span; k++) {
+      const occ = new Date(ymdDate(ds).getTime() + k * 86400000).toISOString().slice(0, 10);
+      const on = x.repeat ? dueOn(x, occ) && !(x.doneDays || {})[occ] : !x.done && (x.date || ds) === occ;
+      if (!on) continue;
+      const ev = dayNo(occ) * 1440 + tm, at = ev - rem, key = `r:${x.id}:${occ}:${rem}`;
+      if (now0 < at || now0 - at > 20 || sent.has(key)) continue;
+      const left = ev - now0, wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][ymdDate(occ).getUTCDay()];
+      const zeit = tm0 >= 0 ? `um ${x.time}` : '';
+      const dayTxt = occ === ds ? 'Heute' : dayNo(occ) - dayNo(ds) === 1 ? 'Morgen' : dayNo(occ) - dayNo(ds) === 2 ? 'Übermorgen' : `${wd}, ${+occ.slice(8)}.${+occ.slice(5, 7)}.`;
+      const body = left <= 0 ? (zeit ? `Jetzt, ${zeit}` : 'Heute') : left < 180 && occ === ds
+        ? `In ${left >= 60 && left % 60 === 0 ? (left === 60 ? 'einer Stunde' : left / 60 + ' Stunden') : left >= 60 ? Math.floor(left / 60) + ' Std. ' + (left % 60) + ' Min.' : left === 1 ? 'einer Minute' : left + ' Minuten'}${zeit ? ', ' + zeit : ''}`
+        : `${dayTxt}${zeit ? ' ' + zeit : ''}`;
+      out.push({ key, kind: 'remind', msg: { title: x.text || 'To-do', body, tag: 'r-' + x.id, url: './?tab=todo' } });
+    }
   }
   // 2. Anstupser in freien Lücken: offene Ziele und To-dos ohne Uhrzeit, höchstens 2 am Tag
   if (s.nudge !== false) {
