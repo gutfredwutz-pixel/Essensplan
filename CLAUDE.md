@@ -290,3 +290,10 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - **Erinnern**: Standard aus. Aus / 60 Min. / 1 Tag, darunter Drehrad (5 Min. bis 3 Std. bzw. 1 bis 7 Tage). `remind` in Minuten (1 Tag = 1440); ohne Uhrzeit gilt 9 Uhr. Funktion `push` Version 3 prüft dafür die nächsten Tage.
 - **Training-Arten**: Brust, Rücken, Arme, Beine, Cardio, Sonstiges (`TRAIN`); alte `kraft`/`ausdauer` bleiben lesbar (`TRAIN_ALL`). Für die WHO-Rechnung zählt alles außer Cardio/Sonstiges als Kraft (`isStrength`).
 - **Mitteilungen repariert**: `push_setup` wurde vor der Anmeldung aufgerufen und abgelehnt, deshalb hatte sich nie ein Gerät angemeldet. Jetzt wartet `pushKey` auf `window.epReady`. Die App sucht auch beim Zurückholen nach neuer Fassung (`check` an `sw.js`) und lädt sofort neu, wenn kein Fenster offen ist.
+
+## Start-Übersicht als Kacheln (3. Dez. 2026, abends)
+
+- Oben Kalorienkreis (104 px): Plus mittig in der oberen Hälfte, Kalorien in der unteren (`kru`/`krl`); Kreis = Essen eintragen, Makros daneben = `openDayNut(0)`.
+- Darunter drei Kacheln Schlaf / Training / Gewicht (`.stile`, feiner grauer Rand, 14 px Ecken, Plus oben rechts im Eck), darunter Befinden als breite Zeile im selben Stil. Heute zeigt höchstens 2 To-dos, Vorschlag 1 Gericht, damit nichts hinter der Leiste liegt.
+- Knopf „Standard-Mahlzeit anlegen“/„Bearbeiten“ im Eintragen-Fenster jetzt mit 10 px runden Ecken (Jakob: komplett eckig wirkte alt).
+

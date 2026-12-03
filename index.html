@@ -2060,7 +2060,7 @@ html #aib svg{width:42px;height:42px}
 .sh .mtog{font:inherit;font-size:14px;padding:6px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
 .sh .mtog:active{transform:scale(.96);opacity:.8}
 /* Standard-Mahlzeiten: eckige Kästen mit weißem Strich statt grauer Schrift (Jakob, Dez. 2026) */
-html .dy .tpl,html .dy .tpl.dim{border:1px solid rgba(255,255,255,.75)!important;border-radius:0!important;background:none!important;color:#F2F2F4!important;font-weight:600;padding:10px 14px!important}
+html .dy .tpl,html .dy .tpl.dim{border:1px solid rgba(255,255,255,.75)!important;border-radius:10px!important;background:none!important;color:#F2F2F4!important;font-weight:600;padding:10px 14px!important}
 html .dy .tpl.dim{border-color:rgba(255,255,255,.35)!important;color:#C7C7CC!important;font-weight:500}
 html .dy .tpl:active{background:#1C1C1E!important}
 /* Assistent: Tabelle vorher/nachher und Einkaufs-Vorschläge */
@@ -2121,11 +2121,14 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .chbox .chsend{margin:0}
 /* Start (Jakob, 3. Dez. 2026): kleine Übersicht oben, To-dos, 1 bis 2 Vorschläge; alles ohne Scrollen */
 .startc .sov{margin:0 4px 26px}
-.startc .skcal{display:flex;gap:18px;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
-.startc .skcal:active,.startc .sdl:active{transform:scale(.985);opacity:.85}
-.kringw{position:relative;width:70px;height:70px;flex:none}.kring{width:70px;height:70px;display:block}
-.kringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.kringc b{font-size:16px;font-weight:700}.kringc span{font-size:11px;color:var(--ink3)}
+.startc .skcal{display:flex;gap:20px;align-items:center;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.startc .kringw:active,.startc .smacs:active,.startc .stile:active{transform:scale(.985);opacity:.85}
+.kringw{position:relative;width:104px;height:104px;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}.kring{width:104px;height:104px;display:block}
+.kringc{position:absolute;inset:0;display:flex;flex-direction:column;line-height:1.1}
+.kringc .kru,.kringc .krl{flex:1;display:flex;flex-direction:column;align-items:center}
+.kringc .kru{justify-content:flex-end;padding-bottom:5px}.kringc .krl{justify-content:flex-start;padding-top:3px}
+.kringc b{font-size:19px;font-weight:700}.kringc span{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.kringw .pluc{width:24px;height:24px}
 .smacs{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
 .smr{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;gap:10px}.smr .n{color:var(--ink3);font-size:13.5px;white-space:nowrap}.smr .sv{font-weight:600}
 .smac .mb.wide{height:4px;margin-top:4px}
@@ -2263,10 +2266,16 @@ html .tabs button{padding:3px 0!important}
 .pluc{width:26px;height:26px;border-radius:50%;border:0;background:#F2F2F4;display:grid;place-items:center;padding:0;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
 .pluc svg{width:15px;height:15px;fill:none;stroke:#000;stroke-width:2.4;stroke-linecap:round}
 .pluc:active{transform:scale(.88);opacity:.8}
-.startc .sday{grid-template-columns:1fr 1fr;gap:28px;margin:0 0 26px}
+.startc .sday{grid-template-columns:1fr 1fr 1fr;gap:10px;margin:22px 0 0}
+.startc .smacs{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.stile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:12px 12px 13px;border:1px solid #3A3A3C;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.stile .pluc{position:absolute;top:9px;right:9px;width:22px;height:22px}.stile .pluc svg{width:13px;height:13px}
+.stile .stl1{font-size:13px;color:var(--ink3);padding-right:24px}
+.stile .sv{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums}.stile .sv.n{color:var(--ink3);font-weight:500}
+.stile .stl{width:100%;margin-top:6px}
+.stile.wide{margin-top:10px;flex-direction:row;align-items:center;gap:14px;padding:11px 12px}.stile.wide .pluc{top:50%;margin-top:-11px}.stile.wide .stl1{padding:0;flex:none}.stile.wide .sv{font-size:15px;padding-right:30px}
 .startc .sdv{font-size:20px;font-weight:600;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
 .startc .sdv.n{color:var(--ink3);font-weight:400}
-.startc .sov>.sohd{margin-bottom:12px}
 .ckb[style*="--cc"]{border-color:var(--cc)!important}
 .ckb.x[style*="--cc"]{background:var(--cc)!important;border-color:var(--cc)!important}
 /* Wochenplan */
@@ -2326,9 +2335,6 @@ html .nwopts.tcats button{display:flex;align-items:center;justify-content:center
 .ln.mk.mvsheet{margin-top:6px}
 /* Erkennbar antippbar ohne Worte (Jakob, Dez. 2026): Plus zum Eintragen, › bei Überschriften mit Infos */
 .padd{width:20px;height:20px;display:block;flex:none}
-.kringw .padd{position:absolute;right:-4px;bottom:-4px;box-shadow:0 0 0 3px #000;border-radius:50%}
-.sday .smr>span.slb{display:flex;align-items:center;gap:7px}
-.sday .slb .padd{width:18px;height:18px}
 .sh.shtap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sh.shtap>span:nth-child(2){margin-left:auto}
 .sh.shtap .chev{color:#8E8E93;margin-left:8px;font-size:17px}

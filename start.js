@@ -440,32 +440,38 @@ function trainBars(days) {
 function kcalRing() {
   const name = me(), pf = profiles[name]; if (!pf) return [];
   const t = today(), d = dayIntake(name, t), refs = allRefs(needsOf(pf));
-  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 30, C = 2 * Math.PI * R;
+  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 45, C = 2 * Math.PI * R;
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 70 70'); svg.setAttribute('class', 'kring');
-  svg.innerHTML = `<circle cx="35" cy="35" r="${R}" fill="none" stroke="#2C2C2E" stroke-width="6"/>` + (p > 0 ? `<circle cx="35" cy="35" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 35 35)"/>` : '');
+  svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'kring');
+  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#2C2C2E" stroke-width="6"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
   const pp = d.tot[1] / refs[1][0] * 100;
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
-  return [plusHead('Essen', () => openDiary(me(), t, render)), h('div', { class: 'skcal', onclick: () => openDayNut(0) },
-    h('div', { class: 'kringw' }, svg, h('div', { class: 'kringc' }, h('b', { text: de(k) }), h('span', { text: 'kcal' }))),
-    h('div', { class: 'smacs' }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
+  // Jakob (3. Dez. 2026): Plus mittig in der oberen Hälfte des Kreises, Kalorien mittig in der unteren. Kreis = Essen eintragen, Makros = Nährwerte des Tages
+  return [h('div', { class: 'skcal' },
+    h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'kru' }, plusDot()), h('div', { class: 'krl' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
+    h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
 }
 // Überschrift mit weißem Kreis und schwarzem Plus rechts = eintragen (Jakob, Dez. 2026)
 const PLUS_SVG = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';
 function plusHead(lbl, fn) {
   return h('div', { class: 'sohd' }, h('span', { text: lbl }), h('button', { class: 'pluc', 'aria-label': lbl + ' eintragen', onclick: e => { e.stopPropagation(); fn(); } }, svgEl(PLUS_SVG)));
 }
-// Start oben (Jakob, Dez. 2026): Schlaf und Training nebeneinander, darunter Essen
+const plusDot = () => h('span', { class: 'pluc' }, svgEl(PLUS_SVG));
+// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Gewicht mit runder Umrandung, Plus oben rechts im Eck; darunter Befinden als Zeile
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
-  const col = (lbl, v, pct, cls, fn) => h('div', { class: 'sdl', onclick: fn }, plusHead(lbl, fn),
-    h('div', { class: 'sdv' + (v ? '' : ' n'), text: v || '–' }),
-    h('div', { class: 'stl ' + cls }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null));
+  const tile = (lbl, v, foot, fn, cls) => h('div', { class: 'stile' + (cls ? ' ' + cls : ''), onclick: fn }, plusDot(),
+    h('span', { class: 'stl1', text: lbl }), h('span', { class: v ? 'sv' : 'sv n', text: v || '–' }), foot);
+  const bar = (pct, cls) => h('div', { class: 'stl ' + cls }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
+  const w = typeof weightsOf === 'function' ? weightsOf().slice(-1)[0] : null;
+  const bef = typeof befindenTxt === 'function' ? befindenTxt(journalOf(t)) : '';
   return [h('div', { class: 'sday' },
-    col('Schlaf', m != null ? short(m) : '', m != null ? m / 480 * 100 : 0, 'sl', () => openSleep()),
-    col('Training', tm ? short(tm) : '', tm / 60 * 100, '', () => openTraining()))];
+    tile('Schlaf', m != null ? short(m) : '', bar(m != null ? m / 480 * 100 : 0, 'sl'), () => openSleep()),
+    tile('Training', tm ? short(tm) : '', bar(tm / 60 * 100, ''), () => openTraining()),
+    tile('Gewicht', w ? kgTxt(w.kg) : '', null, () => openWeight())),
+    typeof openBefinden === 'function' ? tile('Befinden', bef, null, () => openBefinden(t), 'wide') : null];
 }
 // Gericht-Vorschläge: Lebensmittel, das eine Lücke der letzten 7 Tage füllt (erst aus dem Vorrat, dann zum Kaufen),
 // dazu ein eigenes Rezept damit. Wagen setzt die fehlenden Zutaten auf die Einkaufsliste.
@@ -500,13 +506,13 @@ PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 2;
   return h('div', { class: 'pg startc' },
-    h('div', { class: 'sov' }, ...dayLines(), ...kcalRing()),
+    h('div', { class: 'sov' }, ...kcalRing(), ...dayLines()),
     secHead('Heute', all ? `${all - open} von ${all}` : null),
     h('div', { class: 'ln todo' }, ...rows.slice(0, MAX),
       rows.length > MAX ? lrow({ class: 'lr tap more', onclick: () => goTab('todo') }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` }), h('span', { class: 'chev', text: '›' })) : rows.length ? null : addRow('Neu', null)),
-    ...dishTips(2));
+    ...dishTips(1));
 };
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });
