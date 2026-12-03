@@ -546,16 +546,34 @@ function headPlus() {
 }
 // Seiten in graue Kästen gliedern wie Start (Jakob, 3. Dez. 2026): ab jeder Überschrift bis zur nächsten ein Kasten.
 // Überschrift mit .join bleibt im Kasten davor, .plsep fällt weg, .nobox/.nfoot beenden den Kasten.
-function boxify(root) {
+function boxify(root, lone) {
   if (!root) return root;
   let box = null;
   for (const c of [...root.children]) {
+    if (c.classList.contains('gbox')) { box = null; continue; }
     if (c.classList.contains('plsep')) { c.remove(); continue; }
     if (c.classList.contains('nobox') || c.classList.contains('nfoot')) { box = null; continue; }
     if (c.classList.contains('sh') && !(c.classList.contains('join') && box)) { box = h('div', { class: 'gbox' }); root.insertBefore(box, c); }
+    // In Fenstern: Liste ohne Überschrift bekommt einen eigenen Kasten
+    else if (!box && lone && c.matches('.ln, .slopen') && !c.matches('.dylink') && c.children.length) { const b = h('div', { class: 'gbox' }); root.insertBefore(b, c); b.append(c); continue; }
     if (box) box.append(c);
   }
   return root;
+}
+// Fenster wie die Seiten (Jakob, 3. Dez. 2026): Abschnitte und Listen in graue Kästen; Auswahl-Knöpfe bleiben Knöpfe.
+// Formular-Zeilen (.nwfold, .nwrow, Textfelder) und Abschnitte (.fsec, .rsec, .dygrp) macht das CSS zu Kästen.
+function sheetBoxify(s) {
+  if (!s || s.classList.contains('chsheet')) return;
+  boxify(s, true);
+  s.querySelectorAll('.wg, .dnbody, .setpage, .slbody, .setsub').forEach(c => boxify(c, true));
+  // Kleine Einstellungs-Seiten (Mitteilungen, KI, Nie auf die Liste …): Inhalt in einen Kasten, Knöpfe darunter
+  s.querySelectorAll('.setsub').forEach(c => {
+    if (c.querySelector(':scope > .gbox')) return;
+    const keep = x => x.matches('button.btn, .sheetnote');
+    const parts = [...c.children].filter(x => !keep(x)); if (!parts.length) return;
+    const b = h('div', { class: 'gbox setbox' }); c.insertBefore(b, parts[0]);
+    parts.forEach(x => x.classList.contains('setcard') ? b.append(...x.children) && x.remove() : b.append(x));
+  });
 }
 function openAdd(kind) {
   const ti = h('input', { class: 'inp', placeholder: kind === 'goal' ? 'z. B. 10 Seiten lesen' : 'Was steht an?' });

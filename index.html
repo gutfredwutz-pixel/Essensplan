@@ -2436,6 +2436,34 @@ html #tadd:not(.hidden)~#gear{margin-left:0}
 .stile.well .stl1{padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stile.well .sv{font-size:16px;padding:0}
 .stile.well .pluc{position:static;margin:0;width:26px;height:26px}.stile.well .pluc svg{width:15px;height:15px}
+
+/* ===== Fenster wie die Seiten (Jakob, 3. Dez. 2026): Abschnitte und Zeilen als graue Kästen ===== */
+html body #sheet .gbox{margin-left:0;margin-right:0}
+html body #sheet .gbox .box{background:#2C2C2E!important;border:0!important;border-radius:12px!important}
+/* Formular-Zeilen (Uhrzeit, Erinnern, Textfelder): jede ein Kasten, dicht untereinander */
+html body #sheet :is(.nwfold,label.nwsec,.nwrow){background:#1C1C1E;border-radius:16px;padding:13px 16px}
+html body #sheet .nwfold{padding:0 16px}
+html body #sheet .nwfold.on{padding-bottom:14px}
+html body #sheet .gbox :is(.slrow,.slgrp,.slopen,.sldone,.slideas,.slidea){background:#1C1C1E!important}
+html body #sheet .nwbody>:is(.nwfold,label.nwsec,.nwrow)+:is(.nwfold,label.nwsec,.nwrow){margin-top:-18px}
+html body #sheet :is(.nwfold,label.nwsec,.nwrow) .nwopts button{background:#2C2C2E}
+html body #sheet :is(.nwfold,label.nwsec,.nwrow) .nwopts button.on{background:#F2F2F4!important}
+html body #sheet label.nwsec :is(input,textarea){background:transparent}
+/* Gericht planen, Rezept, Gegessen */
+html body #sheet .fsec{background:#1C1C1E!important;border-radius:16px!important;padding:14px 16px 16px!important;margin:0 0 12px!important;box-shadow:none!important}
+html body #sheet .fsec h3{margin-top:0}
+html body #sheet .schip{background:#2C2C2E!important;border-radius:10px!important;box-shadow:none!important;color:#F2F2F4}
+html body #sheet .fsec .chip{border-radius:8px}
+html body #sheet .rsec{background:#1C1C1E;border-radius:16px;padding:14px 16px 10px;margin-bottom:12px}
+html body #sheet .rsec h3{margin-top:0}
+html body #sheet .dy .dygrp:not(.dyadd){background:#1C1C1E;border-radius:16px;padding:14px 16px 6px;margin:0 0 12px}
+html body #sheet .dy .dygrp:not(.dyadd) h3{margin-top:0}
+html body #sheet .dy .tpl.dim{border:0!important;background:#1C1C1E!important;color:#C7C7CC}
+html body #sheet .ln.dylink{margin-left:0;margin-right:0}
+html body #sheet .gbox.setbox{padding:14px 16px 12px}
+html body #sheet .gbox.setbox .setnote,html body #sheet .gbox.setbox .muted{text-align:left!important;margin-left:0!important;margin-right:0!important}
+html body #sheet .gbox.setbox .row button,html body #sheet .gbox .row .btn{border-radius:10px!important;background:#2C2C2E!important;color:#F2F2F4!important}
+html body #sheet .gbox.setbox+button.btn{margin-top:4px}
 </style>
 </head>
 <body data-tab="start">

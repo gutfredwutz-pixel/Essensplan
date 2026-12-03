@@ -1002,6 +1002,7 @@ function drawListBody() {
   }
   frag.push(...lowBlock(), ...ideasBlock());
   body.replaceChildren(...frag);
+  if (typeof boxify === 'function') boxify(body, true);
 }
 /* ---- Vorrat, der bald ausgeht (vorrat.js rechnet den Verbrauch aus Gegessen und Wochenplan) ---- */
 function lowBlock() {
@@ -1526,6 +1527,7 @@ function openSheet(title, content) {
   sheetBack = null;
   const s = $('#sheet'); const ov = $('#ov'); const was = ov.classList.contains('on'); s.classList.remove('haspic', 'fixh', 'chsheet', 'shop');
   s.replaceChildren(h('div', { class: 'grab' }), h('div', { class: 'shead' }, h('h2', { text: title }), h('button', { class: 'ib xclose', 'aria-label': 'Schließen', onclick: closeSheet }, ic('xmark'))), ...content.filter(Boolean));
+  if (typeof sheetBoxify === 'function') sheetBoxify(s);
   s.style.transition = ''; s.style.transform = ''; ov.style.removeProperty('--ovo'); ov.classList.remove('out');
   s.classList.toggle('full', !!topSheet); ov.classList.add('on'); s.scrollTop = 0; lockBody(true); barColor();
   if (!was) { sheetAt = Date.now(); s.classList.remove('rise'); void s.offsetWidth; s.classList.add('rise'); }
