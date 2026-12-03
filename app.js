@@ -60,8 +60,8 @@ function onLong(el, fn) {
   return el;
 }
 // Menü als schlichte Textzeilen von unten (Apple-Sheet), letzte Zeile darf rot sein (Löschen)
-function actionSheet(title, acts) {
-  openSheet(title, [h('div', { class: 'acts' }, ...acts.filter(Boolean).map(([label, fn, cls]) => h('button', { class: 'act' + (cls ? ' ' + cls : ''), onclick: () => { closeSheet(); fn(); } }, label)))]);
+function actionSheet(title, acts, kind) {
+  openSheet(title, [h('div', { class: 'acts' + (kind ? ' ' + kind : '') }, ...acts.filter(Boolean).map(([label, fn, cls]) => h('button', { class: 'act' + (cls ? ' ' + cls : ''), onclick: () => { closeSheet(); fn(); } }, label)))]);
 }
 function svgEl(markup) { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; }
 const norm = s => (s || '').toLowerCase().trim().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ');
@@ -568,7 +568,7 @@ function renderHead() {
   const gr = $('#gear'); if (gr && !gr.firstChild) gr.append(ic('gear')); if (gr) gr.classList.toggle('hidden', !household); // Einstellungen auf jeder Seite (Jakob, 3. Dez. 2026)
   const ct = $('#cart'); if (ct) { if (!ct.firstChild) ct.append(svgEl('<svg class="ti" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>')); ct.classList.toggle('hidden', !FOOD.includes(tab)); }
   // Plus oben rechts (Jakob, 3. Dez. 2026): weißer Kreis, schwarzes Plus, auf jeder Seite außer News; was es tut: headPlus in start.js
-  const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || !['start', 'stat', 'todo', 'cal', 'rec', 'pan'].includes(tab)); ta.setAttribute('aria-label', { todo: 'Neues To-do', cal: 'Gericht planen', rec: 'Neues Rezept', pan: 'In den Vorrat' }[tab] || 'Eintragen'); }
+  const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || !['start', 'stat', 'todo'].includes(tab)); ta.setAttribute('aria-label', tab === 'todo' ? 'Neues To-do' : 'Eintragen'); } // Essen: nur Wagen und Zahnrad (Jakob, 3. Dez. 2026, spät)
   document.body.dataset.tab = tab;
 }
 function renderTabs() {
@@ -1329,7 +1329,7 @@ function renderRec() {
     const viewSw = h('span', { class: 'rvsw' }, ...[['tiles', 'Kacheln'], ['list', 'Liste']].flatMap(([k, l], i) => [i ? h('span', { class: 'sl', text: ' / ' }) : null, h('button', { class: recView === k ? 'on' : '', onclick: () => { recView = k; LS.set('ep_recview', k); draw(); } }, l)]).filter(Boolean));
     vrow.replaceChildren(h('span', { text: filtering ? (res.length === 1 ? '1 Rezept' : `${res.length} Rezepte`) : `${recipes.length} Rezepte` }), viewSw);
     vrow.classList.toggle('hidden', !recipes.length);
-    if (!recipes.length) return body.replaceChildren(emptyArt('Noch keine Rezepte'));
+    if (!recipes.length) return body.replaceChildren(emptyArt('Noch keine Rezepte'), h('div', { class: 'gbox recnew' }, h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: openRecPlus }, h('span', { class: 'tx', text: 'Neues Rezept' }), h('span', { class: 'chev', text: '›' })))));
     if (filtering) return body.replaceChildren(res.length ? (recView === 'tiles' ? listOf(res, true) : h('div', { class: 'gbox' }, listOf(res, false))) : grey('Nichts gefunden'));
     // Oft gekocht (sonst Favoriten)
     let often = recSort(recipes.filter(r => recFreq(r) > 0)).slice(0, 5), oftenT = 'Oft gekocht';
@@ -1351,6 +1351,8 @@ function renderRec() {
       }
       out.push(box);
     }
+    // Kein Plus oben im Essen-Bereich (Jakob, 3. Dez. 2026, spät): Neues Rezept als letzte Zeile
+    out.push(h('div', { class: 'gbox recnew' }, h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: openRecPlus }, h('span', { class: 'tx', text: 'Neues Rezept oder Meal Prep' }), h('span', { class: 'chev', text: '›' })))));
     body.replaceChildren(...out);
     if (typeof boxify === 'function') boxify(body);
   };
@@ -1601,21 +1603,36 @@ function openDay(ds, focus) {
   const planned = h('div', { class: 'planned' });
   if (list.length) list.forEach(p => { const r = recipeOf(p); const kc = r ? kcalText(r, 'total') : ''; planned.append(h('div', { class: 'chip' + (p.recipeId ? '' : ' free'), onclick: () => openPlan(p) }, dot(p.by), h('span', { class: 't', text: p.title }), p.prep ? h('span', { class: 'm prep', text: 'Mealprep' }) : p.meal ? h('span', { class: 'm', text: p.meal }) : null, kc ? h('span', { class: 'kc', text: kc }) : null)); });
   else planned.append(h('div', { class: 'empty', text: 'nichts geplant' }));
-  const inp = h('input', { class: 'inp', placeholder: 'Rezept wählen oder Gericht eintippen', autocomplete: 'off', enterkeyhint: 'done' });
+  // Jakob (3. Dez. 2026, spät): Feld ohne Platzhaltertext, darunter immer die Rezepte (nach Häufigkeit, beim Tippen gefiltert),
+  // alles auf einer Linie; Antippen eines Rezepts wählt es aus, „Eintragen“ trägt ein.
+  const inp = h('input', { class: 'dpin', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'Was gibt es?' });
   const meal = mealSelect('');
+  let sel = null;
   const add = async (title, recipe) => {
     title = cap(title); if (!title) return;
     const r = recipe || recipes.find(x => norm(x.title) === norm(title));
     closeSheet();
     await addPlan({ date: ds, meal: meal.value, title: r ? r.title : title, recipeId: r ? r.id : null });
   };
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(inp.value); } });
-  const sg = attachSuggest(inp, s => add(s.name, s.recipe), { source: recipeSuggestions });
+  const rl = h('div', { class: 'dprec' });
+  const drawRec = () => {
+    const q = norm(inp.value);
+    if (sel && norm(sel.title) !== q) sel = null;
+    let l = recSort(recipes.filter(r => !q || norm(r.title).includes(q) || q.split(' ').every(w => norm(r.title).includes(w)))).slice(0, 6);
+    if (sel && !l.includes(sel)) l = [sel, ...l.slice(0, 5)];
+    rl.replaceChildren(...l.map(r => { const n = recFreq(r);
+      return lrow({ class: 'lr tap' + (r === sel ? ' on' : ''), onclick: () => { sel = r === sel ? null : r; inp.value = sel ? sel.title : ''; drawRec(); } },
+        h('span', { class: 'tx', text: r.title }), n ? h('span', { class: 'n', text: `${n}×` }) : null); }));
+    rl.classList.toggle('hidden', !l.length);
+  };
+  inp.addEventListener('input', drawRec);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(inp.value, sel); } });
+  drawRec();
   openSheet(longDate(ds), [
     list.length ? h('div', { class: 'fsec' }, h('h3', { text: 'Geplant' }), planned) : null,
-    h('div', { class: 'fsec' }, h('h3', { text: list.length ? 'Noch etwas dazu' : 'Was gibt es?' }), inp, sg.box,
-      h('div', { class: 'muted', style: 'margin:14px 4px 8px;font-size:13px', text: 'Mahlzeit, wenn du magst' }), meal,
-      h('button', { class: 'btn grad', style: 'width:100%;margin-top:16px', onclick: () => add(inp.value) }, 'Eintragen')),
+    h('div', { class: 'fsec dplan' }, h('h3', { text: list.length ? 'Noch etwas dazu' : 'Was gibt es?' }), inp, rl,
+      h('div', { class: 'dplbl', text: 'Mahlzeit (optional)' }), meal,
+      h('button', { class: 'btn grad dpok', onclick: () => add(inp.value, sel) }, 'Eintragen')),
     h('button', { class: 'btn s', style: 'width:100%', onclick: () => openRecipe({ title: cap(inp.value), ingredients: [], steps: [], servings: '2' }, { planDate: ds, meal: meal.value }) }, 'Neues Rezept erstellen')]);
   if (focus) setTimeout(() => inp.focus(), 250);
 }

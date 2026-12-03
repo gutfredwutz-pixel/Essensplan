@@ -127,7 +127,8 @@ PAGES.pan = function () {
     cart.length ? h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: cartToPantry }, h('span', { class: 'tx', text: 'Alles in den Vorrat' }), h('span', { class: 'chev', text: '›' }))) : null,
     secHead('Standard-Produkte'),
     h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Standard-Produkte'; openTop('set'); } }, h('span', { class: 'tx', text: myFoods.length ? myFoods.slice(0, 3).map(p => p.alias ? p.alias.split(/[,;]/)[0].trim() : p.name).join(', ') + (myFoods.length > 3 ? ' …' : '') : 'Deine Produkte anlegen, z. B. dein Skyr' }), h('span', { class: 'n', text: myFoods.length ? String(myFoods.length) : '' }), h('span', { class: 'chev', text: '›' }))),
-    secHead('Zu Hause', pantry.length ? String(pantry.length) : null),
+    // Kein Plus oben im Essen-Bereich (Jakob, 3. Dez. 2026, spät): Plus-Kreis an der Überschrift
+    h('div', { class: 'sh shplus' }, h('span', { class: 'st', text: 'Zu Hause' }), pantry.length ? h('span', { text: String(pantry.length) }) : null, h('button', { class: 'pluc', 'aria-label': 'In den Vorrat', onclick: e => { e.stopPropagation(); openPantryAdd(); } }, svgEl(PLUS_SVG))),
     h('div', { class: 'ln pantry' }, ...(rows.length ? rows : [lrow({ class: 'lr tap addr', onclick: () => openPantryAdd() }, plusDot(), h('span', { class: 'tx', text: 'Was ist da?' }))])),
     !pantry.length ? h('div', { class: 'greytxt', text: 'Abgehakte Sachen aus der Einkaufsliste kannst du mit einem Tipp übernehmen.' }) : null);
 };

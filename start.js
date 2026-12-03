@@ -466,9 +466,9 @@ function kcalRing() {
   const pp = d.tot[1] / refs[1][0] * 100;
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
-  // Jakob (3. Dez. 2026): Plus mittig in der oberen Hälfte des Kreises, Kalorien mittig in der unteren. Kreis = Essen eintragen, Makros = Nährwerte des Tages
+  // Jakob (3. Dez. 2026, spät): im Kreis nur noch die Kalorien, eintragen geht über das Plus oben. Kreis = Essen eintragen, Makros = Nährwerte des Tages
   return [h('div', { class: 'skcal sqb' },
-    h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'kru' }, plusDot()), h('div', { class: 'krl' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
+    h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'krl krm' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
     h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', 'lg'), mac(2, 'Fett', 'lg'), mac(3, 'Kohlenh.', 'lg')))];
 }
 // Überschrift mit weißem Kreis und schwarzem Plus rechts = eintragen (Jakob, Dez. 2026)
@@ -558,14 +558,12 @@ PAGES.start = function () {
 // Plus oben rechts im Kopf (Jakob, 3. Dez. 2026): immer weißer Kreis mit schwarzem Plus, macht je Seite das Naheliegende
 function quickAdd() {
   const t = today();
+  // Jakob (3. Dez. 2026, spät): die einzelnen Punkte sichtbar voneinander getrennt (feine Linie, Kreis mit Plus rechts)
   actionSheet('Eintragen', [['Gegessen', () => openDiary(me(), t, render)], ['Schlaf', () => openSleep()], ['Training', () => openTraining()], ['Gewicht', () => openWeight()],
-    typeof openBefinden === 'function' ? ['Wellbeing', () => openBefinden(t)] : null, ['To-do', () => openNew('todo')]]);
+    typeof openBefinden === 'function' ? ['Wellbeing', () => openBefinden(t)] : null, ['To-do', () => openNew('todo')]], 'sep');
 }
 function headPlus() {
   if (tab === 'todo') return openNew('todo', planSub === 'cal' && calSel ? calSel : undefined);
-  if (tab === 'cal') return openDay(weekSel || ymd(new Date()), true);
-  if (tab === 'rec') return openRecPlus();
-  if (tab === 'pan') return typeof openPantryAdd === 'function' ? openPantryAdd() : null;
   quickAdd();
 }
 // Seiten in graue Kästen gliedern wie Start (Jakob, 3. Dez. 2026): ab jeder Überschrift bis zur nächsten ein Kasten.
@@ -659,7 +657,7 @@ function calSwipe(el, fn) {
 function calLine(x, ds) {
   const done = isDone(x, ds), c = catColor(x.cat);
   return h('div', { class: 'cline' + (done ? ' done' : ''), onclick: e => { e.stopPropagation(); openTodo(x); } },
-    h('i', { style: c ? `background:${c}` : '' }), h('span', { class: 'ct' }, x.time ? h('span', { class: 'cm', text: x.time + ' ' }) : null, x.text));
+    h('i', { style: c ? `border-color:${c}` : '' }), h('span', { class: 'ct' }, x.time ? h('span', { class: 'cm', text: x.time + ' ' }) : null, x.text));
 }
 function planCal() {
   const t = today();

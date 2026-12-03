@@ -51,6 +51,12 @@ SHEETS = [
   ('produkt', "openProductSheet({name:'Skyr',v:Object.values(NUTRI)[0]})"),
   ('papierkorb', "openTrash()"),
   ('plan_tag', "openPlanDay(today())"),
+  ('schnell', "goTab('start');quickAdd()"),
+  ('tab_woche', "closeSheet();goTab('cal')"),
+  ('tab_kalender', "closeSheet();planSub='cal';calMode='week';goTab('todo');renderHead();render()"),
+  ('tag_plan_wahl', "openDay(today());setTimeout(()=>{const i=document.querySelector('.dpin');i.value='häh';i.dispatchEvent(new Event('input'));document.querySelectorAll('.dprec .lr')[1].click();document.querySelectorAll('.mealseg button')[1].click()},300)"),
+  ('tab_rezepte', "closeSheet();recView='list';goTab('rec')"),
+  ('tab_vorrat', "closeSheet();goTab('pan')"),
 ]
 
 async def main():
