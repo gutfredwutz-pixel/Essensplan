@@ -58,8 +58,9 @@ function mkValue(m) { return m.unit === 'Punkte' ? `${fmt1(m.value, 0)} Punkte` 
 function mkPct(m) { return `${m.chg >= 0 ? '+' : '−'}${fmt1(Math.abs(m.chg), 1)} %`; }
 function mkAbsTxt(m) { const a = Math.abs(m.abs == null ? 0 : m.abs), sg = m.chg >= 0 ? '+' : '−'; return m.unit === 'Punkte' ? `${sg}${fmt1(a, 0)} Pkt.` : `${sg}${fmt1(a, a >= 100 ? 0 : 2)} €`; }
 function mkRow(m) {
-  return lrow({ class: 'lr tap', onclick: () => openMarket(m) }, h('span', { class: 'tx', text: m.name }), h('span', { class: 'n', text: mkValue(m) }),
-    h('span', { class: 'chg ' + (m.chg >= 0 ? 'up' : 'dn'), text: mkPct(m) }));
+  // Nur die Prozente öffnen die Erklärung, warum sich der Kurs bewegt hat (Jakob, Dez. 2026)
+  return lrow({ class: 'lr' }, h('span', { class: 'tx', text: m.name }), h('span', { class: 'n', text: mkValue(m) }),
+    h('button', { class: 'chg tap ' + (m.chg >= 0 ? 'up' : 'dn'), type: 'button', onclick: () => openMarket(m) }, mkPct(m), h('span', { class: 'chev', text: '›' })));
 }
 // Größte Bewegungen im DAX: eingeklappt, Antippen klappt auf (gemerkt)
 let mvOpen = LS.get('ep_mvopen') === '1';
@@ -84,11 +85,11 @@ function openMarket(m) {
   openSheet(m.name, [h('div', { class: 'art mkart' },
     h('div', { class: 'mkbig' }, h('b', { text: mkValue(m) }), h('span', { class: 'chg ' + (m.chg >= 0 ? 'up' : 'dn'), text: `${mkPct(m)} / ${mkAbsTxt(m)}` })),
     h('div', { class: 'ntm', text: 'Veränderung zum Vortag' }),
+    m.why ? h('div', { class: 'asub', text: 'Warum?' }) : null,
+    m.why ? h('p', { text: m.why }) : h('p', { class: 'apay', text: 'Für heute gibt es keine Erklärung.' }),
     t.length > 5 ? h('div', { class: 'asub', text: 'Letzter Monat' }) : null,
     t.length > 5 ? sparkSvg(t, t[t.length - 1] >= t[0]) : null,
     mon != null ? h('div', { class: 'ntm', text: `${mon >= 0 ? '+' : '−'}${fmt1(Math.abs(mon), 1)} % in etwa einem Monat` }) : null,
-    m.why ? h('div', { class: 'asub', text: 'Warum?' }) : null,
-    m.why ? h('p', { text: m.why }) : null,
     m.note ? h('p', { class: 'apay', text: m.note + '.' }) : null)]);
 }
 function newsRow(it, s) {
