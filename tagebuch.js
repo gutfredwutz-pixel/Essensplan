@@ -44,7 +44,7 @@ function needsOf(pf) {
   const fat = oF || (oC ? Math.max(40, Math.round((kcal - P * 4 - oC * 4) / 9)) : Math.round(kcal * 0.3 / 9));
   const carb = oC || Math.max(80, Math.round((kcal - P * 4 - fat * 9) / 4));
   const M = { 0: [Math.round(kcal), 'Kalorien', 'kcal'], 2: [fat, 'Fett', 'g'], 3: [carb, 'Kohlenhydrate', 'g'] };
-  const L = { 7: [6, 'Salz', 'g'], 5: [Math.round(kcal * 0.1 / 4), 'Zucker', 'g'], 6: [Math.round(kcal * 0.1 / 9), 'Gesättigte Fette', 'g'] };
+  const L = { 7: [Math.round((6 + sp * 1.5 / 7) * 2) / 2, 'Salz', 'g'], 5: [Math.round(kcal * 0.1 / 4), 'Zucker', 'g'], 6: [Math.round(kcal * 0.1 / 9), 'Gesättigte Fette', 'g'] };
   return { kcal, R, L, M, bmr, pal, tdee, goalAdj, extra, bmi: w / Math.pow(hg / 100, 2), bfUsed: bf > 3 && bf < 60, pk, pAuto, ownMacros: !!(own('protG') || oC || oF) };
 }
 function avgNeeds() {
@@ -624,7 +624,7 @@ function tplPage(name) {
   const mine = vorlagen.filter(v => v.who === name).sort((a, b) => (a.created || 0) - (b.created || 0));
   return [h('div', { class: 'ln' }, ...mine.map(v => lrow({ class: 'lr col tap', onclick: () => tplEdit(name, v, '', refreshSet) },
       h('div', { class: 'top' }, h('span', { class: 'tx', text: v.name }), h('span', { class: 'chev', text: '›' })), h('div', { class: 'sub', text: v.text }))),
-    lrow({ class: 'lr tap addr', onclick: () => tplEdit(name, null, '', refreshSet) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))),
+    lrow({ class: 'lr tap addr', onclick: () => tplEdit(name, null, '', refreshSet) }, plusDot(), h('span', { class: 'tx', text: 'Neu' }))),
     h('div', { class: 'sheetnote', text: 'Zum Beispiel dein Standard-Frühstück. Im Eintragen-Fenster stehen sie als Knöpfe, ein Tipp trägt alles ein. Der Assistent kennt sie auch.' })];
 }
 // Vorlage anlegen oder ändern: Name und was drin ist (mit Mengen). Wie „Neu“ bei den To-dos:

@@ -128,9 +128,20 @@ PAGES.pan = function () {
     secHead('Standard-Produkte'),
     h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Standard-Produkte'; openTop('set'); } }, h('span', { class: 'tx', text: myFoods.length ? myFoods.slice(0, 3).map(p => p.alias ? p.alias.split(/[,;]/)[0].trim() : p.name).join(', ') + (myFoods.length > 3 ? ' …' : '') : 'Deine Produkte anlegen, z. B. dein Skyr' }), h('span', { class: 'n', text: myFoods.length ? String(myFoods.length) : '' }), h('span', { class: 'chev', text: '›' }))),
     secHead('Zu Hause', pantry.length ? String(pantry.length) : null),
-    h('div', { class: 'ln pantry' }, addRow('Was ist da? z. B. Reis, 6 Eier', s => addPantry(s)), ...rows),
+    h('div', { class: 'ln pantry' }, ...(rows.length ? rows : [lrow({ class: 'lr tap addr', onclick: () => openPantryAdd() }, plusDot(), h('span', { class: 'tx', text: 'Was ist da?' }))])),
     !pantry.length ? h('div', { class: 'greytxt', text: 'Abgehakte Sachen aus der Einkaufsliste kannst du mit einem Tipp übernehmen.' }) : null);
 };
+
+// Plus oben im Vorrat (Jakob, 3. Dez. 2026): Feld ohne Kasten, Enter übernimmt, Fenster bleibt für weitere Sachen offen
+function openPantryAdd() {
+  const inp = h('input', { class: 'nwtxt', placeholder: 'z. B. Reis, 6 Eier', autocomplete: 'off', enterkeyhint: 'done' });
+  const done = h('div', { class: 'ln' });
+  inp.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = inp.value.trim(); if (!v) return closeSheet();
+    v.split(/\s*(?:,|\bund\b)\s*/).filter(Boolean).forEach(x => { addPantry(x); done.prepend(lrow({ class: 'lr' }, h('span', { class: 'tx', text: cap(x) }), h('span', { class: 'n', text: 'im Vorrat' }))); });
+    inp.value = ''; });
+  openSheet('In den Vorrat', [inp, done]);
+  setTimeout(() => inp.focus(), 300);
+}
 
 /* ---------- Gewohnheiten: was du oft isst, kochst und kaufst (letzte 30 Tage) ---------- */
 function habits() {
