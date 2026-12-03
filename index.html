@@ -2118,6 +2118,23 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .chbox.dict .chpic,.chbox.dict .chmic,.chbox.dict .chsp{display:none}
 .chbox.wait .chwave i{opacity:.35}
 .chbox .chsend{margin:0}
+/* To-do-Fenster (Dez. 2026): Zeilen mit Wert rechts, Auswahl klappt beim Antippen auf */
+html .nwline{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0;font:inherit;color:inherit;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html .nwline .nwlbl{font-size:16.5px;color:#C7C7CC}
+html .nwval{font-size:16.5px;color:#F2F2F4;font-weight:550}
+html .nwt>.nwbody>.nwsec>.nwlbl{font-size:16.5px;color:#C7C7CC}
+html .nwfold .nwval::after,html label.nwline .nwval::after{content:' ›';color:#8E8E93;font-weight:400}
+html .nwfold.on .nwval::after{content:''}
+html .nwfold.on{gap:14px}
+html .nwdel.nwsoft{color:#8E8E93;margin-top:-6px}
+.tipwk{font-size:15px;line-height:1.4;color:#8E8E93;margin:-6px 0 12px;padding:0 4px}
+/* Assistent (Dez. 2026): nur der Verlauf scrollt, Kopf mit „Neuer Chat“ bleibt oben; dort lässt sich das Fenster immer wegwischen */
+.sheet.chsheet{overflow:hidden!important}
+.sheet.chsheet>.chwrap{flex:1 1 auto!important;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -22px;padding:0 22px}
+.sheet.chsheet .grab{position:relative!important}
+.sheet.chsheet .shead{margin-bottom:8px}
+.sheet.chsheet .chclear{color:#F2F2F4;font-weight:550}
+.cm.a{padding-right:0}
 </style>
 </head>
 <body data-tab="start">
@@ -2144,7 +2161,6 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="lib/tesseract/tesseract.min.js"></script>
 <script src="foods.js"></script>
 <script src="icons.js"></script>
 <script src="nutrition.js"></script>

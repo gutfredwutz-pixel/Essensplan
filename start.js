@@ -32,19 +32,27 @@ function dayPicker(d, onChange) {
   const di = h('input', { class: 'inp', type: 'date', value: d, max: today(), onchange: e => onChange(e.target.value || today()) });
   return di;
 }
+// Schlaf eintragen (Jakob, Dez. 2026): Nacht als Wochentag wählen („Nacht auf Montag“) statt Datumsfeld
 function openSleep(d0) {
   let d = d0 || today();
   const draw = () => {
     const s = sleepOf(d) || {};
-    const save = () => { if (bi.value && wi.value) db.collection('sleep').doc(`${slug(me())}_${d}`).set({ who: me(), date: d, bed: bi.value, wake: wi.value }); };
-    const bi = h('input', { class: 'inp', type: 'time', value: s.bed || '23:30', onchange: save });
-    const wi = h('input', { class: 'inp', type: 'time', value: s.wake || '07:00', onchange: save });
-    openSheet('Schlaf', [h('div', { class: 'form' },
-      h('label', { class: 'fl' }, h('span', { text: 'Nacht auf' }), dayPicker(d, v => { d = v; draw(); })),
-      h('div', { class: 'sheetnote', text: `Von ${WDL[addDays(parseYmd(d), -1).getDay()]} auf ${WDL[parseYmd(d).getDay()]}. Wie in Apple Health zählt eine Nacht zu dem Tag, an dem du aufwachst.` }),
-      h('label', { class: 'fl' }, h('span', { text: 'Eingeschlafen' }), bi),
-      h('label', { class: 'fl' }, h('span', { text: 'Aufgewacht' }), wi),
-      h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig'))]);
+    let bed = s.bed || '23:30', wake = s.wake || '07:00';
+    const save = () => db.collection('sleep').doc(`${slug(me())}_${d}`).set({ who: me(), date: d, bed, wake });
+    const nights = [...Array(6)].map((_, i) => ymd(addDays(new Date(), -i)));
+    if (!nights.includes(d)) nights.push(d);
+    const tline = (lbl, val, set) => h('label', { class: 'nwsec nwrow nwline' }, h('span', { class: 'nwlbl', text: lbl }), h('span', { class: 'nwval', text: val }),
+      h('input', { type: 'time', class: 'nwhide', value: val, onchange: e => { if (e.target.value) { set(e.target.value); save(); draw(); } } }));
+    const sc = $('#sheet').scrollTop, was = $('#ov').classList.contains('on') && $('#sheet').querySelector('.slp');
+    const content = [h('div', { class: 'nw nwt slp' }, h('div', { class: 'nwbody' },
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Nacht auf' }),
+        h('div', { class: 'nwopts' }, ...nights.map(n => h('button', { class: n === d ? 'on' : '', onclick: () => { d = n; draw(); } }, nights.length > 6 && n === nights[6] ? shortDate(n) : WDL[parseYmd(n).getDay()]))),
+        h('div', { class: 'nwnote', text: `Von ${WDL[addDays(parseYmd(d), -1).getDay()]} auf ${WDL[parseYmd(d).getDay()]}${d === today() ? ', also letzte Nacht' : ''}` + (s.bed ? '' : '. Noch nicht eingetragen.') })),
+      tline('Eingeschlafen', bed, v => { bed = v; }),
+      tline('Aufgewacht', wake, v => { wake = v; }),
+      h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig')))];
+    if (was) { $('#sheet').replaceChildren(...$('#sheet').children[0] ? [$('#sheet').children[0], $('#sheet').children[1]] : [], ...content); $('#sheet').scrollTop = sc; }
+    else openSheet('Schlaf', content);
   };
   draw();
 }
@@ -144,61 +152,57 @@ function todoMenu(x) {
 function addRow(ph, onAdd, kind) {
   return lrow({ class: 'lr tap addr', onclick: () => openNew(kind) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: ph }));
 }
-// Neues To-do oder Ziel: großes Textfeld ohne Kasten, Auswahl als Text; speichert sich sofort beim Tippen
-function openNew(kind0, date0) {
-  let kind = kind0 || 'todo', when = !date0 || date0 === today() ? 'heute' : date0 === ymd(addDays(new Date(), 1)) ? 'morgen' : 'datum', date = date0 || today(), time = '', repeat = '', saved = false;
-  const docId = 'n' + Date.now().toString(36);
-  const ti = h('input', { class: 'nwin', placeholder: 'Was steht an?', enterkeyhint: 'done', autocomplete: 'off' });
-  const col = () => db.collection(kind === 'goal' ? 'goals' : 'todos').doc(docId);
-  const save = () => {
+// Ein Fenster für neue und bestehende To-dos (Jakob, Dez. 2026: vorher zwei verschiedene, zu viele Knöpfe).
+// Oben der Text, darunter Wann als drei Knöpfe; Uhrzeit, Erinnern und Wiederholen als Zeilen mit Wert rechts,
+// die Auswahl klappt erst beim Antippen auf. Speichert sich beim Tippen.
+function openNew(kind0, date0) { todoSheet(null, { kind: kind0, date: date0 }); }
+function openTodo(x) { todoSheet(x); }
+function todoSheet(x0, o = {}) {
+  const isNew = !x0, docId = x0 ? x0.id : 'n' + Date.now().toString(36);
+  let kind = o.kind === 'goal' ? 'goal' : 'todo', open = null, saved = !isNew;
+  const x = x0 || { who: me(), text: '', date: o.date || today(), time: '', repeat: '', done: false, doneOn: '', doneDays: {}, created: Date.now() };
+  const ti = h('input', { class: 'nwin', value: x.text || '', placeholder: 'Was steht an?', enterkeyhint: 'done', autocomplete: 'off' });
+  const saveNew = () => {
     const v = cap(ti.value.trim());
     if (!v) { if (saved) { db.collection('todos').doc(docId).delete(); db.collection('goals').doc(docId).delete(); saved = false; } return; }
-    if (kind === 'goal') { db.collection('todos').doc(docId).delete(); col().set({ who: me(), title: v, days: {}, created: Date.now() }); }
-    else { db.collection('goals').doc(docId).delete(); col().set({ who: me(), text: v, date, time, repeat, done: false, doneOn: '', doneDays: {}, created: Date.now() }); }
+    if (kind === 'goal') { if (saved) db.collection('todos').doc(docId).delete(); db.collection('goals').doc(docId).set({ who: me(), title: v, days: {}, created: x.created }); }
+    else { if (saved) db.collection('goals').doc(docId).delete(); db.collection('todos').doc(docId).set(Object.assign({}, x, { text: v })); }
     saved = true;
   };
-  let tmr = 0; ti.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(save, 400); });
-  ti.addEventListener('keydown', e => { if (e.key === 'Enter') { save(); closeSheet(); } });
+  const up = part => { Object.assign(x, part); if (isNew) saveNew(); else db.collection('todos').doc(docId).update(part); };
+  let tmr = 0;
+  ti.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { if (isNew) saveNew(); else if (ti.value.trim()) up({ text: cap(ti.value.trim()) }); }, 400); });
+  ti.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(tmr); if (isNew) saveNew(); else if (ti.value.trim()) up({ text: cap(ti.value.trim()) }); ti.blur(); if (isNew) closeSheet(); } });
   const opts = (list, cur, fn) => h('div', { class: 'nwopts' }, ...list.map(([k, l]) => h('button', { class: k === cur ? 'on' : '', onclick: () => fn(k) }, l)));
   const body = h('div', { class: 'nwbody' });
-  const di = h('input', { type: 'date', class: 'nwhide', value: ymd(addDays(new Date(), 2)), onchange: e => { if (e.target.value) { date = e.target.value; when = 'datum'; draw(); save(); } } });
-  const hi = h('input', { type: 'time', class: 'nwtime', value: time, onchange: e => { time = e.target.value; save(); } });
+  const tm = () => ymd(addDays(new Date(), 1));
+  // Zeile mit Wert rechts; Antippen klappt die Auswahl darunter auf
+  const fold = (key, label, val, el) => h('div', { class: 'nwsec nwfold' + (open === key ? ' on' : '') },
+    h('button', { class: 'nwrow nwline', type: 'button', onclick: () => { open = open === key ? null : key; draw(); } }, h('span', { class: 'nwlbl', text: label }), h('span', { class: 'nwval', text: val })),
+    open === key ? el : null);
   const draw = () => {
-    const dl = when === 'datum' ? shortDate(date) : 'Datum';
+    const d = x.date || today(), when = d === today() ? 'heute' : d === tm() ? 'morgen' : 'datum';
+    const di = h('input', { type: 'date', class: 'nwhide', value: d, onchange: e => { if (e.target.value) { up({ date: e.target.value, done: false, doneOn: '', ord: null }); draw(); } } });
+    const hi = h('input', { type: 'time', class: 'nwhide', value: x.time || '', onchange: e => { up({ time: e.target.value || '' }); draw(); } });
+    const rem = x.remind === undefined || x.remind === '' ? '15' : String(x.remind);
+    const remL = (REMIND.find(r => r[0] === rem) || ['', '15 Min.'])[1];
     body.replaceChildren(...[
-      opts([['todo', 'To-do'], ['goal', 'Ziel']], kind, k => { kind = k; draw(); save(); }),
+      isNew ? opts([['todo', 'To-do'], ['goal', 'Ziel']], kind, k => { kind = k; draw(); saveNew(); }) : null,
       kind === 'goal' ? h('div', { class: 'nwnote', text: 'Ziele hakst du jeden Tag ab, die Punkte zeigen deine Woche.' }) : null,
-      kind === 'todo' ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }),
-        h('div', { class: 'nwopts' }, ...[['heute', 'Heute'], ['morgen', 'Morgen']].map(([k, l]) => h('button', { class: when === k ? 'on' : '', onclick: () => { when = k; date = k === 'heute' ? today() : ymd(addDays(new Date(), 1)); draw(); save(); } }, l)),
-          h('label', { class: 'nwdate' + (when === 'datum' ? ' on' : '') }, dl, di))) : null,
-      kind === 'todo' ? h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: 'Uhrzeit' }), hi) : null,
-      kind === 'todo' ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wiederholen' }), opts(REPEAT, repeat, k => { repeat = k; draw(); save(); })) : null].filter(Boolean));
+      kind === 'todo' ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: x.repeat ? 'Ab' : 'Wann' }),
+        h('div', { class: 'nwopts' }, ...[['heute', 'Heute', today()], ['morgen', 'Morgen', tm()]].map(([k, l, ds]) => h('button', { class: when === k ? 'on' : '', onclick: () => { up({ date: ds, done: false, doneOn: '', ord: null }); draw(); } }, l)),
+          h('label', { class: 'nwdate' + (when === 'datum' ? ' on' : '') }, when === 'datum' ? shortDate(d) : 'Datum', di))) : null,
+      kind === 'todo' ? h('label', { class: 'nwsec nwrow nwline' }, h('span', { class: 'nwlbl', text: 'Uhrzeit' }), h('span', { class: 'nwval', text: x.time || 'Keine' }), hi) : null,
+      kind === 'todo' && x.time ? fold('rem', 'Erinnern', rem === 'off' ? 'Nicht' : rem === '0' ? 'Zur Uhrzeit' : remL + ' vorher', opts(REMIND, rem, k => { open = null; up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
+      kind === 'todo' ? fold('rep', 'Wiederholen', repLabel(x.repeat || ''), opts(REPEAT, x.repeat || '', k => { open = null; up({ repeat: k }); draw(); })) : null,
+      x.time && kind === 'todo' ? h('button', { class: 'nwdel nwsoft', onclick: () => { up({ time: '' }); draw(); } }, 'Uhrzeit entfernen') : null,
+      !isNew ? h('button', { class: 'nwdel', onclick: () => { db.collection('todos').doc(docId).delete(); closeSheet(); } }, 'Löschen') : null].filter(Boolean));
   };
   draw();
-  openSheet(kind === 'goal' ? 'Neues Ziel' : 'Neu', [h('div', { class: 'nw' }, ti, body)]);
-  setTimeout(() => ti.focus(), 250);
+  openSheet(isNew ? 'Neu' : 'To-do', [h('div', { class: 'nw nwt' }, ti, body)]);
+  if (isNew) setTimeout(() => ti.focus(), 250);
 }
 function addTodo(text, date) { db.collection('todos').doc().set({ who: me(), text, date: date || today(), time: '', repeat: '', done: false, doneOn: '', doneDays: {}, created: Date.now() }); }
-function openTodo(x) {
-  const up = o => { Object.assign(x, o); db.collection('todos').doc(x.id).update(o); };
-  const ti = h('input', { class: 'nwin', value: x.text, onchange: e => e.target.value.trim() && up({ text: cap(e.target.value.trim()) }) });
-  const di = h('input', { class: 'nwtime', type: 'date', value: x.date || today(), onchange: e => { up({ date: e.target.value || today() }); draw(); } });
-  const hi = h('input', { class: 'nwtime', type: 'time', value: x.time || '', onchange: e => { up({ time: e.target.value }); draw(); } });
-  const body = h('div', { class: 'nwbody' });
-  const opts = (list, cur, fn) => h('div', { class: 'nwopts' }, ...list.map(([k, l]) => h('button', { class: k === cur ? 'on' : '', onclick: () => fn(k) }, l)));
-  const draw = () => {
-    const cur = x.remind === undefined || x.remind === '' ? '15' : String(x.remind);
-    body.replaceChildren(...[
-      x.repeat ? null : h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }), opts([[today(), 'Heute'], [ymd(addDays(new Date(), 1)), 'Morgen'], [ymd(addDays(new Date(), 2)), 'Übermorgen']], x.date || today(), k => { up({ date: k, done: false, doneOn: '' }); di.value = k; draw(); })),
-      h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: x.repeat ? 'Ab' : 'Datum' }), di),
-      h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: 'Uhrzeit' }), hi),
-      x.time ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Erinnern, so lange vorher' }), opts(REMIND, cur, k => { up({ remind: k === 'off' ? 'off' : +k }); draw(); })) : null,
-      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wiederholen' }), opts(REPEAT, x.repeat || '', k => { up({ repeat: k }); draw(); })),
-      h('button', { class: 'nwdel', onclick: () => { db.collection('todos').doc(x.id).delete(); closeSheet(); } }, 'Löschen')].filter(Boolean));
-  };
-  draw();
-  openSheet('To-do', [h('div', { class: 'nw' }, ti, body)]);
-}
 
 /* ---------- Ziele ---------- */
 function weekDays() { const m = monday(new Date()); return [...Array(7)].map((_, i) => ymd(addDays(m, i))); }
@@ -602,7 +606,7 @@ function nutStats(days, home, opts) {
   const name = me(), pf = profiles[name];
   if (!pf) return [secHead('Nährstoffe'), lines(lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'add', text: 'Angaben machen, damit dein Bedarf berechnet wird' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
   const d = rangeData(name, days), refs = allRefs(needsOf(pf));
-  if (!d.n) return [(() => { const kh = secHead('Kalorien'); if (opts && opts.toggle) kh.append(h('button', { class: 'mtog qbox', onclick: () => { statNutDay = !statNutDay; render(); } }, statNutDay ? 'Heute' : opts.toggle)); return kh; })(), lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' }))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
+  if (!d.n) return [(() => { const kh = secHead('Kalorien'); if (opts && opts.toggle) kh.append(h('button', { class: 'mtog qbox', onclick: () => { statNutDay = !statNutDay; statNutOff = 0; render(); } }, statNutDay ? statDayLbl() : opts.toggle)); return kh; })(), (el => { if (opts && opts.swipe) { const w = h('div', { class: 'stswipe' }, el); daySwipe(w, w, opts.swipe, opts.swipeFwd); return w; } return el; })(lines(lrow({ class: 'lr tap', onclick: () => openDiary(name, days[days.length - 1], render) }, h('span', { class: 'add', text: 'Noch nichts gegessen eingetragen' })))), ...((opts && (opts.afterKcal || opts.afterNut)) || [])];
   const rows = {};
   for (const [, keys] of NUT_GROUPS) for (const i of keys) if (refs[i]) {
     const [ref, nm, unit] = refs[i], v = d.total[i] / d.n, pct = Math.round(v / ref * 100), st0 = nutState(i, pct);
@@ -613,7 +617,7 @@ function nutStats(days, home, opts) {
   const avgWord = statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt';
   const kh = secHead('Kalorien', opts && opts.toggle ? null : one ? null : avgWord);
   // Statistik: „Wochenschnitt“ antippen wechselt zu „Heute“ und zurück (Jakob, Dez. 2026)
-  if (opts && opts.toggle) kh.append(h('button', { class: 'mtog qbox', onclick: () => { statNutDay = !statNutDay; render(); } }, statNutDay ? 'Heute' : opts.toggle));
+  if (opts && opts.toggle) kh.append(h('button', { class: 'mtog qbox', onclick: () => { statNutDay = !statNutDay; statNutOff = 0; render(); } }, statNutDay ? statDayLbl() : opts.toggle));
   out.push(kh);
   // Ein Tag: der Block ist ein Knopf (Antippen = Gegessenes ändern), mehrere Tage: Antippen = Infos zum Bedarf
   const kc = h('div', { class: 'ln pad kcal tap' + (one ? ' box' : ''), onclick: one ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) },
@@ -647,6 +651,8 @@ function nutStats(days, home, opts) {
     ...group('fett', 'Ballaststoffe, Omega-3', grp([4, 23])),
     ...group('lim', 'Lieber nicht zu viel', grp([7, 5, 6]), true));
   const nh = secHead('Nährstoffe'); nh.classList.add('join'); out.push(nh, groups);
+  // Statistik im Tag-Modus: Kalorien und Nährstoffe lassen sich seitlich wischen, um den Tag zu wechseln (Jakob, Dez. 2026)
+  if (opts && opts.swipe) { const k0 = out.indexOf(kc), part = out.splice(k0, out.length - k0); const w = h('div', { class: 'stswipe' }, ...part); daySwipe(w, w, opts.swipe, opts.swipeFwd); out.push(w); }
   if (opts && opts.afterNut) out.push(...opts.afterNut);
   const menu = (title, val, fn) => lrow({ class: 'lr tap', onclick: fn }, h('span', { class: 'tx', text: title }), val, h('span', { class: 'chev', text: '›' }));
   if (!(opts && opts.noMore)) out.push(secHead('Mehr'), h('div', { class: 'ln menu' },
@@ -749,5 +755,31 @@ function openKcalInfo(days) {
   out.push(h('div', { class: 'links' }, h('button', { onclick: () => openProfileEdit(name, me0) }, 'Angaben ändern')));
   openSheet('Kalorien', out);
 }
-let statNutDay = false;
-PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(statNutDay ? [today()] : days, null, { afterNut: trainBars(days), toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }), ...goalStats(days)); };
+let statNutDay = false, statNutOff = 0;
+const statDayLbl = () => statNutOff === 0 ? 'Heute' : statNutOff === 1 ? 'Gestern' : shortDate(ymd(addDays(new Date(), -statNutOff)));
+// Seitlich wischen: nach rechts = Tag davor (dir 1), nach links = Tag danach (dir -1)
+function daySwipe(wrap, body, go, canFwd) {
+  let x0 = 0, y0 = 0, dx = 0, mode = null;
+  wrap.addEventListener('touchstart', e => { if (e.touches.length > 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = 'maybe'; }, { passive: true });
+  wrap.addEventListener('touchmove', e => {
+    if (!mode) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (mode === 'maybe') { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) mode = 'h'; else if (Math.abs(dy) > 8) { mode = null; return; } else return; }
+    e.preventDefault(); e.stopPropagation();
+    const d = dx < 0 && !canFwd() ? dx / 4 : dx;
+    body.style.transition = 'none'; body.style.transform = `translate3d(${d}px,0,0)`; body.style.opacity = String(Math.max(0.35, 1 - Math.abs(d) / 450));
+  }, { passive: false });
+  wrap.addEventListener('touchend', () => {
+    const m = mode; mode = null; if (m !== 'h') return;
+    const back = () => { body.style.transition = 'transform .25s, opacity .25s'; body.style.transform = ''; body.style.opacity = ''; };
+    const dir = dx > 60 ? 1 : dx < -60 && canFwd() ? -1 : 0; if (!dir) return back();
+    body.style.transition = 'transform .16s ease-in, opacity .16s'; body.style.transform = `translate3d(${dir * 60}px,0,0)`; body.style.opacity = '0';
+    setTimeout(() => go(dir), 150);
+  }, { passive: true });
+}
+function statSwipe(dir) {
+  statNutOff = Math.max(0, statNutOff + dir); render();
+  const w = document.querySelector('#main .stswipe'); if (!w) return;
+  w.style.transform = `translate3d(${-dir * 60}px,0,0)`; w.style.opacity = '0';
+  requestAnimationFrame(() => requestAnimationFrame(() => { w.style.transition = 'transform .2s ease-out, opacity .2s'; w.style.transform = ''; w.style.opacity = ''; }));
+}
+PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(statNutDay ? [ymd(addDays(new Date(), -statNutOff))] : days, null, { afterNut: trainBars(days), swipe: statNutDay ? statSwipe : null, swipeFwd: () => statNutOff > 0, toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }), ...goalStats(days)); };

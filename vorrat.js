@@ -149,8 +149,10 @@ function habits() {
 function gapState() {
   const name = me(); if (!name) return null;
   const pf = profiles[name], nd = pf ? needsOf(pf) : avgNeeds(), refs = allRefs(nd);
-  const days = [...Array(7)].map((_, i) => ymd(addDays(new Date(), i - 6)));
-  const d = rangeData(name, days); if (!d.n) return { refs, lack: [], none: true };
+  // Die letzten 7 ganzen Tage ohne heute (Jakob, Dez. 2026: heute fehlt oft noch das Abendessen); ohne Einträge dort mit heute
+  let days = [...Array(7)].map((_, i) => ymd(addDays(new Date(), i - 7))), d = rangeData(name, days);
+  if (!d.n) { days = [...Array(7)].map((_, i) => ymd(addDays(new Date(), i - 6))); d = rangeData(name, days); }
+  if (!d.n) return { refs, lack: [], none: true };
   const lack = [];
   for (const [, keys] of NUT_GROUPS) for (const i of keys) {
     if (MACRO.has(i) || LIMIT_KEYS.has(i) || !refs[i]) continue;
@@ -158,7 +160,7 @@ function gapState() {
   }
   lack.sort((a, b) => a.pct - b.pct);
   const t = dayIntake(name, today()), kcalOpen = t.logged ? Math.round(refs[0][0] - t.tot[0]) : null;
-  return { refs, lack: lack.slice(0, 5), kcalOpen };
+  return { refs, lack: lack.slice(0, 5), kcalOpen, n: d.n };
 }
 // Wie gut passt ein Lebensmittel (eine übliche Portion) zu den Lücken?
 function foodFit(name, st) {
@@ -175,7 +177,7 @@ function foodFit(name, st) {
   parts.sort((a, b) => b.pct - a.pct);
   return { name, g, score, parts };
 }
-const fitTxt = f => f.parts.slice(0, 2).map(x => x.nm).join(', ');
+const fitTxt = f => f.parts.length ? 'für ' + f.parts.slice(0, 2).map(x => x.nm).join(', ') : '';
 function buyCandidates(st) {
   // nur Alltägliches: feste Alltagsliste, gute Quellen daraus und was ihr ohnehin oft kauft oder esst
   const fam = habits().fam, every = new Set(EVERYDAY.map(canon)), names = new Set();
@@ -231,14 +233,18 @@ function foodTips() {
   if (!me()) return [];
   const st = gapState(); if (!st) return [];
   const out = [];
-  const soon = eatSoon(st).slice(0, 3), rec = pantryRecipes()[0], low = runningLow(), buy = [...low, ...(st.none ? [] : [jodTip(st), ...buyCandidates(st)].filter(Boolean).filter(f => !low.some(x => canon(x.name) === canon(f.name))))].slice(0, Math.max(3, Math.min(5, low.length)));
+  // Einkaufen: höchstens 2 Sachen, die ausgehen, dann was die Lücken der Woche füllt (vorher verdrängte der Vorrat die Vorschläge)
+  const soon = eatSoon(st).slice(0, 3), rec = pantryRecipes()[0], low = runningLow().slice(0, 2), gaps = st.none ? [] : [jodTip(st), ...buyCandidates(st)].filter(Boolean).filter(f => !low.some(x => canon(x.name) === canon(f.name))), buy = [...low, ...gaps.slice(0, 5 - low.length)];
   const meta = null; // offene Kalorien stehen schon im Kalorien-Block darüber
   const soonRows = soon.map(x => lrow({ class: 'lr tap', onclick: () => openPantryItem(x.p) },
     h('span', { class: 'tx', text: x.p.name }), h('span', { class: 'n', text: x.f && x.f.parts.length ? fitTxt(x.f) : agoTxt(x.d) }), h('span', { class: 'chev', text: '›' })));
   if (rec) soonRows.push(lrow({ class: 'lr tap', onclick: () => openRecipeView(rec.r) }, h('span', { class: 'tx', text: rec.r.title }), h('span', { class: 'n', text: `${rec.have} von ${rec.n} Zutaten da` }), h('span', { class: 'chev', text: '›' })));
   soonRows.push(lrow({ class: 'lr tap', onclick: () => openMealIdeas() }, h('span', { class: 'tx', text: 'Gericht-Ideen' }), h('span', { class: 'n', text: pantry.length ? 'mit deinem Vorrat' : '' }), h('span', { class: 'chev', text: '›' })));
   if (!pantry.length) soonRows.unshift(lrow({ class: 'lr tap', onclick: () => goTab('pan', 1) }, h('span', { class: 'add', text: 'Vorrat eintragen, dann passen die Vorschläge besser' })));
-  out.push(secHead('Bald essen', meta), h('div', { class: 'ln tipl' }, ...soonRows));
+  // Worauf sich die Vorschläge beziehen: Wochenschnitt, nicht heute
+  const why = st.lack.filter(l => !NO_FOOD_TIP.has(l.i)).slice(0, 3);
+  const wk = why.length ? h('div', { class: 'tipwk', text: `In den letzten ${st.n > 1 ? st.n + ' Tagen' : 'Tagen'} eher wenig: ` + why.map(l => `${l.nm} ${Math.round(l.pct)}\u00a0%`).join(', ') }) : null;
+  out.push(secHead('Bald essen', meta), wk, h('div', { class: 'ln tipl' }, ...soonRows));
   if (buy.length) out.push(secHead('Einkaufen'), h('div', { class: 'ln tipl' }, ...buy.map(buyRow)));
   return out;
 }
