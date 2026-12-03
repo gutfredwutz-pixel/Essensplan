@@ -2334,8 +2334,12 @@ async function transcribeLocal(file, onProg) {
   return text.trim();
 };
 
+let appUpdated = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => { });
+  // Neue Fassung liegt bereit: beim nächsten Wechsel weg von der App still neu laden (nicht mitten in einem offenen Fenster)
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') appUpdated = true; });
+  document.addEventListener('visibilitychange', () => { if (appUpdated && document.visibilityState === 'hidden' && !$('#ov').classList.contains('on')) location.reload(); });
   navigator.serviceWorker.addEventListener('message', e => { const q = e.data && e.data.type === 'open' && new URL(e.data.url).searchParams, u = q && q.get('tab'); if (u && PAGES[u]) { if (topSheet || $('#ov').classList.contains('on')) closeSheet(); goTab(u, 1); if (q.get('review')) setTimeout(() => openReview(), 300); } });
 }
 let openReviewAtStart = false;

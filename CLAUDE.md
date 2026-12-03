@@ -161,8 +161,8 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 ## Aufbau (Stand jetzt)
 
-- Tempo: `sw.js` holt App-Dateien frisch, nimmt aber nach 1,2 s ohne Antwort die gespeicherte Fassung (Cache `ep-app-v1`). Tesseract lädt erst bei Bedarf (`loadTesseract`).
-- Reines HTML/CSS/JS ohne Build-Schritt, gehostet über **GitHub Pages** (Branch `main`, Push = live nach ca. 1 Minute). Kein Service-Worker-Cache für App-Dateien; nach Änderungen App einmal ganz schließen.
+- Tempo (3. Dez. 2026): `sw.js` liefert App-Dateien sofort vom Gerät (Cache `ep-app-v2`), beim Öffnen holt der Hintergrund alle neu und tauscht sie gemeinsam aus (`refreshAll`, Vergleich über ETag); Neues gilt ab dem nächsten Öffnen, die App lädt still neu, sobald sie in den Hintergrund geht (`appUpdated`, nicht bei offenem Fenster). Vorher wartete jeder Start aufs Netz (bis 1,2 s je Datei) und auf Google Fonts; Schrift Inter liegt jetzt in `lib/inter.woff2`. Tesseract lädt erst bei Bedarf (`loadTesseract`).
+- Reines HTML/CSS/JS ohne Build-Schritt, gehostet über **GitHub Pages** (Branch `main`, Push = live nach ca. 1 Minute). Nach Änderungen kommt die neue Fassung beim zweiten Öffnen (bzw. nach einmal Wegwechseln) an.
 - `index.html`: Markup + gesamtes CSS (viele nachträgliche „Runde N“-Blöcke am Ende, die frühere Regeln überschreiben; beim Neubau aufräumen).
 - `app.js`: fast alles (Daten, Tabs, Wischen, Liste, Woche, Rezepte, Nährstoffe, Einstellungen, KI, Spracherkennung).
 - `tagebuch.js`: persönlicher Bedarf (`needsOf`), Tagebuch, Tag/Woche-Ansicht der Nährstoffe.
