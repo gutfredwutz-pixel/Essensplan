@@ -57,10 +57,22 @@ const mkDec = m => m.unit === 'Punkte' || m.value >= 1000 ? 0 : 2;
 function mkValue(m) { return m.unit === 'Punkte' ? `${fmt1(m.value, 0)} Punkte` : `${fmt1(m.value, mkDec(m))} €`; }
 function mkPct(m) { return `${m.chg >= 0 ? '+' : '−'}${fmt1(Math.abs(m.chg), 1)} %`; }
 function mkAbsTxt(m) { const a = Math.abs(m.abs == null ? 0 : m.abs), sg = m.chg >= 0 ? '+' : '−'; return m.unit === 'Punkte' ? `${sg}${fmt1(a, 0)} Pkt.` : `${sg}${fmt1(a, a >= 100 ? 0 : 2)} €`; }
+// Börse wie die Aktien-App (Jakob, 3. Dez. 2026): Name, kleiner Monatsverlauf, rechts farbiges Feld mit Prozenten.
+// Feld antippen wechselt bei allen Zeilen zwischen Prozent und Kurs (Punkte bzw. Euro), Zeile antippen öffnet die Erklärung.
+let mkMode = LS.get('ep_mkmode') || 'pct';
+function mkBadgeTxt(m) { return mkMode === 'pct' ? mkPct(m) : m.unit === 'Punkte' ? `${fmt1(m.value, 0)} Pkt.` : `${fmt1(m.value, mkDec(m))} €`; }
+function mkMini(t, up) {
+  if (!t || t.length < 3) return h('span', { class: 'mkmini' });
+  const W = 64, H = 26, lo = Math.min(...t), hi = Math.max(...t), r = hi - lo || 1;
+  const pts = t.map((v, i) => `${(i / (t.length - 1) * W).toFixed(1)},${(H - 2 - (v - lo) / r * (H - 4)).toFixed(1)}`).join(' ');
+  return svgEl(`<svg class="mkmini" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${up ? '#30D158' : '#FF453A'}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`);
+}
 function mkRow(m, open) {
-  // Nur die Prozente öffnen die Erklärung, warum sich der Kurs bewegt hat (Jakob, Dez. 2026)
-  return lrow({ class: 'lr' }, h('span', { class: 'tx', text: m.name }), h('span', { class: 'n', text: mkValue(m) }),
-    h('button', { class: 'chg tap ' + (m.chg >= 0 ? 'up' : 'dn'), type: 'button', onclick: open || (() => openMarket(m)) }, mkPct(m), h('span', { class: 'chev', text: '›' })));
+  const t = m.trend || [];
+  const b = h('button', { class: 'mkb ' + (m.chg >= 0 ? 'up' : 'dn'), type: 'button', 'aria-label': 'Prozent oder Kurs' });
+  b._m = m; b.textContent = mkBadgeTxt(m);
+  b.onclick = e => { e.stopPropagation(); mkMode = mkMode === 'pct' ? 'val' : 'pct'; LS.set('ep_mkmode', mkMode); document.querySelectorAll('.mkb').forEach(x => { if (x._m) x.textContent = mkBadgeTxt(x._m); }); };
+  return lrow({ class: 'lr tap mkr', onclick: open || (() => openMarket(m)) }, h('span', { class: 'tx', text: m.name }), mkMini(t, t.length > 2 ? t[t.length - 1] >= t[0] : m.chg >= 0), b);
 }
 // Größte Bewegungen im DAX: Kachel mit Pfeil, Antippen öffnet ein eigenes Fenster nur mit den Bewegungen (Jakob, Dez. 2026)
 function openMovers(movers) {
@@ -72,7 +84,7 @@ function openMovers(movers) {
 function marketBlock(mk, movers) {
   const out = [];
   if (!(mk && mk.length) && !(movers && movers.length)) return out;
-  out.push(secHead('Börse', 'zum Vortag'), h('div', { class: 'ln mk' }, ...(mk || []).map(m => mkRow(m))));
+  out.push(secHead('Börse', 'heute'), h('div', { class: 'ln mk' }, ...(mk || []).map(m => mkRow(m))));
   if (movers && movers.length) {
     const top = movers.slice().sort((x, y) => Math.abs(y.chg) - Math.abs(x.chg))[0];
     out.push(h('button', { class: 'qb mvtile', type: 'button', onclick: () => openMovers(movers) },
