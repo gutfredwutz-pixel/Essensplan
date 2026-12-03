@@ -12,9 +12,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
 <title>Essensplan</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="lib/inter.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Schrift liegt in der App (vorher Google Fonts: hielt jeden Start auf, bis die Verbindung zu Google stand) */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(lib/inter.woff2) format('woff2')}
 :root{
   --blue:#2F6BFF; --blue-d:#1F4FD1; --grad:linear-gradient(135deg,#3E6BFF,#7B5CFF); --blue-l:#E4EDFF; --blue-ll:#F1F5FF;
   --rosa:#F9DDE8; --rosa-l:#FDF0F5; --rosa-d:#C95683;
@@ -2128,13 +2129,16 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .smacs{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
 .smr{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;gap:10px}.smr .n{color:var(--ink3);font-size:13.5px;white-space:nowrap}.smr .sv{font-weight:600}
 .smac .mb.wide{height:4px;margin-top:4px}
-.sday{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+.sday{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:18px}
+.sday .smr{flex-direction:column;gap:1px;align-items:flex-start}.sday .smr>span:first-child{font-size:13px;color:var(--ink3)}.sday .sv{font-size:16px}
+.swd{font-size:12px;color:var(--ink3);margin-top:3px}
 .sdl{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
 .stl{height:4px;border-radius:2px;background:#2C2C2E;position:relative;margin-top:7px;overflow:hidden}
 .stl i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--ink)}.stl.sl i{background:#A9A6FF}
 .startc .ln.todo .lr{padding:9px 0!important}
 .startc .lr.more .tx{color:var(--ink3);font-size:14.5px}
-.startc .ln.todo{margin-bottom:14px}
+.startc .ln.todo{margin-bottom:10px}
+.startc>.sh~.sh{padding-top:20px!important}
 .startc .dtip{padding:9px 0!important;gap:10px}
 .startc .dtip .bname{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .startc .dtip .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2200,6 +2204,58 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .rfil .nwopts button{white-space:normal!important}
 .rfreset{align-self:flex-start;border:0;background:none;font:inherit;font-size:15.5px;color:var(--ink3);padding:0}
 .rfgo{margin-top:28px;width:100%}
+/* To-do-Fenster (Dez. 2026): Zeilen mit Wert rechts, Auswahl klappt beim Antippen auf */
+html .nwline{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0;font:inherit;color:inherit;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html .nwline .nwlbl{font-size:16.5px;color:#C7C7CC}
+html .nwval{font-size:16.5px;color:#F2F2F4;font-weight:550}
+html .nwt>.nwbody>.nwsec>.nwlbl{font-size:16.5px;color:#C7C7CC}
+html .nwfold .nwval::after,html label.nwline .nwval::after{content:' ›';color:#8E8E93;font-weight:400}
+html .nwfold.on .nwval::after{content:''}
+html .nwfold.on{gap:14px}
+html .nwdel.nwsoft{color:#8E8E93;margin-top:-6px}
+.tipwk{font-size:15px;line-height:1.4;color:#8E8E93;margin:-6px 0 12px;padding:0 4px}
+/* Assistent (Dez. 2026): nur der Verlauf scrollt, Kopf mit „Neuer Chat“ bleibt oben; dort lässt sich das Fenster immer wegwischen */
+.sheet.chsheet{overflow:hidden!important}
+.sheet.chsheet>.chwrap{flex:1 1 auto!important;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -22px;padding:0 22px}
+.sheet.chsheet .grab{position:relative!important}
+.sheet.chsheet .shead{margin-bottom:8px}
+.sheet.chsheet .chclear{color:#F2F2F4;font-weight:550}
+.cm.a{padding-right:0}
+
+/* News Dez. 2026 (3): Börse in normaler Schrift, Prozente öffnen die Übersicht, DAX-Bewegungen einklappbar */
+.ln.mk .lr .tx,.ln.mk .lr .n,.ln.mk .lr .chg{font-size:15.5px;font-weight:400;font-variant-numeric:normal;letter-spacing:0}
+.ln.mk .lr .n{color:var(--ink3)}
+.ln.mk .lr .chg{width:auto;min-width:64px;text-align:right;margin-left:14px}
+.ln.mk .mvtog .tx{color:var(--ink2)}
+.ln.mk .mvtog .n{margin-left:auto}
+.ln.mk .mvtog .chev{display:inline-block;transition:transform .2s ease}
+.ln.mk .mvtog.on .chev{transform:rotate(90deg)}
+.ln.mk .mvlist{display:none;padding-left:14px}
+.ln.mk .mvlist.on{display:block}
+
+/* Gewicht (Dez. 2026) */
+.qbs{grid-template-columns:repeat(2,1fr)!important}
+.wgrow{display:flex;align-items:baseline;gap:10px;margin:18px 0 8px}
+.wg .wgin{font-size:44px;font-weight:700;flex:none;min-width:0;max-width:70%;padding:0}
+.wg .ln{padding:0!important}
+.wgrow{cursor:text}
+.wgu{font-size:22px;color:var(--ink3);font-weight:600}
+.wgh{margin:30px 0 2px}
+.wgbox{padding:6px 0 4px}
+.wgplot{position:relative;height:128px;margin:10px 44px 6px 0;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.wgsvg{display:block;width:100%;height:100%;overflow:visible}
+.wgl{stroke:#2C2C2E;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 4}
+.wgdots i{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#F2F2F4}
+.wgdots i.sel{width:12px;height:12px;margin:-6px 0 0 -6px;box-shadow:0 0 0 3px #000}
+.wgsc span{position:absolute;right:-44px;transform:translateY(-50%);font-size:12.5px;color:var(--ink3);width:40px;text-align:right}
+/* Börse: nur die Prozente sind antippbar (Dez. 2026) */
+.ln.mk button.chg{border:0;background:none;font:inherit;padding:6px 0 6px 10px;margin-top:-6px;margin-bottom:-6px;cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.ln.mk button.chg .chev{color:#8E8E93;font-size:15.5px}
+.ln.mk .lr button.chg{min-width:96px;font-variant-numeric:tabular-nums}
+.ln.mk button.chg:active{opacity:.6}
+/* Leiste unten schwebend (Jakob, 3. Dez. 2026): abgesetzt vom Rand, dunkles Grau, feiner Rand und Schatten, keine Linie über die ganze Breite */
+html .tabs,html.dark .tabs{left:14px!important;right:14px!important;bottom:calc(var(--bot) * .55 + 10px)!important;padding:9px 6px 8px!important;border-radius:28px!important;background:#1C1C1E!important;border-top:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 12px 32px rgba(0,0,0,.75),0 0 0 1px #000!important}
+html .tabs button{padding:3px 0!important}
 </style>
 </head>
 <body data-tab="start">
@@ -2226,7 +2282,6 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="lib/tesseract/tesseract.min.js"></script>
 <script src="foods.js"></script>
 <script src="icons.js"></script>
 <script src="nutrition.js"></script>

@@ -83,6 +83,7 @@ function dayFacts(name, ds) {
   }
   const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) out.push(`Schlaf ${hm(m)} (${sl.bed} bis ${sl.wake})`);
   const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${x.kind}`).join(', '));
+  const wg = weights.find(x => x.who === name && x.date === ds); if (wg) out.push(`Gewicht ${String(wg.kg).replace('.', ',')} kg`);
   const j = journalOf(ds, name); if (j) { const b = befindenTxt(j); if (b) out.push(b); if ((j.symptome || []).length) out.push('Symptome: ' + j.symptome.join(', ')); if (j.notiz) out.push('Notiz: ' + j.notiz.replace(/\n/g, ' / ')); if ((j.fotos || []).length) out.push(`${j.fotos.length} Foto(s)`); }
   const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) out.push('Supplemente vergessen: ' + sk.join(', '));
   return out;
@@ -197,10 +198,10 @@ function weekSnap() {
 function snapRows(a, b, keys) {
   if (!a || !b) return [];
   const pctOf = (x, i) => b.refs[i][0] ? x / b.refs[i][0] * 100 : 0;
-  let ks = Object.keys(b.refs).map(Number).filter(i => Math.abs(pctOf(b.v[i], i) - pctOf(a.v[i] || 0, i)) >= 2)
+  let ks = Object.keys(b.refs).map(Number).filter(i => Math.abs(pctOf(b.v[i], i) - pctOf(a.v[i] || 0, i)) >= 4)
     .sort((x, y) => Math.abs(pctOf(b.v[y], y) - pctOf(a.v[y] || 0, y)) - Math.abs(pctOf(b.v[x], x) - pctOf(a.v[x] || 0, x)));
   for (const k of keys) if (b.refs[k] && !ks.includes(k)) ks.unshift(k);
-  return ks.slice(0, 7).map(i => { const r = b.refs[i], lim = LIMIT_KEYS.has(i), p = pctOf(b.v[i], i);
+  return ks.slice(0, 4).map(i => { const r = b.refs[i], lim = LIMIT_KEYS.has(i), p = pctOf(b.v[i], i);
     return { nm: r[1], unit: r[2], a: a.v[i] || 0, b: b.v[i], ref: r[0], p: Math.round(p), st: i === 0 ? (p > 110 ? 'y' : p >= 80 ? 'g' : 'y') : lvl(p, lim) }; });
 }
 function boxView(rows) {
@@ -215,6 +216,11 @@ function weekFacts() {
   return `Diese Woche: Training ${tr} min an ${days.filter(d => trainMin(d) > 0).length} Tagen, Schlaf im Schnitt ${sl.length ? hm(Math.round(sl.reduce((a, b) => a + b, 0) / sl.length)) : 'nicht eingetragen'}.`;
 }
 
+// Einkaufs-Vorschläge für den Chat: dieselbe Rechnung wie Start > Einkaufen (Wochenlücken, nur Alltägliches)
+function chatBuy() {
+  try { const st = gapState(); if (!st || st.none) return []; return [jodTip(st), ...buyCandidates(st)].filter(Boolean).slice(0, 3).map(f => ({ name: f.name, grund: f.txt || fitTxt(f) })); } catch (e) { return []; }
+}
+
 /* ---------- Chat ---------- */
 const CHAT_KEY = () => 'ep_chat_' + slug(me() || 'x');
 function chatLoad() { try { return JSON.parse(LS.get(CHAT_KEY()) || '[]'); } catch (e) { return []; } }
@@ -227,7 +233,10 @@ const IDEAS = [
 let chatBusy = false;
 function openAssistant(prefill) {
   if (!me()) return showWho && showWho();
-  const msgs = chatLoad(); let photo = null;
+  // Nach 6 Stunden Pause beginnt ein neuer Chat (Jakob, Dez. 2026: sonst immer der ewig lange alte Verlauf)
+  let msgs = chatLoad(); const lastT = msgs.length ? msgs[msgs.length - 1].t || 0 : 0;
+  if (msgs.length && Date.now() - lastT > 6 * 3600e3) { LS.del(CHAT_KEY()); msgs = []; }
+  let photo = null;
   const list = h('div', { class: 'chat' });
   const inp = h('textarea', { class: 'chin', rows: '1', placeholder: 'Schreib los', enterkeyhint: 'send' });
   const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; };
@@ -235,9 +244,10 @@ function openAssistant(prefill) {
   const pic = h('button', { class: 'chpic', type: 'button', 'aria-label': 'Foto' }, ic('image'));
   const send = h('button', { class: 'chsend', type: 'button', 'aria-label': 'Senden' }, svgEl('<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>'));
   const picLbl = h('div', { class: 'chphoto hidden' });
-  const scroll = () => requestAnimationFrame(() => { const s = $('#sheet'); s.scrollTop = s.scrollHeight; });
-  const open_ = new Set();
+  const scroll = () => requestAnimationFrame(() => { const s = list.parentElement || $('#sheet'); s.scrollTop = s.scrollHeight; });
+  const open_ = new Set(); let clr = null;
   const draw = (keep) => {
+    if (clr) clr.classList.toggle('hidden', !msgs.length);
     list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'chhello', text: 'Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.' })]),
       ...msgs.map(m => h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
         m.img ? h('div', { class: 'cmimg', text: 'Foto' }) : null,
@@ -257,13 +267,13 @@ function openAssistant(prefill) {
     const text = inp.value.trim(); if (!text && !photo) return;
     const fr = photo; photo = null; picLbl.classList.add('hidden');
     const history = msgs.slice(-14).map(m => ({ role: m.role, text: m.text + ((m.notes || []).length ? '\n[Erledigt: ' + m.notes.map(n => n.text).join('; ') + ']' : '') }));
-    msgs.push({ role: 'user', text: text || 'Schau dir das Foto an.', img: !!fr }); inp.value = ''; grow(); chatBusy = true; draw();
+    msgs.push({ role: 'user', text: text || 'Schau dir das Foto an.', img: !!fr, t: Date.now() }); inp.value = ''; grow(); chatBusy = true; draw();
     let notes = [];
     if (fr) { try { await addSkinPhoto(today(), fr); notes.push({ text: 'Foto unter Befinden gespeichert', kind: 'befinden', ds: today() }); } catch (e) { } }
     const d = await aiCall('chat', { text: text || 'Schau dir das Foto an.', context: aiContext(), history, frames: fr ? [fr] : [] });
-    if (!d) { chatBusy = false; msgs.push({ role: 'assistant', text: 'Ich komme gerade nicht an die KI. Prüf die Verbindung und versuch es nochmal.' }); chatSave(msgs); draw(); return; }
+    if (!d) { chatBusy = false; msgs.push({ role: 'assistant', text: 'Ich komme gerade nicht an die KI. Prüf die Verbindung und versuch es nochmal.', t: Date.now() }); chatSave(msgs); draw(); return; }
     const acts = (d.aktionen || []).slice().sort((a, b) => (a.typ === 'essen') - (b.typ === 'essen'));
-    const am = { role: 'assistant', text: d.text || 'Erledigt.', notes }; msgs.push(am); chatBusy = acts.length > 0; draw();
+    const am = { role: 'assistant', text: d.text || 'Erledigt.', notes, t: Date.now() }; msgs.push(am); chatBusy = acts.length > 0; draw();
     const nutActs = acts.filter(a => a.typ === 'essen' || a.typ === 'supplemente'), snap0 = nutActs.length ? weekSnap() : null;
     for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', todo_aendern: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal' }[a.typ]; } draw(); }
     // Nach Essen oder Supplementen: Tabelle vorher/nachher, dann Einordnung und Vorschläge der KI
@@ -273,10 +283,12 @@ function openAssistant(prefill) {
       const keys = (pf.supps || []).filter(x => x.i !== 'multi' && names.some(n => /^alle?$/i.test(n) || norm(x.label).includes(norm(n)) || norm(n).includes(norm(x.label)))).map(x => x.i);
       const rows = snapRows(snap0, weekSnap(), keys);
       if (rows.length) {
-        const bm = { role: 'assistant', box: rows, text: '' }; msgs.push(bm); draw();
+        const bm = { role: 'assistant', box: rows, text: '', t: Date.now() }; msgs.push(bm); draw();
         const tbl = rows.map(r => `${r.nm}: vorher ${nf(r.a)}, jetzt ${nf(r.b)} von ${nf(r.ref)} ${r.unit} (${r.p} %)`).join('; ');
-        const f = await aiCall('chat', { text: `[Auswertung] Wochenschnitt der letzten 7 Tage (nur eingetragene Tage, ${weekSnap().n} Tage): ${tbl}. ${weekFacts()} Anlass: „${text}“`, context: aiContext(), history: [] });
-        bm.text = f && f.text ? f.text : ''; bm.sugg = f && Array.isArray(f.einkauf_vorschlaege) ? f.einkauf_vorschlaege.slice(0, 4).map(x => ({ name: cap(String(x.name || '')), grund: String(x.grund || '') })).filter(x => x.name) : [];
+        const sg = chatBuy();
+        const f = await aiCall('chat', { text: `[Auswertung] Wochenschnitt der letzten 7 Tage (nur eingetragene Tage, ${weekSnap().n} Tage): ${tbl}. ${weekFacts()} Anlass: „${text}“${sg.length ? ` Die App schlägt zum Einkaufen vor: ${sg.map(x => `${x.name} (${x.grund})`).join(', ')}.` : ''}`, context: aiContext(), history: [] });
+        // Einkaufs-Vorschläge rechnet die App selbst (Alltags-Lebensmittel, Wochenlücken), nicht die KI (Jakob, Dez. 2026: KI schlug Unpassendes vor)
+        bm.text = f && f.text ? f.text : ''; bm.sugg = chatBuy();
       }
     }
     chatBusy = false; chatSave(msgs.map(m => Object.assign({}, m, { notes: (m.notes || []).filter(n => !n.busy).map(n => ({ text: n.text, kind: n.kind, ds: n.ds })) }))); draw(); render();
@@ -314,7 +326,8 @@ function openAssistant(prefill) {
   box.append(picLbl, inp, h('div', { class: 'chtools' }, pic, x, wave, h('span', { class: 'chsp' }), mic, stopB, send));
   openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, box)]);
   $('#sheet').classList.add('fixh', 'chsheet');
-  if (msgs.length) $('#sheet').querySelector('.shead').appendChild(h('button', { class: 'chclear', onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neu'));
+  clr = h('button', { class: 'chclear' + (msgs.length ? '' : ' hidden'), onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neuer Chat');
+  $('#sheet').querySelector('.shead').appendChild(clr);
   draw();
   if (prefill) { inp.value = prefill; grow(); go(); }
 }
@@ -332,7 +345,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Die Datenbank hebt jede gelöschte oder überschriebene Fassung 60 Tage auf (docs_history).
    history_list liefert sie für den eigenen Haushalt, history_restore schreibt eine Fassung zurück.
    Bei „Gegessen“ (diary) werden nur die fehlenden Einträge wieder hinzugefügt, damit Neues erhalten bleibt. */
-const COLL_NAME = { todos: 'To-do', items: 'Einkaufsliste', recipes: 'Rezept', plan: 'Wochenplan', pantry: 'Vorrat', goals: 'Ziel', diary: 'Gegessen', sleep: 'Schlaf', training: 'Training', journal: 'Befinden', vorlagen: 'Standard-Mahlzeit', foods: 'Meine Lebensmittel' };
+const COLL_NAME = { todos: 'To-do', items: 'Einkaufsliste', recipes: 'Rezept', plan: 'Wochenplan', pantry: 'Vorrat', goals: 'Ziel', diary: 'Gegessen', sleep: 'Schlaf', training: 'Training', weight: 'Gewicht', journal: 'Befinden', vorlagen: 'Standard-Mahlzeit', foods: 'Meine Lebensmittel' };
 function histLabel(r) {
   const d = r.data || {};
   if (r.coll === 'diary') return null;

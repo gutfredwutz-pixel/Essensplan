@@ -99,14 +99,16 @@ const baseByKey = new Map(); for (const b of BASE) if (!baseByKey.has(b.key)) ba
 function catOf(name) {
   const k = norm(name); if (baseByKey.has(k)) return baseByKey.get(k).cat;
   const kn = known.get(slug(name)); if (kn && kn.category) return kn.category;
+  if (_catC.has(k)) return _catC.get(k);
   let best = null; for (const b of BASE) { if (k.includes(b.key) || b.key.includes(k)) { if (!best || b.key.length > best.key.length) best = b; } }
-  return best ? best.cat : 'Sonstiges';
+  const c = best ? best.cat : 'Sonstiges'; _catC.set(k, c); return c;
 }
+const _catC = new Map();
 
 /* ============ Zustand ============ */
 let db = null, sample = null, dict = null, userCap = null, canWrite = true;
 let items = [], plan = [], recipes = [], known = new Map(), profiles = {}, diary = {};
-let todos = [], goals = [], sleeps = [], trainings = [], pushes = null, journal = [], suppSkips = [], vorlagen = []; const PAGES = {}; // Seiten aus start.js
+let todos = [], goals = [], sleeps = [], trainings = [], weights = [], pushes = null, journal = [], suppSkips = [], vorlagen = []; const PAGES = {}; // Seiten aus start.js
 let tab = 'start', view = 'week', anchor = (() => { const t = dayOnly(new Date()); try { return localStorage.getItem('ep_weekstart') === 'mo' ? new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((t.getDay() + 6) % 7)) : t; } catch (e) { return t; } })(), monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let loaded = { items: false, plan: false, recipes: false };
 try { const s = localStorage.getItem('ep_view'); if (s === 'month' || s === 'week') view = s; } catch (e) { }
@@ -148,19 +150,43 @@ async function init() {
   if (!window.supabase) { setStatus('Nicht geladen'); return; }
   if (!CFG || !CFG.url) return showSetup();
   sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
-  try {
+  const hh = LS.get('ep_household');
+  if (hh) {
+    // Schneller Start, auch ohne Netz (Dez. 2026): Gespeichertes vom Gerät erscheint sofort, Anmeldung und Laden vom
+    // Server laufen danach. Ohne Netz bleibt alles lesbar, Anmeldung wird wiederholt, sobald wieder Netz da ist.
+    household = JSON.parse(hh);
+    let gone = false;
+    const ready = signIn().then(() => sb.rpc('join_household', { p_code: household.code })).then(chk => { if (chk && chk.error && /not_found/.test(chk.error.message)) gone = true; }, () => { });
+    startData(ready);
+    await ready; if (gone) { LS.del('ep_household'); return showWelcome(); }
+    if (!me()) showWho();
+    return;
+  }
+  try { await signIn(true); } catch (e) { console.error(e); setStatus('Anmeldung fehlgeschlagen'); return; }
+  const pend = LS.get('ep_pending'); if (pend) { const r = await sb.rpc('join_household', { p_code: pend }); LS.del('ep_pending'); if (!r.error) { household = r.data; LS.set('ep_household', JSON.stringify(household)); startData(); if (!me()) showWho(); return; } }
+  return showWelcome();
+}
+// Anmeldung bei der Datenbank. Ohne Netz: neuer Versuch, sobald wieder Netz da ist oder die App wieder vorne ist.
+function signIn(once) {
+  const tryOnce = async () => {
     let { data: { session } } = await sb.auth.getSession();
     if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
-  } catch (e) { console.error(e); setStatus('Anmeldung fehlgeschlagen'); return; }
-  const hh = LS.get('ep_household');
-  if (!hh) { const pend = LS.get('ep_pending'); if (pend) { const r = await sb.rpc('join_household', { p_code: pend }); LS.del('ep_pending'); if (!r.error) { household = r.data; LS.set('ep_household', JSON.stringify(household)); startData(); if (!me()) showWho(); return; } } return showWelcome(); }
-  household = JSON.parse(hh);
-  // Mitgliedschaft prüfen (z. B. nach gelöschtem Browserspeicher)
-  const chk = await sb.rpc('join_household', { p_code: household.code });
-  if (chk.error) { if (/not_found/.test(chk.error.message)) { LS.del('ep_household'); return showWelcome(); } }
-  startData();
-  if (!me()) showWho();
+  };
+  if (once) return tryOnce();
+  return new Promise(res => {
+    let busy = false, t = 0;
+    const go = async () => {
+      if (busy) return; busy = true;
+      try { await tryOnce(); netOk(true); window.removeEventListener('online', go); document.removeEventListener('visibilitychange', go); clearInterval(t); res(); }
+      catch (e) { console.warn('Anmeldung', e); netOk(false); }
+      busy = false;
+    };
+    window.addEventListener('online', go); document.addEventListener('visibilitychange', go); t = setInterval(go, 20000);
+    go();
+  });
 }
+let offline = false;
+function netOk(ok) { offline = !ok; setStatus(ok ? '' : 'Offline'); }
 // Einmalige Rezept-Sammlung von Claude (Dez. 2026, rezepte_claude.json): pro Haushalt nur einmal übernommen
 // (Merker seededRecipes in settings/household), gelöschte Rezepte kommen nicht zurück.
 async function seedRecipes() {
@@ -174,53 +200,82 @@ async function seedRecipes() {
     toast(list.length + ' Rezepte hinzugefügt');
   } catch (e) { console.warn('Rezepte', e); }
 }
-function startData() {
-  db = makeDb(sb, household.id);
-  const timer = setTimeout(() => { if (!loaded.items || !loaded.plan || !loaded.recipes) setStatus('Keine Verbindung'); }, 10000);
-  const done = () => { if (loaded.items && loaded.plan && loaded.recipes) { clearTimeout(timer); setStatus(''); } };
-  const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; done(); render(); }, e => { lastErr = (e && (e.message || e.code)) || ''; setStatus('Fehler beim Laden'); console.error(e); });
+function startData(ready) {
+  db = makeDb(sb, household.id, ready);
+  const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; renderSoon(); }, e => { lastErr = (e && (e.message || e.code)) || ''; if (!navigator.onLine || /fetch|network|load failed/i.test(lastErr)) netOk(false); else setStatus('Fehler beim Laden'); console.error(e); });
   sub('items', v => items = v); sub('plan', v => plan = v); sub('recipes', v => recipes = v);
-  sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
+  sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('weight', v => weights = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
   sub('journal', v => journal = v); sub('reviews', v => { reviews = v; if (openReviewAtStart) { openReviewAtStart = false; setTimeout(() => openReview(), 600); } }); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
   db.collection('push').onSnapshot(snap => { const first = pushes === null; pushes = snap.docs.map(x => ({ id: x.id, ...x.data() })); if (first) pushSync(); });
   db.collection('known').onSnapshot(snap => { known = new Map(snap.docs.map(x => [x.id, x.data()])); });
   db.collection('settings').onSnapshot(snap => { const d = snap.docs.find(x => x.id === 'household'); hhSet = d ? d.data() : {}; if (tab === 'set') render(); setTimeout(seedRecipes, 1500); });
-  db.collection('profiles').onSnapshot(snap => { profiles = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); });
-  db.collection('diary').onSnapshot(snap => { diary = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); });
-  db.collection('people').onSnapshot(snap => { people = snap.docs.map(x => x.data()); render(); renderHead(); });
+  db.collection('profiles').onSnapshot(snap => { profiles = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); renderSoon(); });
+  db.collection('diary').onSnapshot(snap => { diary = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); renderSoon(); });
+  db.collection('people').onSnapshot(snap => { people = snap.docs.map(x => x.data()); renderSoon(); renderHead(); });
 }
 let lastErr = '';
 function setStatus(t) { const el = $('#status'); el.textContent = t; el.onclick = lastErr ? () => toast(lastErr) : null; }
 
+/* Zwischenspeicher auf dem Gerät (IndexedDB), damit die App beim Öffnen sofort etwas zeigt */
+let _idbP = null;
+const _idb = () => _idbP || (_idbP = new Promise((res, rej) => { try { const r = indexedDB.open('ep-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+async function idbGet(k) { try { const d = await _idb(); return await new Promise(res => { const q = d.transaction('c').objectStore('c').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } }
+async function idbSet(k, v) { try { const d = await _idb(); d.transaction('c', 'readwrite').objectStore('c').put(v, k); } catch (e) { } }
+
 /* Datenzugriff über Supabase, gleiche Form wie vorher */
-function makeDb(sb, hh) {
+function makeDb(sb, hh, ready) {
   const cache = {}, subs = {};
   const emit = coll => { const m = cache[coll]; if (!m) return; const docs = [...m.entries()].map(([id, d]) => ({ id, exists: true, data: () => d })); (subs[coll] || []).forEach(s => s.next({ docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false } })); };
-  async function load(coll) {
-    const { data, error } = await sb.from('docs').select('id,data').eq('household', hh).eq('coll', coll);
-    if (error) { (subs[coll] || []).forEach(s => s.err && s.err(error)); return; }
-    cache[coll] = new Map(data.map(r => [r.id, r.data])); emit(coll);
+  // Schneller Start (Dez. 2026): zuletzt geladener Stand liegt auf dem Gerät (IndexedDB) und erscheint sofort,
+  // der Stand vom Server kommt gleich danach und ersetzt ihn.
+  const saveT = {}, keep = coll => { clearTimeout(saveT[coll]); saveT[coll] = setTimeout(() => { if (cache[coll]) idbSet(hh + '/' + coll, [...cache[coll].entries()]); }, 1500); };
+  // Reihenfolge vom Server: erst was die Startseite braucht, der Rest danach (Reiter von links nach rechts).
+  const FIRST = new Set(['profiles', 'people', 'diary', 'sleep', 'training', 'weight', 'todos', 'goals', 'suppskip', 'settings', 'plan', 'pantry', 'items', 'recipes']);
+  let firstLeft = 0, firstDone; const firstP = new Promise(r => { firstDone = r; setTimeout(r, 4000); });
+  async function fetchColl(coll) {
+    for (let i = 0; i < 2; i++) {
+      const res = await sb.from('docs').select('id,data').eq('household', hh).eq('coll', coll);
+      if (!res.error || !/fetch|network|load failed/i.test(res.error.message || '')) return res;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    return sb.from('docs').select('id,data').eq('household', hh).eq('coll', coll);
   }
-  sb.channel('docs-' + hh).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household=eq.' + hh }, pl => {
+  async function load(coll, again) {
+    if (!cache[coll]) idbGet(hh + '/' + coll).then(v => { if (v && !cache[coll]) { cache[coll] = new Map(v); emit(coll); } });
+    if (ready) await ready;
+    const first = !again && FIRST.has(coll); if (first) firstLeft++;
+    if (!again && !first) await firstP;
+    const { data, error } = await fetchColl(coll);
+    if (first && --firstLeft === 0) firstDone();
+    if (error) { (subs[coll] || []).forEach(s => s.err && s.err(error)); return; }
+    if (offline) netOk(true);
+    cache[coll] = new Map(data.map(r => [r.id, r.data])); emit(coll); keep(coll);
+  }
+  Promise.resolve(ready).then(() => sb.channel('docs-' + hh).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household=eq.' + hh }, pl => {
     const row = pl.eventType === 'DELETE' ? pl.old : pl.new; if (!row || !row.coll || !cache[row.coll]) return;
     if (pl.eventType === 'DELETE') cache[row.coll].delete(row.id); else cache[row.coll].set(row.id, row.data);
-    emit(row.coll);
-  }).subscribe();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Object.keys(subs).forEach(load); });
+    emit(row.coll); keep(row.coll);
+  }).subscribe());
+  const reload = () => Object.keys(subs).forEach(c => load(c, true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reload(); });
+  window.addEventListener('online', reload);
+  // Schreiben erst nach der Anmeldung; ohne Netz nach 8 s aufgeben (dann „Nicht gespeichert“)
+  const waitReady = () => ready ? Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(new Error('offline')), 8000))]) : Promise.resolve();
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function doc(coll, id) {
     id = id || newId();
     const put = async d => {
-      (cache[coll] || (cache[coll] = new Map())).set(id, d); emit(coll);
+      (cache[coll] || (cache[coll] = new Map())).set(id, d); emit(coll); keep(coll);
+      await waitReady();
       const { error } = await sb.from('docs').upsert({ household: hh, coll, id, data: d, updated_at: new Date().toISOString() });
       if (error) throw error;
     };
     return {
       id,
-      async get() { const { data, error } = await sb.from('docs').select('data').eq('household', hh).eq('coll', coll).eq('id', id).maybeSingle(); if (error) throw error; return { id, exists: !!data, data: () => data ? data.data : undefined }; },
+      async get() { await waitReady(); const { data, error } = await sb.from('docs').select('data').eq('household', hh).eq('coll', coll).eq('id', id).maybeSingle(); if (error) throw error; return { id, exists: !!data, data: () => data ? data.data : undefined }; },
       set: d => put(JSON.parse(JSON.stringify(d))),
       async update(part) { const cur = (cache[coll] && cache[coll].get(id)) || (await this.get()).data() || {}; return put({ ...cur, ...JSON.parse(JSON.stringify(part)) }); },
-      async delete() { if (cache[coll]) { cache[coll].delete(id); emit(coll); } const { error } = await sb.from('docs').delete().eq('household', hh).eq('coll', coll).eq('id', id); if (error) throw error; }
+      async delete() { if (cache[coll]) { cache[coll].delete(id); emit(coll); keep(coll); } await waitReady(); const { error } = await sb.from('docs').delete().eq('household', hh).eq('coll', coll).eq('id', id); if (error) throw error; }
     };
   }
   function collection(coll) {
@@ -696,7 +751,11 @@ function peekNode(id) {
   document.addEventListener('visibilitychange', hardReset);
   window.addEventListener('pageshow', hardReset);
 })();
+// Viele Änderungen kurz hintereinander (z. B. beim Start kommen ~20 Sammlungen) = nur einmal neu zeichnen
+let _rsT = 0;
+function renderSoon() { if (_rsT) return; _rsT = setTimeout(() => { _rsT = 0; render(); }, 30); }
 function render() {
+  if (_rsT) { clearTimeout(_rsT); _rsT = 0; }
   const m = $('#main'); const scroll = window.scrollY;
   if (listUI && $('#sheet').contains(listUI.wrap) && $('#ov').classList.contains('on')) drawListBody();
   if (tab === 'list') tab = foodSub === 'list' ? 'cal' : foodSub;
@@ -1467,7 +1526,7 @@ function openSheet(title, content) {
   s.replaceChildren(h('div', { class: 'grab' }), h('div', { class: 'shead' }, h('h2', { text: title }), h('button', { class: 'ib xclose', 'aria-label': 'Schließen', onclick: closeSheet }, ic('xmark'))), ...content.filter(Boolean));
   s.style.transition = ''; s.style.transform = ''; ov.style.removeProperty('--ovo'); ov.classList.remove('out');
   s.classList.toggle('full', !!topSheet); ov.classList.add('on'); s.scrollTop = 0; lockBody(true); barColor();
-  if (!was) { s.classList.remove('rise'); void s.offsetWidth; s.classList.add('rise'); }
+  if (!was) { sheetAt = Date.now(); s.classList.remove('rise'); void s.offsetWidth; s.classList.add('rise'); }
 }
 function closeSheet() { sheetBack = null; setSub = null; $('#ov').classList.remove('on'); lockBody(false); barColor(); topSheet = null; $('#sheet').classList.remove('full'); }
 function dismissSheet() {
@@ -1476,12 +1535,16 @@ function dismissSheet() {
   s.style.transition = 'transform .26s cubic-bezier(.3,.7,.4,1)'; s.style.transform = 'translate3d(0,105%,0)'; ov.style.removeProperty('--ovo'); ov.classList.add('out');
   setTimeout(() => { delete ov.dataset.locked; ov.classList.remove('out'); s.style.transition = ''; s.style.transform = ''; const b = s.querySelector('.xclose'); if (b) b.click(); else closeSheet(); }, 270);
 }
-$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') dismissSheet(); });
+// Nur schließen, wenn der Finger auch auf dem dunklen Hintergrund aufgesetzt hat und das Fenster nicht gerade erst aufging.
+// Sonst schloss sich z. B. das To-do-Fenster manchmal beim Loslassen (iOS schickt den Tipp nach dem Öffnen an den Hintergrund).
+let ovDown = 0, sheetAt = 0;
+$('#ov').addEventListener('pointerdown', e => { ovDown = e.target.id === 'ov' ? Date.now() : 0; });
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov' && ovDown && Date.now() - ovDown < 800 && Date.now() - sheetAt > 450) dismissSheet(); ovDown = 0; });
 $('#ov').addEventListener('touchmove', e => { if (!e.target.closest('#sheet')) e.preventDefault(); }, { passive: false });
 (() => {
   const s = $('#sheet'); let y0 = 0, x0 = 0, dy = 0, dx = 0, on = false, t0 = 0, raf = 0, top0 = false;
   const pg = () => s.querySelector('.npage');
-  s.addEventListener('touchstart', e => { on = false; if ($('#ov').dataset.locked || e.touches.length > 1) return; const fromGrab = e.target.closest('.grab,.shead'); top0 = s.scrollTop <= 0 || !!fromGrab; if (!top0 && !sheetBack) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; dx = 0; t0 = Date.now(); on = 'maybe'; }, { passive: true });
+  s.addEventListener('touchstart', e => { on = false; if ($('#ov').dataset.locked || e.touches.length > 1) return; const fromGrab = e.target.closest('.grab,.shead'), sc = e.target.closest('.chwrap') || s; top0 = sc.scrollTop <= 0 || !!fromGrab; if (!top0 && !sheetBack) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; dx = 0; t0 = Date.now(); on = 'maybe'; }, { passive: true });
   s.addEventListener('touchmove', e => {
     if (!on) return; dy = e.touches[0].clientY - y0; dx = e.touches[0].clientX - x0;
     if (on === 'maybe') {
@@ -2056,7 +2119,10 @@ const SYN = {
   'bruhe': 'gemusebruhe', 'gemusebruhe': 'gemusebruhe', 'mehl': 'mehl', 'zucker': 'zucker', 'butter': 'butter', 'speckwurfel': 'speckwurfel', 'hahnchen': 'hahnchenbrust', 'huhnchen': 'hahnchenbrust', 'hahnchenfilet': 'hahnchenbrust',
   'lasagne platten': 'lasagneplatten', 'lasagnenudeln': 'lasagneplatten', 'spaghetti nudeln': 'spaghetti', 'basilikumblatter': 'basilikum', 'petersilie glatt': 'glatte petersilie'
 };
-function canon(name) {
+// Ergebnis merken (Dez. 2026): canon läuft beim Aufbau von Start tausendfach, die App startete dadurch langsam
+const _canonC = new Map();
+function canon(name) { const key = name || ''; let r = _canonC.get(key); if (r === undefined) { r = canon0(key); if (_canonC.size > 20000) _canonC.clear(); _canonC.set(key, r); } return r; }
+function canon0(name) {
   let k = norm(name).replace(/^(frische?n?|gehackte?|getrocknete?|geriebene?n?|kleine?|grosse?|rote?|weisse?)\s+(?=\S)/, m => /gehackt|getrocknet|gerieben|rote|weisse/.test(m) ? m : '');
   k = k.trim();
   if (SYN[k]) return SYN[k];
@@ -2212,7 +2278,10 @@ function buildImporter(onResult) {
 
 /* Texterkennung auf Bildern */
 let ocrWorker = null;
+// Texterkennung wird erst geladen, wenn sie gebraucht wird (spart beim App-Start)
+function loadTesseract() { return window.Tesseract ? Promise.resolve() : new Promise(ok => { const sc = document.createElement('script'); sc.src = 'lib/tesseract/tesseract.min.js'; sc.onload = sc.onerror = () => ok(); document.head.appendChild(sc); }); }
 async function ocrImages(images, onProg) {
+  await loadTesseract();
   if (!window.Tesseract) return '';
   onProg && onProg('Lese Text aus den Bildern …', 0);
   if (!ocrWorker) {
@@ -2401,8 +2470,12 @@ async function transcribeLocal(file, onProg) {
   return text.trim();
 };
 
+let appUpdated = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => { });
+  // Neue Fassung liegt bereit: beim nächsten Wechsel weg von der App still neu laden (nicht mitten in einem offenen Fenster)
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') appUpdated = true; });
+  document.addEventListener('visibilitychange', () => { if (appUpdated && document.visibilityState === 'hidden' && !$('#ov').classList.contains('on')) location.reload(); });
   navigator.serviceWorker.addEventListener('message', e => { const q = e.data && e.data.type === 'open' && new URL(e.data.url).searchParams, u = q && q.get('tab'); if (u && PAGES[u]) { if (topSheet || $('#ov').classList.contains('on')) closeSheet(); goTab(u, 1); if (q.get('review')) setTimeout(() => openReview(), 300); } });
 }
 let openReviewAtStart = false;

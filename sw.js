@@ -1,7 +1,7 @@
-// Große Dateien (Modelle, Bibliotheken) lokal behalten; App-Dateien immer frisch vom Server holen
-const BIG = 'ep-big-v1';
+// Große Dateien (Modelle, Bibliotheken) lokal behalten; App-Dateien vom Gerät, im Hintergrund aktualisiert
+const BIG = 'ep-big-v1', APP = 'ep-app-v2';
 self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.delete('ep-app-v1').then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.origin !== location.origin || e.request.method !== 'GET') return;
@@ -12,9 +12,36 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // Seite, Code und Daten: am Browser-Cache vorbei, damit Updates sofort ankommen
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match(e.request)));
+  // Seite, Code und Daten (Dez. 2026): sofort die gespeicherte Fassung vom Gerät, kein Warten aufs Netz.
+  // Beim Öffnen holt der Hintergrund alle App-Dateien neu (fast immer nur „unverändert“ vom Server) und tauscht sie
+  // erst aus, wenn alle da sind, damit nie alte und neue Dateien gemischt werden. Neues gilt ab dem nächsten Öffnen.
+  const nav = e.request.mode === 'navigate', home = new URL('./', self.registration.scope).href;
+  e.respondWith(caches.open(APP).then(async c => {
+    const hit = nav ? await c.match(home) : await c.match(e.request);
+    if (hit) { if (nav) e.waitUntil(refresh()); return hit; }
+    const r = await fetch(e.request, { cache: 'no-cache' });
+    if (r.ok && r.type === 'basic') c.put(nav ? home : e.request, r.clone());
+    return r;
+  }));
 });
+let refreshing = null;
+const stamp = r => r && (r.headers.get('etag') || r.headers.get('last-modified'));
+function refresh() { return refreshing || (refreshing = refreshAll().finally(() => { refreshing = null; })); }
+async function refreshAll() {
+  const c = await caches.open(APP), keys = await c.keys();
+  let got;
+  try {
+    got = await Promise.all(keys.map(async k => {
+      const r = await fetch(k.url, { cache: 'no-cache' });
+      if (!r.ok || r.type !== 'basic') throw new Error('net');
+      const a = stamp(await c.match(k)), b = stamp(r);
+      return [k, r, !a || !b || a !== b];
+    }));
+  } catch (err) { return; }
+  if (!got.some(x => x[2])) return;
+  await Promise.all(got.map(([k, r]) => c.put(k, r)));
+  (await self.clients.matchAll({ type: 'window' })).forEach(w => w.postMessage({ type: 'updated' }));
+}
 
 // Mitteilungen (Erinnerungen und Anstupser), kommen von der Supabase-Funktion "push"
 self.addEventListener('push', e => {
