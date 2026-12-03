@@ -444,10 +444,10 @@ function trainBars(days) {
 function kcalRing() {
   const name = me(), pf = profiles[name]; if (!pf) return [];
   const t = today(), d = dayIntake(name, t), refs = allRefs(needsOf(pf));
-  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 45, C = 2 * Math.PI * R;
+  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 43, C = 2 * Math.PI * R;
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'kring');
-  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#2C2C2E" stroke-width="6"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
+  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#2C2C2E" stroke-width="10"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
   const pp = d.tot[1] / refs[1][0] * 100;
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
@@ -466,7 +466,7 @@ const plusDot = () => h('span', { class: 'pluc' }, svgEl(PLUS_SVG));
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
-  const tile = (lbl, v, foot, fn, cls) => h('div', { class: 'stile' + (cls ? ' ' + cls : ''), onclick: fn }, plusDot(),
+  const tile = (lbl, v, foot, fn, cls) => h('div', { class: 'stile sqb' + (cls ? ' ' + cls : ''), onclick: fn }, plusDot(),
     h('span', { class: 'stl1', text: lbl }), h('span', { class: v ? 'sv' : 'sv n', text: v || '–' }), foot);
   const bar = (pct, cls) => h('div', { class: 'stl ' + cls }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
   const w = typeof weightsOf === 'function' ? weightsOf().slice(-1)[0] : null;
@@ -549,9 +549,9 @@ function planTodos() {
   const rvDue = typeof reviewDue === 'function' ? reviewDue() : null;
   if (rvDue) out.push(h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => openReview(rvDue) }, h('span', { class: 'tx', text: 'Wochenreview' }), h('span', { class: 'n', text: '20 Min.' }), h('span', { class: 'chev', text: '›' }))));
   out.push(dayHead('Heute', td.length ? `${td.filter(x => isDone(x, t)).length} von ${td.length}` : null),
-    h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x)), addRow('Neu', null)));
+    h('div', { class: 'ln todo' }, ...td.map(x => todoRow(x))));
   const tmL = mine(todos).filter(cf).filter(x => !x.repeat && !x.done && x.date === tm).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));
-  out.push(dayHead('Morgen', shortDate(tm)), h('div', { class: 'ln todo' }, ...tmL.map(x => todoRow(x)), lrow({ class: 'lr tap addr', onclick: () => openNew('todo', tm) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: 'Neu' }))));
+  out.push(dayHead('Morgen', shortDate(tm)), h('div', { class: 'ln todo' }, ...tmL.map(x => todoRow(x))));
   // Rest der Woche: die nächsten 5 Tage nach morgen, nur Tage mit Einträgen
   for (let k = 2; k <= 6; k++) {
     const ds = ymd(addDays(new Date(), k)), l = mine(todos).filter(cf).filter(x => !x.repeat && !x.done && x.date === ds).sort((a, b) => ordCmp(a, b) || tmCmp(a, b));

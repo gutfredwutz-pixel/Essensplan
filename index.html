@@ -2364,6 +2364,16 @@ html .cline .cm{font-size:14.5px;color:var(--ink3)}
 .tcfil i{width:9px;height:9px;border-radius:50%;flex:none}
 html .ln.todo .ckb[style*="--cc"],html .ckb[style*="--cc"]{border-color:var(--cc)!important;border-width:2.2px!important}
 html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--cc)!important;border-color:var(--cc)!important}
+/* Kacheln mit „weichen“ Ecken wie bei Apple (Jakob, 3. Dez. 2026: billig wirkte der harte Übergang Kante → Rundung).
+   Figma-Squircle (Radius 15, Glättung 60 %) als SVG im border-image: Ecken bleiben, Kanten werden gestreckt. Füllung minimal grau, Rand fein und heller. */
+.sqb{border-width:1px!important;border-style:solid!important;border-color:transparent!important;border-radius:0!important;background:none!important;border-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path d='M35.5 0.5c8.4 0 12.6 0 15.81 1.63a15 15 0 0 1 6.56 6.56c1.63 3.21 1.63 7.41 1.63 15.81L59.5 35.5c0 8.4 0 12.6 -1.63 15.81a15 15 0 0 1 -6.56 6.56c-3.21 1.63 -7.41 1.63 -15.81 1.63L24.5 59.5c-8.4 0 -12.6 0 -15.81 -1.63a15 15 0 0 1 -6.56 -6.56c-1.63 -3.21 -1.63 -7.41 -1.63 -15.81L0.5 24.5c0 -8.4 0 -12.6 1.63 -15.81a15 15 0 0 1 6.56 -6.56c3.21 -1.63 7.41 -1.63 15.81 -1.63Z' fill='rgba(255,255,255,.06)' stroke='rgba(255,255,255,.3)' stroke-width='.8'/></svg>") 25 fill / 25px stretch}
+.sqb:active{border-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path d='M35.5 0.5c8.4 0 12.6 0 15.81 1.63a15 15 0 0 1 6.56 6.56c1.63 3.21 1.63 7.41 1.63 15.81L59.5 35.5c0 8.4 0 12.6 -1.63 15.81a15 15 0 0 1 -6.56 6.56c-3.21 1.63 -7.41 1.63 -15.81 1.63L24.5 59.5c-8.4 0 -12.6 0 -15.81 -1.63a15 15 0 0 1 -6.56 -6.56c-1.63 -3.21 -1.63 -7.41 -1.63 -15.81L0.5 24.5c0 -8.4 0 -12.6 1.63 -15.81a15 15 0 0 1 6.56 -6.56c3.21 -1.63 7.41 -1.63 15.81 -1.63Z' fill='rgba(255,255,255,.11)' stroke='rgba(255,255,255,.34)' stroke-width='.8'/></svg>") 25 fill / 25px stretch}
+#tadd{margin-left:auto;margin-right:4px;width:44px;height:44px;border-radius:50%;border:0;background:#F2F2F4!important;box-shadow:none!important;display:grid;place-items:center;padding:0;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+#tadd svg{width:24px;height:24px;fill:none;stroke:#000;stroke-width:2.8;stroke-linecap:round}
+#tadd:active{transform:scale(.9);opacity:.85}
+#tadd.hidden{display:none}
+.stile.wide{min-height:50px}
+.kringc .krl b{font-size:20px}
 </style>
 </head>
 <body data-tab="start">
@@ -2377,6 +2387,7 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
     <h1 id="title">Essenswoche</h1>
     <span class="status" id="status"></span>
     <button class="ib cartb hidden" id="cart" aria-label="Einkaufsliste" onclick="openShopList()"></button>
+    <button class="ib taddb hidden" id="tadd" aria-label="Neues To-do" onclick="openNew('todo', planSub === 'cal' && calSel ? calSel : undefined)"></button>
     <button class="ib gearb hidden" id="gear" aria-label="Einstellungen" onclick="openTop('set')"></button>
     <button class="av big hidden" id="who" aria-label="Ich und Nährstoffe" onclick="openTop('nutri')"></button>
   </div>

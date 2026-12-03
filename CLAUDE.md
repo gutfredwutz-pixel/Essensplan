@@ -296,4 +296,6 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Oben Kalorienkreis (104 px): Plus mittig in der oberen Hälfte, Kalorien in der unteren (`kru`/`krl`); Kreis = Essen eintragen, Makros daneben = `openDayNut(0)`.
 - Darunter drei Kacheln Schlaf / Training / Gewicht (`.stile`, feiner grauer Rand, 14 px Ecken, Plus oben rechts im Eck), darunter Befinden als breite Zeile im selben Stil. Heute zeigt höchstens 2 To-dos, Vorschlag 1 Gericht, damit nichts hinter der Leiste liegt.
 - Knopf „Standard-Mahlzeit anlegen“/„Bearbeiten“ im Eintragen-Fenster jetzt mit 10 px runden Ecken (Jakob: komplett eckig wirkte alt).
+- Edel statt billig (Jakob, 3. Dez. 2026): Kacheln mit Rand bekommen Klasse `.sqb`: weiche Apple-Ecken (Figma-Squircle, Radius 15, Glättung 60 %, als SVG im `border-image`, weil `border-radius` nur Kreisbögen kann), Füllung minimal grau (Weiß 6 %), Rand fein (0,8 px) und etwas heller (Weiß 30 %). Kalorienkreis mit dickerem Ring (10 von 100). Neue Kacheln/Kästen so bauen, nicht mit `border-radius`.
+- Planung: neues To-do über großen weißen Plus-Kreis oben rechts im Kopf (`#tadd`, nur im Reiter Planung, im Kalender für den gewählten Tag); „+ Neu“-Zeilen in der Liste entfallen.
 
