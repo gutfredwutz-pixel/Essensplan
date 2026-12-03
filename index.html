@@ -2127,17 +2127,18 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .smacs{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
 .smr{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;gap:10px}.smr .n{color:var(--ink3);font-size:14px;white-space:nowrap}
 .smac .mb.wide{height:6px;margin-top:5px}
-.sday{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 4px 18px;padding:14px 0 16px;display:flex;flex-direction:column;gap:14px}
-.sdl{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
-.sdl .smr{font-size:15.5px}.sv b{font-weight:650}.sv .n{font-size:13.5px}
-.stl{height:6px;border-radius:3px;background:#2C2C2E;position:relative;margin-top:8px;overflow:hidden}
+.sday{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:0 4px 26px}
+.sdl{display:flex;flex-direction:column;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.sdk{font-size:13.5px;color:var(--ink3)}.sdl b{font-size:19px;font-weight:650}.sdl b.mu{color:var(--ink3);font-weight:500;font-size:16px}
+.stl{height:5px;border-radius:3px;background:#2C2C2E;position:relative;margin-top:8px;overflow:hidden}
 .stl i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--ink)}.stl.sl i{background:#A9A6FF}
 .qbs.two{grid-template-columns:1fr 1fr;margin:0 4px 26px}
 .startc .qb{padding:11px 12px 10px}
+.startc .skcal{margin-bottom:28px}
 .startc .ln.todo{margin-bottom:0;border-bottom:0!important}
 .startc .ln.todo .lr{padding:8px 0!important}
 .startc .lr.more .tx{color:var(--ink3);padding-left:34px;font-size:14.5px}
-.startc .ln.smore{border-top:1px solid var(--line)!important;margin:10px 0 30px;padding-top:4px!important}
+.startc .ln.smore{border-top:1px solid var(--line)!important;margin:0 0 30px;padding-top:4px!important}
 .lr.fold .n{margin-left:auto;font-size:14px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .lr.fold .tx{flex:none}.lr.fold{gap:10px}
 .fchev{flex:none;width:7px;height:7px;border-right:1.8px solid var(--ink3);border-bottom:1.8px solid var(--ink3);transform:rotate(45deg);margin:-4px 4px 0 2px;transition:transform .2s}

@@ -311,17 +311,15 @@ function kcalRing() {
     h('div', { class: 'kringw' }, svg, h('div', { class: 'kringc' }, h('b', { text: de(k) }), h('span', { text: `/ ${de(kr)} kcal` }))),
     h('div', { class: 'smacs' }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
 }
+// Schlaf und Training nebeneinander, nur Dauer und dünner Strich (Jakob: noch übersichtlicher)
 function dayLines() {
-  const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t), tr = trainOf(t);
-  const pos = x => { let v = toMin(x) - 21 * 60; if (v < 0) v += 1440; return Math.max(0, Math.min(100, v / (13 * 60) * 100)); };
-  const val = (b, n) => h('span', { class: 'sv' }, h('b', { text: b }), n ? h('span', { class: 'n', text: ' ' + n }) : null);
-  const kinds = [...new Set(tr.map(x => (TRAIN.find(k => k[0] === x.kind) || ['', ''])[1]).filter(Boolean))].join(', ');
+  const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
+  const col = (lbl, v, pct, cls, fn) => h('div', { class: 'sdl', onclick: fn }, h('span', { class: 'sdk', text: lbl }), h('b', { class: v ? '' : 'mu', text: v || 'Eintragen' }),
+    h('div', { class: 'stl ' + cls }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null));
   return [h('div', { class: 'sday' },
-    h('div', { class: 'sdl', onclick: () => openSleep() }, h('div', { class: 'smr' }, h('span', { text: 'Schlaf' }), m != null ? val(short(m), `${s.bed} bis ${s.wake}`) : h('span', { class: 'n', text: 'Eintragen ›' })),
-      h('div', { class: 'stl sl' }, m != null ? h('i', { style: `left:${pos(s.bed)}%;right:${100 - pos(s.wake)}%` }) : null)),
-    h('div', { class: 'sdl', onclick: () => openTraining() }, h('div', { class: 'smr' }, h('span', { text: 'Training' }), tm ? val(short(tm), kinds) : h('span', { class: 'n', text: 'Eintragen ›' })),
-      h('div', { class: 'stl' }, tm ? h('i', { style: `left:0;width:${Math.min(100, tm / 90 * 100)}%` }) : null)))];
+    col('Schlaf', m != null ? short(m) : '', m != null ? m / 480 * 100 : 0, 'sl', () => openSleep()),
+    col('Training', tm ? short(tm) : '', tm / 60 * 100, '', () => openTraining()))];
 }
 function startButtons() {
   const t = today(), e = diary[me() + '_' + t], n = e ? (e.foods || []).length : 0;
@@ -336,7 +334,7 @@ PAGES.start = function () {
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
   const meals = planOn(t), shop = items.filter(i => !i.checked).length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 4, cut = rows.length > MAX + 1 && !startTodoOpen;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3, cut = rows.length > MAX + 1 && !startTodoOpen;
   const more = startMore ? [...foodTips(), ...suppTip(), secHead('Essen'),
     h('div', { class: 'ln food' }, ...meals.map(p => lrow({ class: 'lr tap', onclick: () => goTab('cal', 1) }, h('span', { class: 'tx', text: p.title || (recipeOf(p) || {}).title || '' }), p.meal ? h('span', { class: 'n', text: p.meal }) : null)),
       lrow({ class: 'lr tap', onclick: () => openShopList() }, h('span', { class: 'tx', text: 'Einkaufsliste' }), h('span', { class: 'n', text: shop ? String(shop) : 'leer' })))] : [];
@@ -346,7 +344,7 @@ PAGES.start = function () {
     ...startButtons(),
     secHead('Heute', all ? `${all - open} von ${all}` : null),
     h('div', { class: 'ln todo' }, ...(cut ? rows.slice(0, MAX) : rows),
-      cut ? lrow({ class: 'lr tap more', onclick: () => { startTodoOpen = true; render(); } }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` })) : addRow('Neu', null)),
+      cut ? lrow({ class: 'lr tap more', onclick: () => { startTodoOpen = true; render(); } }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` })) : rows.length ? null : addRow('Neu', null)),
     h('div', { class: 'ln smore' }, foldRow('Mehr', '', startMore, () => { startMore = !startMore; LS.set('ep_startmore', startMore ? '1' : '0'); render(); })),
     ...more);
 };
