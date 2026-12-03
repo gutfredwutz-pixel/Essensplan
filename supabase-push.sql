@@ -44,6 +44,7 @@ begin
   delete from public.push_log where sent_at < now() - interval '3 days';
   select jsonb_agg(jsonb_build_object(
       'id', s.id, 'sub', s.data->'sub', 'tz', coalesce(s.data->>'tz', 'Europe/Berlin'), 'nudge', coalesce((s.data->>'nudge')::boolean, true),
+      'impulse', coalesce((s.data->>'impulse')::boolean, true), 'impTexts', coalesce(s.data->'impTexts', '[]'::jsonb),
       'todos', coalesce((select jsonb_agg(t.data || jsonb_build_object('id', t.id)) from public.docs t
         where t.household = s.household and t.coll = 'todos' and t.data->>'who' = s.data->>'who'
           and (coalesce(t.data->>'repeat', '') <> '' or coalesce((t.data->>'done')::boolean, false) = false)), '[]'::jsonb),

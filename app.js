@@ -390,6 +390,7 @@ function renderSettings() {
     ['Gewürze aus Rezepten', sp, () => [seg('ep_spices', [['ask', 'Nachfragen'], ['all', 'Immer'], ['none', 'Nie']], 'ask'), note('Ob Gewürze beim Einplanen eines Rezepts auf die Einkaufsliste kommen.')]],
     ['Nie auf die Liste', `${nv} Sachen`, () => SUBNEVER()],
     ['Mitteilungen', pushDoc() ? 'An' : '', () => pushPage(note, seg)],
+    ['Widget', LS.get('ep_widget') === who ? 'An' : '', () => widgetPage(note)],
     ['Standard-Mahlzeiten', (n => n ? String(n) : '')(vorlagen.filter(v => v.who === who).length), () => tplPage(who)],
     ['Standard-Produkte', myFoods.length ? `${myFoods.length}` : '', () => myFoodsPage(note)],
     ['Zuletzt gelöscht', '', () => trashPage()],
@@ -759,6 +760,7 @@ let _rsT = 0;
 function renderSoon() { if (_rsT) return; _rsT = setTimeout(() => { _rsT = 0; render(); }, 30); }
 function render() {
   if (_rsT) { clearTimeout(_rsT); _rsT = 0; }
+  if (typeof widgetSnapSoon === 'function') widgetSnapSoon(); // Stand fürs Home-Bildschirm-Widget (widget.js)
   const m = $('#main'); const scroll = window.scrollY;
   if (listUI && $('#sheet').contains(listUI.wrap) && $('#ov').classList.contains('on')) drawListBody();
   if (tab === 'list') tab = foodSub === 'list' ? 'cal' : foodSub;
@@ -2342,7 +2344,7 @@ async function pushKey() { // Schlüssel zum Signieren: beim ersten Mal hier erz
 async function pushSave(s, extra) {
   let id = LS.get('ep_push'); if (!id) { id = 'd' + Math.random().toString(36).slice(2, 12); LS.set('ep_push', id); }
   const old = pushDoc() || {};
-  await db.collection('push').doc(id).set({ who: me(), sub: s.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', nudge: old.nudge !== false, updated: Date.now(), ...extra });
+  await db.collection('push').doc(id).set({ who: me(), sub: s.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', nudge: old.nudge !== false, impulse: old.impulse !== false, impTexts: old.impTexts || [], updated: Date.now(), ...extra });
 }
 async function pushOn() {
   if (await Notification.requestPermission() !== 'granted') throw new Error('denied');
@@ -2365,6 +2367,14 @@ async function pushSync() { // beim Start: Gerät und Person aktuell halten
     if (!d || d.who !== me() || (d.sub && d.sub.endpoint) !== s.endpoint) await pushSave(s);
   } catch (e) { console.warn(e); }
 }
+// Eigene Sätze für den Impuls: einer pro Zeile, speichert beim Tippen; leer = die Standard-Sätze
+function impulseBox(d) {
+  const ta = h('textarea', { class: 'impta', rows: 4, placeholder: 'Eigene Sätze, einer pro Zeile\nz. B. Lies mal 10 Seiten, Bro' });
+  ta.value = (d.impTexts || []).join('\n');
+  let tm = 0;
+  ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => db.collection('push').doc(d.id).update({ impTexts: ta.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30) }), 500); });
+  return ta;
+}
 function pushPage(note, seg) {
   if (!pushOk() || !pushHome()) return [note('Geht nur, wenn die App vom Home-Bildschirm geöffnet wird (ab iOS 16.4).')];
   if (Notification.permission === 'denied') return [note('Mitteilungen sind für die App ausgeschaltet. Wieder an in den iPhone-Einstellungen unter Mitteilungen, dann Essensplan.')];
@@ -2381,6 +2391,10 @@ function pushPage(note, seg) {
     lab('Anstupser', 36),
     two(d.nudge !== false, () => db.collection('push').doc(d.id).update({ nudge: true }).then(refreshSet), () => db.collection('push').doc(d.id).update({ nudge: false }).then(refreshSet)),
     note('Höchstens zweimal am Tag, mittags und abends, wenn gerade kein To-do mit Uhrzeit ansteht: was bei Zielen und To-dos ohne Uhrzeit heute noch offen ist.'),
+    lab('Impuls am Nachmittag', 36),
+    two(d.impulse !== false, () => db.collection('push').doc(d.id).update({ impulse: true }).then(refreshSet), () => db.collection('push').doc(d.id).update({ impulse: false }).then(refreshSet)),
+    note('Einmal am Tag zu einer zufälligen Zeit zwischen 14 und 19 Uhr ein kleiner Anstoß, meist zum Lesen, manchmal frische Luft oder Wasser.'),
+    ...(d.impulse !== false ? [impulseBox(d)] : []),
     h('button', { class: 'btn s', style: 'width:100%;margin-top:20px', onclick: async e => { e.target.disabled = true; await window.epReady; const r = await sb.rpc('push_test', { p_id: d.id }); e.target.textContent = r.error ? 'Hat nicht geklappt' : 'Kommt gleich'; } }, 'Probe schicken'));
   return out;
 }

@@ -6,7 +6,7 @@
 type Todo = { id: string; text?: string; date?: string; time?: string; repeat?: string; done?: boolean; doneDays?: Record<string, boolean>; remind?: number | string; created?: number };
 type Goal = { id: string; title?: string; days?: Record<string, boolean>; created?: number };
 type Review = { on?: boolean; day?: number; time?: string };
-type Sub = { id: string; sub: { endpoint: string; keys: { p256dh: string; auth: string } }; tz?: string; nudge?: boolean; todos: Todo[]; goals: Goal[]; sent: { key: string; at: string; kind: string }[]; review?: Review | null; reviewsDone?: string[] };
+type Sub = { id: string; sub: { endpoint: string; keys: { p256dh: string; auth: string } }; tz?: string; nudge?: boolean; todos: Todo[]; goals: Goal[]; sent: { key: string; at: string; kind: string }[]; review?: Review | null; reviewsDone?: string[]; impulse?: boolean; impTexts?: string[] };
 
 const enc = new TextEncoder();
 const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -86,6 +86,17 @@ export const remindOf = (x: Todo) => x.remind === 'off' || x.remind === undefine
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const join = (a: string[]) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
 
+// Standard-Impulse, solange keine eigenen Sätze eingetragen sind (Lesen kommt am häufigsten vor)
+export const IMPULSES = [
+  { title: 'Lies mal ein bisschen', body: '10 Seiten reichen schon. Handy weg, Buch raus.' },
+  { title: 'Buch statt Scrollen', body: 'Statt durchs Handy zu wischen: 20 Minuten lesen.' },
+  { title: 'Lesepause', body: 'Such dir was Spannendes und lies eine Viertelstunde.' },
+  { title: 'Noch nicht gelesen heute?', body: 'Ein Kapitel geht immer.' },
+  { title: 'Kurz raus', body: '10 Minuten frische Luft, danach geht alles leichter.' },
+  { title: 'Trink mal was', body: 'Ein großes Glas Wasser, jetzt gleich.' },
+  { title: 'Kurz bewegen', body: 'Aufstehen, strecken, ein paar Schritte gehen.' },
+];
+
 export function plan(s: Sub, now = new Date()) {
   const { ds, min } = localNow(s.tz || 'Europe/Berlin', now);
   const sent = new Set((s.sent || []).map((x) => x.key));
@@ -138,7 +149,22 @@ export function plan(s: Sub, now = new Date()) {
       }
     }
   }
-  // 3. Wochenreview: am gewählten Tag ab der Uhrzeit (höchstens 3 Std. später), nur wenn das Review der Woche noch leer ist
+  // 3. Impuls am Nachmittag (Jakob, Dez. 2026): einmal am Tag zu einer zufälligen Zeit zwischen 14 und 18 Uhr ein kleiner
+  //    Anstoß (lesen, raus, Wasser …) oder einer der eigenen Sätze. Nicht, wenn gerade ein To-do mit Uhrzeit ansteht
+  //    oder in der letzten Dreiviertelstunde schon etwas kam; dann später, höchstens bis 19 Uhr.
+  if (s.impulse !== false) {
+    const key = `i:${ds}`, h1 = hash('imp' + ds + s.id), at = 14 * 60 + (h1 % 240);
+    const timed = todos.filter((x) => toMin(x.time || '') >= 0 && openToday(x, ds) && (x.repeat || (x.date || ds) === ds)).map((x) => toMin(x.time || ''));
+    const busy = timed.some((t) => Math.abs(t - min) < 45);
+    const recent = (s.sent || []).some((x) => Date.now() - Date.parse(x.at) < 45 * 60000);
+    if (min >= at && min <= 19 * 60 && !sent.has(key) && !busy && !recent && !out.some((o) => o.kind === 'nudge')) {
+      const own = (s.impTexts || []).map((t) => String(t).trim()).filter(Boolean);
+      const list = own.length ? own.map((t) => ({ title: t, body: '' })) : IMPULSES;
+      const m = list[(h1 >>> 8) % list.length];
+      out.push({ key, kind: 'impulse', msg: { title: m.title, body: m.body, tag: 'impulse', url: './' } });
+    }
+  }
+  // 4. Wochenreview: am gewählten Tag ab der Uhrzeit (höchstens 3 Std. später), nur wenn das Review der Woche noch leer ist
   const rv = s.review;
   if (rv && rv.on && typeof rv.day === 'number' && ymdDate(ds).getUTCDay() === rv.day) {
     const at = toMin(rv.time || '19:00'), wk = reviewWeek(ds), key = `w:${wk}`;
