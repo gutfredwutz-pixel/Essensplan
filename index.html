@@ -2396,6 +2396,156 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 .stile.pers .sv{font-size:14px;font-weight:600}
 .startc .sov+.sov{margin-top:0}
 .startc .sday{margin:0!important}
+
+/* ===== Einheitlicher Look (Jakob, 3. Dez. 2026, Runde 2): graue Kästen wie auf Start, eine Akzentfarbe = Logo-Rosa ===== */
+html,html.dark{--pk:#ff7aa8;--lv-g:#ff7aa8;--lv-y:#ff7aa8;--lv-o:#ff7aa8;--lv-r:#ff7aa8;--lv-ok:#ff7aa8;--lv-good:#ff7aa8;--lv-low:#ff7aa8;--lv-high:#ff7aa8}
+html .mb{background:#3A3A3C!important}
+html .mb i,html .mb.w i,html .mb.n i,html .mb.goal i{background:var(--pk)!important}
+.rgf.g,.rgf.y,.rgf.o,.rgf.r{stroke:var(--pk)!important}
+/* Statistik */
+.pg.statc{padding-bottom:140px}
+.sbx{margin:0 4px 10px;padding:14px 16px 16px;display:block}
+.sbx.sqb:active{background:#1C1C1E!important}
+.sbh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
+.sbt{font-size:17px;font-weight:650;color:var(--ink)}
+.sbm{font-size:14px;color:var(--ink3)}
+.sbt2{font-size:17px;font-weight:650;color:var(--ink);margin:22px 0 12px}
+.stog{border:0;border-radius:10px;background:#2C2C2E;color:var(--ink);font:inherit;font-size:14px;font-weight:550;padding:6px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.stog:active{transform:scale(.96)}
+.skc{margin-top:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.skc:active{opacity:.75}
+.skcv{display:flex;align-items:baseline;gap:4px}
+.skcv b{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.skcv span{font-size:15px;color:var(--ink3)}
+.skcv .chev{margin-left:auto;font-size:20px;color:#8E8E93}
+.pbar{height:10px;border-radius:5px;background:#3A3A3C;overflow:hidden;margin-top:10px}
+.pbar i{display:block;height:100%;border-radius:5px;background:var(--pk)}
+.fcs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fci{border:0;background:none;padding:0;font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--ink3);-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.fci:active{transform:scale(.95)}
+.fcirc{width:58px;height:58px;display:block;border-radius:50%;box-shadow:0 0 0 2px transparent;transition:box-shadow .15s}
+.fci span{font-size:12.5px;line-height:1.25;text-align:center}
+.fci.on .fcirc{box-shadow:0 0 0 2px #1C1C1E,0 0 0 4px var(--ink)}
+.fci.on span{color:var(--ink);font-weight:600}
+.nacc .ln{margin:14px 0 0!important;padding:0!important}
+.sbx .ln{margin:0!important;padding:0!important;border:0!important;background:none!important}
+.sbx .lr{padding:9px 0!important;margin:0!important;border:0!important;min-height:0}
+.sbx .lr.nr .mb{width:52px}
+.slim .lr.over .n{color:var(--ink);font-weight:650}
+.smore{padding:4px 16px}
+.sbx>.sh{margin:0 0 8px!important;padding:0!important;border:0!important;min-height:30px}
+.sbx>.sh .st{font-size:17px}
+.sbx.swg .wgbox{margin:0!important;padding:0!important}
+.sbx.sgoal .ln.goals{margin-top:4px!important}
+.gban .gbt{font-size:17px;font-weight:650;color:var(--ink);margin-bottom:6px}
+.gban p{margin:0 0 14px;font-size:15px;line-height:1.4;color:#C7C7CC}
+.gbb{display:flex;gap:8px}
+.wbtn,.gbtn{flex:1;border:0;border-radius:10px;font:inherit;font-size:15px;font-weight:600;padding:11px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.wbtn{background:#F2F2F4;color:#000}.gbtn{background:#2C2C2E;color:var(--ink)}
+.wbtn:active,.gbtn:active{transform:scale(.97)}
+.sttiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 4px 10px}
+.sttile{display:flex;flex-direction:column;padding:12px 14px 10px;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.sttile:active{transform:scale(.985)}
+.stth{display:flex;justify-content:space-between;align-items:center}
+.stth .stl1{font-size:14px;color:var(--ink3)}
+.stth .chev{font-size:17px;color:#8E8E93}
+.sttile .sv{font-size:22px;font-weight:650;color:var(--ink);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sttile .ssub{font-size:12px;color:var(--ink3);min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbars{position:relative;display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:10px}
+.mbars.thin{gap:1px}
+.mbars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.mbars b{display:block;width:100%;border-radius:3px;background:var(--pk);transition:opacity .1s}
+.mbars.thin b{border-radius:1px}
+.mbars span{font-size:10px;color:var(--ink3);height:14px;line-height:14px;margin-top:3px}
+.mbars .mline{position:absolute;left:0;right:0;height:0;border-top:1px dashed #636366;pointer-events:none}
+.mbars.scrub b{opacity:.35}.mbars.scrub .sel b{opacity:1;background:var(--ink)}
+/* Fenster: Kästen (boxify in app.js) */
+#sheet .gbox{background:#1C1C1E;border-radius:16px;padding:12px 16px;margin:0 0 12px}
+#sheet .gbox>.sh{margin:2px 0 4px!important;padding:0!important;border:0!important;min-height:0}
+#sheet .gbox>.sh .st,#sheet .gbox>.sh>span:first-child{font-size:17px;font-weight:650;color:var(--ink)}
+#sheet .gbox>.ln{margin:0!important;padding:0!important;border:0!important;background:none!important}
+#sheet .gbox>.ln+.ln{margin-top:6px!important}
+#sheet .gbox .lr{margin:0!important;border-top:0!important;border-bottom:0!important}
+#sheet .gbox .ln.sep>.lr+.lr{border-top:1px solid #2C2C2E!important}
+#sheet .gbox>.slinfo{margin:4px 0!important;padding:0!important;font-size:15px;line-height:1.45;color:#C7C7CC}
+#sheet .gbox>.slinfo:first-child{margin-top:2px!important}
+#sheet .nbox,#sheet .qbox{border:0!important;border-radius:16px!important;background:#1C1C1E!important}
+#sheet .links{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
+#sheet .links button{width:100%;border:0;border-radius:12px;background:#1C1C1E;color:var(--ink);font:inherit;font-size:16px;font-weight:550;padding:14px 16px;text-align:center;cursor:pointer;transition:transform .12s}
+#sheet .links button:active{transform:scale(.98)}
+.gstrip i.y{background:var(--pk)!important}
+/* Assistent: beide Seiten als Nachrichten-Blasen, eigene in Logo-Rosa (Jakob, 3. Dez. 2026) */
+#sheet.chsheet .cm.a{align-items:flex-start;padding-right:44px}
+#sheet.chsheet .cm.a .cmt{background:#1C1C1E;color:var(--ink);border-radius:20px 20px 20px 6px;padding:10px 15px;font-size:16.5px;line-height:1.45}
+#sheet.chsheet .cm.u .cmt{background:var(--pk);color:#000;border-radius:20px 20px 6px 20px;padding:10px 15px;font-weight:500;line-height:1.45}
+#sheet.chsheet .cm.u .cmmore{color:var(--ink3)}
+#sheet.chsheet .cm.a .cmt.dim{color:var(--ink3)}
+#sheet.chsheet .cmn{background:#1C1C1E;border:0;border-radius:12px;padding:9px 13px;color:var(--ink);margin-top:6px}
+#sheet.chsheet .cmsug{background:#1C1C1E;border-radius:16px;padding:10px 14px;margin-top:6px}
+.chwave{height:38px!important;gap:3px!important}
+.chwave i{max-width:4px!important;min-width:3px!important;background:var(--pk)!important;border-radius:2px;transition:height .05s linear!important}
+.chbox.dict .chmic,.chbox.dict .chstop{box-shadow:0 0 0 calc(var(--lv,0) * 10px) rgba(255,122,168,.35);transition:box-shadow .06s linear}
+/* Eintragen: Mikrofon in Logo-Rosa im grauen Kasten, Ringe wachsen deutlich mit der Stimme */
+.dy .dybigwrap{background:#1C1C1E;border-radius:16px;padding:40px 16px 22px;margin:18px 0 22px!important;gap:44px!important;overflow:hidden}
+.dy .dybig,.dy .dybig.rec{background:var(--pk)!important;color:#000}
+.dy .dybig svg{fill:#000!important}
+.dy .dybig .r1{background:rgba(255,122,168,.38)!important;transform:scale(calc(1 + var(--lv) * .9))!important;transition:transform .05s linear}
+.dy .dybig .r2{background:rgba(255,122,168,.18)!important;transform:scale(calc(1 + var(--lv) * 1.7))!important;transition:transform .05s linear}
+.dy .dybig.rec svg{transform:scale(calc(1 + var(--lv) * .25));transition:transform .05s linear}
+/* Alte Formular-Fenster im Look der Startseite (Jakob, 3. Dez. 2026): graue Kästen, keine Glas-Pillen, keine Fremdfarben */
+#sheet .fsec{background:#1C1C1E!important;border:0!important;border-radius:16px!important;padding:14px 16px!important;margin:0 0 12px!important;box-shadow:none!important}
+#sheet .fsec>h3{font-size:17px!important;font-weight:650!important;color:var(--ink)!important;margin:0 0 10px!important;padding:0!important}
+#sheet .frows{gap:0!important;margin:6px 0 0!important}
+#sheet .frow{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:10px 0!important;margin:0!important;min-height:0!important}
+#sheet .frow+.frow{border-top:1px solid #2C2C2E!important}
+#sheet .frow .fl{font-size:16px;color:var(--ink)}
+#sheet .frow .fin{background:none!important;border:0!important;box-shadow:none!important}
+#sheet .palopt{background:#2C2C2E!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
+#sheet .palopt.on{background:#F2F2F4!important}#sheet .palopt.on b,#sheet .palopt.on span{color:#000!important}
+#sheet .rescard{background:#1C1C1E!important;border:0!important;border-radius:16px!important;box-shadow:none!important;overflow:hidden}
+#sheet .rescard::before,#sheet .rescard::after{display:none!important}
+#sheet .supp{background:#2C2C2E!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
+#sheet .podin{background:#1C1C1E!important;border:0!important;box-shadow:none!important;border-radius:10px!important}
+#sheet .pill,#sheet .pill.addp{background:#2C2C2E!important;border:0!important;border-radius:10px!important;box-shadow:none!important;color:var(--ink)!important}
+#sheet .stepper .ib{background:#2C2C2E!important;border:0!important;box-shadow:none!important}
+#sheet .btn{border:0!important;border-radius:12px!important;box-shadow:none!important;background:#1C1C1E!important;color:var(--ink)!important;font-weight:600}
+#sheet .btn.p,#sheet .btn.grad{background:#F2F2F4!important;color:#000!important}
+#sheet .btn.danger{background:#1C1C1E!important;color:#FF453A!important}
+#sheet .inp{background:#2C2C2E!important;border:0!important;border-radius:10px!important;box-shadow:none!important;color:var(--ink)!important}
+#sheet .greytxt{background:#1C1C1E;border-radius:16px;padding:12px 16px;margin:0 0 12px;color:var(--ink3)}
+#sheet .chip{background:none!important;border:0!important;box-shadow:none!important;padding:6px 0!important}
+#sheet .chip .m{background:none!important;border:0!important;padding:0!important;color:var(--ink3)!important}
+/* Vorrat-Fenster: Zeilen im Kasten */
+#sheet .form>.fl{background:#1C1C1E;margin:0!important;padding:12px 16px!important;border:0!important}
+#sheet .form>.fl:first-child{border-radius:16px 16px 0 0}
+#sheet .form>.fl:has(+ button){border-radius:0 0 16px 16px;margin-bottom:14px!important}
+#sheet .form>.fl+.fl{border-top:1px solid #2C2C2E!important}
+#sheet .form>.fl .inp{background:none!important}
+/* Befinden, Review, To-do: Eingabefelder und Zeilen in grauen Kästen */
+#sheet label.nwsec,#sheet .nwsec.nwfold,#sheet .nwsec.nwrow{background:#1C1C1E;border-radius:14px;padding:12px 14px!important}
+#sheet label.nwsec .nwlbl{color:var(--ink3)}
+#sheet label.nwsec .bfin{background:none!important;border:0!important;padding:4px 0 0!important}
+#sheet .nwsec.nwfold .nwline{padding:2px 0!important;border:0!important}
+#sheet .plsep{display:none}
+/* Eintragen: Gegessenes und Summe in Kästen */
+#sheet .dy .dygrp:not(.dyadd),#sheet .dy .dysum{background:#1C1C1E;border-radius:16px;padding:14px 16px 6px;margin:0 0 12px!important}
+#sheet .dy .dysum{padding-bottom:14px}
+#sheet .dy .dygrp>h3{margin:0 0 6px!important;font-size:17px;font-weight:650}
+#sheet .dy .dyrow{border-color:#2C2C2E!important}
+#sheet .dy .dyline{background:#1C1C1E;border-radius:14px;padding:4px 14px;border:0!important}
+/* Rezept: Zutaten und Zubereitung im Kasten */
+#sheet .rview .rsec{background:#1C1C1E;border-radius:16px;padding:14px 16px;margin:0 0 12px}
+#sheet .rview .rsec>h3{margin:0 0 8px!important}
+#sheet .rbtns .qb{background:#1C1C1E!important;border:0!important;border-radius:12px!important}
+/* Einkaufsliste: Gruppen in Kästen */
+#sheet .sl .slgrp{background:#1C1C1E;border-radius:16px;padding:10px 16px;margin:0 0 10px}
+#sheet .gbox>.slideas,#sheet .gbox>.slopen{margin:0!important;padding:0!important}
+#sheet .links{padding:0!important}
+#sheet .sl .slgrp .slrow,#sheet .sl .slgrp .swrap,#sheet .sl .slgrp>*{background:#1C1C1E!important}
+#sheet .sl .slgrp{padding:8px 16px 6px}
+#sheet .form{gap:0!important}
+#sheet .form>button{margin-top:10px}
+html #sheet .dy .tpl,html #sheet .dy .tpl.dim{border:0!important;background:#1C1C1E!important;color:var(--ink)!important}
 /* Training eintragen (Jakob, 3. Dez. 2026): Arten als graue Kacheln mit Symbol, Dauer als Drehrad im grauen Kasten, ein Knopf */
 .trw .nwbody{gap:22px}
 .trkinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
