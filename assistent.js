@@ -248,7 +248,7 @@ function openAssistant(prefill) {
   const open_ = new Set(); let clr = null;
   const draw = (keep) => {
     if (clr) clr.classList.toggle('hidden', !msgs.length);
-    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'chhello', text: 'Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.' })]),
+    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'cm a' }, h('div', { class: 'cmt', text: `Hi ${me()}! Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.` }))]), // Begrüßung als Nachricht (Jakob, 3. Dez. 2026)
       ...msgs.map(m => h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
         m.img ? h('div', { class: 'cmimg', text: 'Foto' }) : null,
         m.box ? boxView(m.box) : null,
@@ -300,10 +300,10 @@ function openAssistant(prefill) {
   // Sprechen (Jakob, Dez. 2026, wie in der Claude-App): Text erscheint beim Sprechen im Feld. Unten dann X (verwerfen),
   // Sprachbalken, Stopp (Diktat beenden, Text bleibt, Mikrofon startet es wieder) und Senden (beendet und schickt ab).
   let dict = null, dbase = '';
-  const bars = Array.from({ length: 36 }, () => h('i'));
+  const bars = Array.from({ length: 28 }, () => h('i'));
   const wave = h('div', { class: 'chwave' }, ...bars);
   const lvs = bars.map(() => 0);
-  const onLevel = v => { if (!box.isConnected) { const c = dict; dict = null; if (c && c.cancel) c.cancel(); return; } lvs.shift(); lvs.push(v); bars.forEach((b, i) => { b.style.height = Math.max(3, Math.round(lvs[i] * 26)) + 'px'; }); };
+  const onLevel = v => { if (!box.isConnected) { const c = dict; dict = null; if (c && c.cancel) c.cancel(); return; } lvs.shift(); lvs.push(v); bars.forEach((b, i) => { b.style.height = Math.max(4, Math.min(34, Math.round(Math.sqrt(lvs[i]) * 40))) + 'px'; }); box.style.setProperty('--lv', v.toFixed(3)); };
   const x = h('button', { class: 'chx', type: 'button', 'aria-label': 'Diktat verwerfen' }, svgEl('<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'));
   const stopB = h('button', { class: 'chstop', type: 'button', 'aria-label': 'Diktat beenden' }, h('i'));
   const box = h('div', { class: 'chbox' });

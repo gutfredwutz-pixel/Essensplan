@@ -1303,7 +1303,7 @@ function openRecFilter() {
         h('div', { class: 'rfz' }, ...recF.z.map(z => h('button', { class: 'rfc', onclick: () => { recF.z = recF.z.filter(y => y !== z); draw(); } }, h('span', { text: z }), h('span', { class: 'rfx', text: '✕' }))), zi),
         opts([['v', 'Mit meinem Vorrat']], () => recF.vorrat, () => recF.vorrat = !recF.vorrat)),
       h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Zeit' }), opts(REC_TIME, k => recF.t === k, k => recF.t = k)),
-      recActive() ? h('button', { class: 'rfreset', onclick: () => { recF = { cat: '', k: [], d: [], n: [], z: [], vorrat: false, t: '' }; draw(); } }, 'Alle Filter zurücksetzen') : null);
+      ...(recActive() ? [h('button', { class: 'rfreset', onclick: () => { recF = { cat: '', k: [], d: [], n: [], z: [], vorrat: false, t: '' }; draw(); } }, 'Alle Filter zurücksetzen')] : []));
     cnt.textContent = n === 1 ? '1 Rezept zeigen' : `${n} Rezepte zeigen`;
   };
   draw();
@@ -1529,6 +1529,25 @@ function openSheet(title, content) {
   s.classList.toggle('full', !!topSheet); ov.classList.add('on'); s.scrollTop = 0; lockBody(true); barColor();
   if (!was) { sheetAt = Date.now(); s.classList.remove('rise'); void s.offsetWidth; s.classList.add('rise'); }
 }
+// Einheitlicher Look (Jakob, 3. Dez. 2026): In allen Fenstern stehen Überschrift + Zeilen bzw. Infotext in einem grauen Kasten wie auf Start.
+// Läuft automatisch bei jeder Änderung im Fenster (auch wenn ein Fenster sich selbst neu zeichnet). Ausnahme: Klasse „nobox“.
+const BOXED = '.gbox,.sbx,.sqb,.nobox,.chsheet,.nbox';
+function boxify(root) {
+  const parents = new Set();
+  root.querySelectorAll('.ln,.sh,.slinfo,.slideas').forEach(el => { const p = el.parentElement; if (p && !p.closest(BOXED) && !el.closest(BOXED)) parents.add(p); });
+  const ok = el => { const c = el.classList; return (c.contains('ln') || c.contains('slinfo') || c.contains('slideas')) && !c.contains('nobox') && !!el.firstChild; };
+  for (const p of parents) {
+    // Läufe sammeln: Überschrift + folgende Zeilen/Infotexte; nur Läufe mit Inhalt werden eingepackt (sonst Endlosschleife über den Beobachter)
+    const runs = []; let cur = null;
+    for (const el of [...p.children]) {
+      if (el.classList.contains('sh')) { cur = [el]; runs.push(cur); continue; }
+      if (ok(el)) { if (!cur) { cur = []; runs.push(cur); } cur.push(el); continue; }
+      cur = null;
+    }
+    for (const r of runs) { if (!r.some(ok)) continue; const g = h('div', { class: 'gbox' }); r[0].before(g); g.append(...r); }
+  }
+}
+(() => { let q = false; new MutationObserver(() => { if (q) return; q = true; queueMicrotask(() => { q = false; boxify($('#sheet')); }); }).observe($('#sheet'), { childList: true, subtree: true }); })();
 function closeSheet() { sheetBack = null; setSub = null; $('#ov').classList.remove('on'); lockBody(false); barColor(); topSheet = null; $('#sheet').classList.remove('full'); }
 function dismissSheet() {
   const s = $('#sheet'), ov = $('#ov'); if (ov.dataset.locked) return;
@@ -1885,7 +1904,7 @@ const INFO = {
   21: 'Unterstützt Immunsystem, Wundheilung, Haut und Haare.',
   22: 'Nötig für die Schilddrüsenhormone, die den Stoffwechsel steuern. Kommt vor allem über Jodsalz und Seefisch.',
   23: 'Gut für Herz und Gehirn. Steckt vor allem in fettem Seefisch, Leinöl, Rapsöl und Walnüssen.',
-  7: 'Zu viel Salz kann den Blutdruck erhöhen. Ein großer Teil steckt in Brot, Käse, Wurst und Fertigsoßen.',
+  7: 'Zu viel Salz kann den Blutdruck erhöhen. Die 6 g sind die allgemeine Orientierung der DGE für Erwachsene, kein fester Bedarf für dich. Wer beim Sport viel schwitzt, verliert pro Liter Schweiß etwa 1 bis 2,5 g Salz; dafür rechnet die App pro Trainingsstunde aus deinen Angaben 1,5 g dazu. Die Trinkmenge ändert daran wenig, entscheidend ist der Schweiß. Ein großer Teil steckt in Brot, Käse, Wurst und Fertigsoßen.',
   5: 'Freier Zucker liefert Energie ohne Nährstoffe. Weniger ist besser für Zähne, Gewicht und Blutzucker.',
   6: 'Stecken vor allem in Butter, Sahne, Käse und Wurst. Zu viel davon kann die Blutfettwerte verschlechtern.'
 };
