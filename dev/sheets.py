@@ -55,6 +55,10 @@ SHEETS = [
   ('tab_woche', "closeSheet();goTab('cal')"),
   ('tab_kalender', "closeSheet();planSub='cal';calMode='week';goTab('todo');renderHead();render()"),
   ('tag_plan_wahl', "openDay(today());setTimeout(()=>{const i=document.querySelector('.dpin');i.value='häh';i.dispatchEvent(new Event('input'));document.querySelectorAll('.dprec .lr')[1].click();document.querySelectorAll('.mealseg button')[1].click()},300)"),
+  ('set_woche', "closeSheet();setSub='Woche beginnt';openTop('set')"),
+  ('set_gewuerze', "closeSheet();setSub='Gewürze aus Rezepten';openTop('set')"),
+  ('set_mitteilungen', "closeSheet();setSub='Mitteilungen';openTop('set')"),
+  ('set_ki', "closeSheet();setSub='KI';openTop('set')"),
   ('tab_rezepte', "closeSheet();recView='list';goTab('rec')"),
   ('tab_vorrat', "closeSheet();goTab('pan')"),
 ]

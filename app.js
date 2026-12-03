@@ -364,7 +364,7 @@ function aiCard() {
   return h('div', { class: 'setcard b' }, h('div', { class: 'settitle', text: 'KI' }), h('div', { class: 'muted setnote', text: 'Liest Rezepte aus Videos, Fotos und Sprache und versteht, was du ins Tagebuch sprichst. Ohne KI arbeitet die App mit festen Regeln.' }), sw, h('div', { class: 'row', style: 'justify-content:space-between;margin-top:12px' }, st, test));
 }
 function renderSettings() {
-  const seg = (key, opts, def, after) => { const cur = LS.get(key) || def; return h('div', { class: 'seg wide' }, ...opts.map(([v, t]) => h('button', { class: cur === v ? 'on' : '', onclick: () => { LS.set(key, v); after && after(v); refreshSet(); } }, t))); };
+  const seg = (key, opts, def, after) => { const cur = LS.get(key) || def; return h('div', { class: 'nwopts setopts', style: `grid-template-columns:repeat(${opts.length},1fr)` }, ...opts.map(([v, t]) => h('button', { type: 'button', class: cur === v ? 'on' : '', onclick: () => { LS.set(key, v); after && after(v); refreshSet(); } }, t))); };
   const card = (cls, title, ...kids) => h('div', { class: 'setcard ' + cls }, h('div', { class: 'settitle', text: title }), ...kids);
   const note = t => h('div', { class: 'muted setnote', text: t });
   const who = me() || personNames()[0];
