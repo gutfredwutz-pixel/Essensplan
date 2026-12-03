@@ -2320,6 +2320,8 @@ html .nwopts.tcats button{display:flex;align-items:center;justify-content:center
 .whc{font-size:22px;color:var(--ink);padding-bottom:2px}
 .whl{position:relative;height:200px;width:90px;margin:0 auto}
 .whrow .whl{margin:0}
+.whl.wide{width:220px}
+.whl.wide .whi{font-size:19px}
 .whl::before{content:'';position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:#1C1C1E;pointer-events:none}
 .whl::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000,rgba(0,0,0,0) 38%,rgba(0,0,0,0) 62%,#000)}
 .whs{position:relative;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;padding:80px 0;box-sizing:border-box;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -2394,6 +2396,68 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 .stile.pers .sv{font-size:14px;font-weight:600}
 .startc .sov+.sov{margin-top:0}
 .startc .sday{margin:0!important}
+/* Training eintragen (Jakob, 3. Dez. 2026): Arten als graue Kacheln mit Symbol, Dauer als Drehrad im grauen Kasten, ein Knopf */
+.trw .nwbody{gap:22px}
+.trkinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.trkinds button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 6px 12px;font:inherit;font-size:15px;font-weight:550;color:#C7C7CC;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s}
+.trkinds button:active{transform:scale(.97)}
+.trkinds button.on{background:#F2F2F4!important;color:#000;font-weight:650}
+.tric{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.trkinds button:not(.on) .tric{color:#fff}
+.trdur{padding:6px 0}
+.trdur .whl{width:150px;height:120px}
+.trdur .whs{height:120px;padding:40px 0}
+.trdur .whl::before{top:40px;background:#2C2C2E}
+.trdur .whl::after{background:linear-gradient(#1C1C1E,rgba(28,28,30,0) 38%,rgba(28,28,30,0) 62%,#1C1C1E)}
+.trw .btn.done{margin-top:-6px}
+.trw .trl{padding:4px 16px}
+.trw .trr{gap:12px;padding:10px 0}
+.trw .trr .tric{width:22px;height:22px;color:#C7C7CC}
+.trw .trr .trt{flex:1}
+.trw .trx{border:0;background:none;padding:4px;color:#8E8E93;cursor:pointer}
+.trw .trx svg{width:14px;height:14px;fill:currentColor}
+/* Graue Kästen auch in Schlaf und Persönliches (einheitlich mit Start) */
+.sqb .whl::before{background:#2C2C2E}
+.sqb .whl::after{background:linear-gradient(#1C1C1E,rgba(28,28,30,0) 38%,rgba(28,28,30,0) 62%,#1C1C1E)}
+.slpbox{padding:4px 16px;display:flex;flex-direction:column}
+.slpbox .nwsec{padding:12px 0}
+.slpbox .nwfold.on{padding-bottom:16px}
+.persbox{padding:2px 16px!important;margin:6px 0 0!important}
+.persbox .lr{padding:14px 0!important;margin:0!important}
+/* Start oben neu (Jakob, 3. Dez. 2026): Kalorienkreis größer mit gleichmäßigem Rand rundum, Kacheln Schlaf / Training / Gewicht,
+   darunter „Persönliches“ als breite Leiste mit Kontakt-Symbol */
+.startc .skcal.sqb{padding:15px 20px 15px 15px!important;gap:24px!important}
+.startc .kringw,.startc .kring{width:124px;height:124px}
+.startc .kringc .kru{top:calc(50% - 22px)}.startc .kringc .krl{top:calc(50% + 22px)}
+.startc .kringc .krl b{font-size:22px}.startc .kringc .krl span{font-size:12px}
+.startc .kringw .pluc{width:28px;height:28px}.startc .kringw .pluc svg{width:16px;height:16px}
+.startc .stile .swd{display:block;height:8px;line-height:8px;margin:6px 0 0;font-size:12px;color:var(--ink3);overflow:visible}
+.startc .stile.pers.wide{margin-top:10px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:8px 16px 8px 12px;min-height:0}
+.startc .stile.pers.wide .cava{width:30px;height:30px;flex:none}
+.startc .stile.pers.wide .sv{flex:1;font-size:16px;font-weight:600;padding:0}
+.startc .stile.pers.wide .chev{color:var(--ink3);font-size:20px;line-height:1}
+/* Einstellungen auf jeder Seite (Jakob, 3. Dez. 2026): Plus bzw. Wagen steht links daneben */
+#gear,[data-cid=gear]{margin-left:auto!important}
+:is(#cart,#tadd):not(.hidden)~:is(#gear,[data-cid=gear]),:is([data-cid=cart],[data-cid=tadd]):not(.hidden)~[data-cid=gear]{margin-left:0!important}
+#tadd,[data-cid=tadd]{margin-right:0!important}
+/* Wochenplan als ein grauer Kasten (Jakob, 3. Dez. 2026, abends): Zeilen mit feiner Linie, Plus rechts, rosa Dreieck = aufklappbar */
+.wk7.sqb{display:block;gap:0;margin:0;padding:0 16px;background:#1C1C1E!important}
+.wk7.sqb:active{background:#1C1C1E!important}
+.wk7 .wkgrp+.wkgrp{border-top:.5px solid #38383A}
+.wkr{display:flex;align-items:center;gap:14px;min-height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .12s}
+.wkr:active{opacity:.7}
+.wkr .wd{flex:1;font-size:17px;font-weight:500;color:var(--ink)}
+.wkr.today .wd{font-weight:700}
+.wkr .pluc{width:28px;height:28px}.wkr .pluc svg{width:16px;height:16px}
+.wtri{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ff7aa8;transition:transform .2s}
+.wkr.on .wtri{transform:rotate(180deg)}
+.wkin{padding:0 0 10px}
+.wki{display:flex;align-items:center;gap:10px;padding:8px 0 8px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wki:active{opacity:.6}
+.wki .tx{flex:1;min-width:0;font-size:16px;color:#E5E5EA}.wki .n{font-size:14px;color:var(--ink3)}.wki .chev{color:var(--ink3);font-size:18px}
+/* Kopf Wochenplan/Kalender: Zeitraum groß und fett */
+html .calbar2 .ttl,.calhd .ttl{font-size:24px!important;font-weight:700!important;letter-spacing:-.2px!important}
+html .calbar2,.calhd{margin:0 0 14px!important}
 
 /* ===== Jakob, 3. Dez. 2026 (3): alle Seiten in grauen Kästen wie Start, Plus oben als weißer Kreis, Gewicht + Wellbeing auf Start ===== */
 .gbox{background:#1C1C1E;border-radius:16px;padding:14px 16px 8px;margin:0 4px 12px}
@@ -2464,6 +2528,9 @@ html body #sheet .gbox.setbox{padding:14px 16px 12px}
 html body #sheet .gbox.setbox .setnote,html body #sheet .gbox.setbox .muted{text-align:left!important;margin-left:0!important;margin-right:0!important}
 html body #sheet .gbox.setbox .row button,html body #sheet .gbox .row .btn{border-radius:10px!important;background:#2C2C2E!important;color:#F2F2F4!important}
 html body #sheet .gbox.setbox+button.btn{margin-top:4px}
+/* Zusammengeführt: Zeilen in Kästen, die schon grau sind (Schlaf), nicht doppelt einrahmen; Start passt über den Assistenten */
+html body #sheet .sqb :is(.nwfold,label.nwsec,.nwrow){background:none;padding-left:0;padding-right:0;border-radius:0}
+html body .startc .skcal.sqb{padding-top:12px!important;padding-bottom:12px!important}
 </style>
 </head>
 <body data-tab="start">
