@@ -2279,7 +2279,7 @@ html .tabs button{padding:3px 0!important}
 .wkbar.on{background:#F2F2F4;color:#000}.wkbar.on .dt{color:#3A3A3C}
 .wkgrp .wkin{margin:4px 0 8px!important;padding:0!important}.wkgrp .wkin .lr{min-height:0}
 /* Kopf von Wochenplan und Kalender: normale Schrift, weiß, ohne Pfeile */
-html .calbar2,.calhd{display:flex;align-items:baseline;gap:18px;margin:0 4px 16px}
+html .calbar2,.calhd{display:flex;align-items:baseline;gap:18px;margin:0 0 16px!important;padding:0!important}
 html .calbar2 .ttl,.calhd .ttl{flex:1;min-width:0;font-size:22px;font-weight:500;color:#F2F2F4;letter-spacing:0}
 .calbt{border:0;background:none;padding:4px 0;font:inherit;font-size:16px;color:#F2F2F4;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .calbt:active{opacity:.6}
@@ -2316,6 +2316,24 @@ html .nwopts.tcats button{display:flex;align-items:center;justify-content:center
 .whs::-webkit-scrollbar{display:none}
 .whi{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:21px;color:var(--ink3);font-variant-numeric:tabular-nums;cursor:pointer}
 .whi.on{color:var(--ink);font-weight:550}
+/* Größte Bewegungen im DAX: Kachel mit Pfeil unter der Börse, öffnet eigenes Fenster (Jakob, Dez. 2026) */
+.pg.news .mvtile{width:calc(100% - 8px);margin:-26px 4px 44px;gap:6px}
+.mvtile .mvt{display:flex;align-items:center;width:100%;gap:10px}
+.mvtile .mvt .qbl{flex:1;font-size:16px}
+.mvtile .chev{color:#8E8E93;font-size:22px;line-height:1}
+.mvtile .qbv{font-size:14px}
+.mvtile .chg{font-variant-numeric:tabular-nums}
+.ln.mk.mvsheet{margin-top:6px}
+/* Erkennbar antippbar ohne Worte (Jakob, Dez. 2026): Plus zum Eintragen, › bei Überschriften mit Infos */
+.padd{width:20px;height:20px;display:block;flex:none}
+.kringw .padd{position:absolute;right:-4px;bottom:-4px;box-shadow:0 0 0 3px #000;border-radius:50%}
+.sday .smr>span.slb{display:flex;align-items:center;gap:7px}
+.sday .slb .padd{width:18px;height:18px}
+.sh.shtap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sh.shtap>span:nth-child(2){margin-left:auto}
+.sh.shtap .chev{color:#8E8E93;margin-left:8px;font-size:17px}
+.sh.shtap:active{opacity:.7}
+.callinks button .chev{color:#8E8E93;margin-left:8px}
 </style>
 </head>
 <body data-tab="start">

@@ -57,21 +57,28 @@ const mkDec = m => m.unit === 'Punkte' || m.value >= 1000 ? 0 : 2;
 function mkValue(m) { return m.unit === 'Punkte' ? `${fmt1(m.value, 0)} Punkte` : `${fmt1(m.value, mkDec(m))} €`; }
 function mkPct(m) { return `${m.chg >= 0 ? '+' : '−'}${fmt1(Math.abs(m.chg), 1)} %`; }
 function mkAbsTxt(m) { const a = Math.abs(m.abs == null ? 0 : m.abs), sg = m.chg >= 0 ? '+' : '−'; return m.unit === 'Punkte' ? `${sg}${fmt1(a, 0)} Pkt.` : `${sg}${fmt1(a, a >= 100 ? 0 : 2)} €`; }
-function mkRow(m) {
+function mkRow(m, open) {
   // Nur die Prozente öffnen die Erklärung, warum sich der Kurs bewegt hat (Jakob, Dez. 2026)
   return lrow({ class: 'lr' }, h('span', { class: 'tx', text: m.name }), h('span', { class: 'n', text: mkValue(m) }),
-    h('button', { class: 'chg tap ' + (m.chg >= 0 ? 'up' : 'dn'), type: 'button', onclick: () => openMarket(m) }, mkPct(m), h('span', { class: 'chev', text: '›' })));
+    h('button', { class: 'chg tap ' + (m.chg >= 0 ? 'up' : 'dn'), type: 'button', onclick: open || (() => openMarket(m)) }, mkPct(m), h('span', { class: 'chev', text: '›' })));
 }
-// Größte Bewegungen im DAX: eingeklappt, Antippen klappt auf (gemerkt)
-let mvOpen = LS.get('ep_mvopen') === '1';
+// Größte Bewegungen im DAX: Kachel mit Pfeil, Antippen öffnet ein eigenes Fenster nur mit den Bewegungen (Jakob, Dez. 2026)
+function openMovers(movers) {
+  const show = () => {
+    openSheet('DAX-Bewegungen', [h('div', { class: 'ln mk mvsheet' }, ...movers.slice().sort((x, y) => Math.abs(y.chg) - Math.abs(x.chg)).map(m => mkRow(m, () => { openMarket(m); sheetBack = show; })))]);
+  };
+  show();
+}
 function marketBlock(mk, movers) {
   const out = [];
   if (!(mk && mk.length) && !(movers && movers.length)) return out;
-  const box = h('div', { class: 'mvlist' + (mvOpen ? ' on' : '') }, ...(movers || []).map(mkRow));
-  const tog = movers && movers.length ? lrow({ class: 'lr tap mvtog' + (mvOpen ? ' on' : ''), onclick: () => {
-    mvOpen = !mvOpen; LS.set('ep_mvopen', mvOpen ? '1' : '0'); box.classList.toggle('on', mvOpen); tog.classList.toggle('on', mvOpen);
-  } }, h('span', { class: 'tx', text: 'Größte Bewegungen im DAX' }), h('span', { class: 'n', text: String(movers.length) }), h('span', { class: 'chev', text: '›' })) : null;
-  out.push(secHead('Börse', 'zum Vortag'), h('div', { class: 'ln mk' }, ...(mk || []).map(mkRow), tog, tog ? box : null));
+  out.push(secHead('Börse', 'zum Vortag'), h('div', { class: 'ln mk' }, ...(mk || []).map(m => mkRow(m))));
+  if (movers && movers.length) {
+    const top = movers.slice().sort((x, y) => Math.abs(y.chg) - Math.abs(x.chg))[0];
+    out.push(h('button', { class: 'qb mvtile', type: 'button', onclick: () => openMovers(movers) },
+      h('span', { class: 'mvt' }, h('span', { class: 'qbl', text: 'Größte Bewegungen im DAX' }), h('span', { class: 'chev', text: '›' })),
+      h('span', { class: 'qbv' }, `${top.name} `, h('span', { class: 'chg ' + (top.chg >= 0 ? 'up' : 'dn'), text: mkPct(top) }), movers.length > 1 ? ` und ${movers.length - 1} weitere` : '')));
+  }
   return out;
 }
 function sparkSvg(vals, up) {

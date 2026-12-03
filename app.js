@@ -791,9 +791,9 @@ function renderCal() {
   if (typeof calSwipe === 'function') calSwipe(body, shift);
   wrap.append(body);
   const prev = isWeek ? plan.filter(p => p.date >= ymd(addDays(anchor, -7)) && p.date < ymd(anchor)) : [];
-  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => shift(isToday ? 1 : -1) }, isToday ? (isWeek ? 'Nächste Woche' : 'Nächster Monat') : (isWeek ? 'Vorige Woche' : 'Voriger Monat')),
-    h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen'),
-    prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen') : null));
+  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => shift(isToday ? 1 : -1) }, isToday ? (isWeek ? 'Nächste Woche' : 'Nächster Monat') : (isWeek ? 'Vorige Woche' : 'Voriger Monat'), h('span', { class: 'chev', text: '›' })),
+    h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen', h('span', { class: 'chev', text: '›' })),
+    prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen', h('span', { class: 'chev', text: '›' })) : null));
   return wrap;
 }
 function setView(v) {
