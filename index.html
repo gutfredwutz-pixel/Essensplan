@@ -2118,31 +2118,57 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .chbox.dict .chpic,.chbox.dict .chmic,.chbox.dict .chsp{display:none}
 .chbox.wait .chwave i{opacity:.35}
 .chbox .chsend{margin:0}
-/* Start kompakt (Entwurf B, Jakob Dez. 2026): Ring + Makros, Schlaf/Training als schmale Zeilen, „Mehr“ zum Aufklappen */
-.startc .skcal{display:flex;gap:22px;align-items:center;margin:0 4px 22px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+/* Start (Jakob, 3. Dez. 2026): kleine Übersicht oben, To-dos, 1 bis 2 Vorschläge; alles ohne Scrollen */
+.startc .sov{margin:0 4px 26px}
+.startc .skcal{display:flex;gap:18px;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
 .startc .skcal:active,.startc .sdl:active{transform:scale(.985);opacity:.85}
-.kringw{position:relative;width:104px;height:104px;flex:none}.kring{width:104px;height:104px;display:block}
-.kringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.kringc b{font-size:22px;font-weight:700;letter-spacing:-.01em}.kringc span{font-size:12px;color:var(--ink3);margin-top:1px}
-.smacs{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
-.smr{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;gap:10px}.smr .n{color:var(--ink3);font-size:14px;white-space:nowrap}
-.smac .mb.wide{height:6px;margin-top:5px}
-.sday{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:0 4px 26px}
-.sdl{display:flex;flex-direction:column;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
-.sdk{font-size:13.5px;color:var(--ink3)}.sdl b{font-size:19px;font-weight:650}.sdl b.mu{color:var(--ink3);font-weight:500;font-size:16px}
-.stl{height:5px;border-radius:3px;background:#2C2C2E;position:relative;margin-top:8px;overflow:hidden}
-.stl i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--ink)}.stl.sl i{background:#A9A6FF}
-.qbs.two{grid-template-columns:1fr 1fr;margin:0 4px 26px}
-.startc .qb{padding:11px 12px 10px}
-.startc .skcal{margin-bottom:28px}
-.startc .ln.todo{margin-bottom:0;border-bottom:0!important}
-.startc .ln.todo .lr{padding:8px 0!important}
-.startc .lr.more .tx{color:var(--ink3);padding-left:34px;font-size:14.5px}
-.startc .ln.smore{border-top:1px solid var(--line)!important;margin:0 0 30px;padding-top:4px!important}
-.lr.fold .n{margin-left:auto;font-size:14px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.lr.fold .tx{flex:none}.lr.fold{gap:10px}
+.kringw{position:relative;width:70px;height:70px;flex:none}.kring{width:70px;height:70px;display:block}
+.kringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.kringc b{font-size:16px;font-weight:700}.kringc span{font-size:11px;color:var(--ink3)}
+.smacs{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.smr{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;gap:10px}.smr .n{color:var(--ink3);font-size:13.5px;white-space:nowrap}.smr .sv{font-weight:600}
+.smac .mb.wide{height:4px;margin-top:4px}
+.sday{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+.sdl{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .12s}
+.stl{height:4px;border-radius:2px;background:#2C2C2E;position:relative;margin-top:7px;overflow:hidden}
+.stl i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--ink)}.stl.sl i{background:#A9A6FF}
+.startc .ln.todo .lr{padding:9px 0!important}
+.startc .lr.more .tx{color:var(--ink3);font-size:14.5px}
+.startc .ln.todo{margin-bottom:14px}
+.startc .dtip{padding:9px 0!important;gap:10px}
+.startc .dtip .bname{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.startc .dtip .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.startc .dtip .bwhy{font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr.fold{gap:10px}.lr.fold .tx{flex:none}
+.lr.fold .n{margin-left:auto;font-size:14px;color:var(--ink3);white-space:nowrap}
 .fchev{flex:none;width:7px;height:7px;border-right:1.8px solid var(--ink3);border-bottom:1.8px solid var(--ink3);transform:rotate(45deg);margin:-4px 4px 0 2px;transition:transform .2s}
 .lr.fold.open .fchev{transform:rotate(225deg);margin-top:4px}
+/* Schlaf- und Training-Fenster (Dez. 2026) */
+.sldur{font-size:30px;font-weight:700;letter-spacing:-.01em;min-height:36px}
+.trl{display:flex;flex-direction:column}
+.trr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16.5px}
+.trx{border:0;background:none;color:var(--ink3);padding:4px;display:flex}.trx svg{width:18px;height:18px}
+.nw input.nwtime[type=number]{width:110px}
+/* Wochenplan als Kacheln (Dez. 2026) */
+.wkt{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 30px}
+.wktile{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:10px;background:#1C1C1E;color:var(--ink);font:inherit;padding:9px 0 8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s;min-width:0}
+.wktile:active{transform:scale(.95)}
+.wktile .wd{font-size:12px;color:var(--ink3)}.wktile b{font-size:17px;font-weight:650}
+.wktile .dots{display:flex;gap:3px;height:6px}.wktile .dots i{width:6px;height:6px;border-radius:50%;background:#ff7aa8}
+.wktile.today .wd{color:var(--ink);font-weight:600}
+.wktile.on{background:#F2F2F4;color:#000}.wktile.on .wd{color:#3A3A3C}
+.wkd .ln{margin-bottom:20px}
+/* Statistik kompakt (Jakob, 3. Dez. 2026): Wichtiges auf einen Blick, kleinere Balken und Kreise */
+.statc .bars,.statc .train .bars{height:78px!important;padding-top:10px}
+.statc .ln{margin-bottom:22px}
+.statc .kcal .big b{font-size:24px}
+.statc .kcal .big{margin-bottom:8px}
+.statc .rgs{flex-wrap:nowrap;row-gap:0;margin:2px 0 26px}
+.statc .rgi{flex:1 1 0;gap:6px;padding:0 1px;min-width:0}
+.statc .rg{width:54px;height:54px}.statc .rg circle{stroke-width:8}
+.statc .rg b{font-size:12.5px}
+.statc .rgi>span{font-size:11.5px;line-height:1.25}
+.statc>.sh~.sh{padding-top:22px!important}
 /* Rezepte neu (Jakob, Dez. 2026): Filterzeile als Text, Kacheln/Liste, Oft gekocht, Kategorien zum Aufklappen */
 .recn .rectop{padding:0!important}
 .rfbar{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 4px 0}

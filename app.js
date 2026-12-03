@@ -335,7 +335,7 @@ function renderSettings() {
     ['Nie auf die Liste', `${nv} Sachen`, () => SUBNEVER()],
     ['Mitteilungen', pushDoc() ? 'An' : '', () => pushPage(note, seg)],
     ['Standard-Mahlzeiten', (n => n ? String(n) : '')(vorlagen.filter(v => v.who === who).length), () => tplPage(who)],
-    ['Meine Lebensmittel', myFoods.length ? `${myFoods.length}` : '', () => myFoodsPage(note)],
+    ['Standard-Produkte', myFoods.length ? `${myFoods.length}` : '', () => myFoodsPage(note)],
     ['Zuletzt gelöscht', '', () => trashPage()],
     ['KI', '', () => [aiCard()]],
     ['Spracherkennung', LS.get('ep_asr') ? 'Geladen' : '', () => [note('Fürs Diktieren und für Videos. Am besten einmal im WLAN laden, danach geht es auch offline.'), asrBtn, asrProg]]];
@@ -742,18 +742,26 @@ function setView(v) {
   else { const t = new Date(); anchor = (t.getMonth() === monthAnchor.getMonth() && t.getFullYear() === monthAnchor.getFullYear()) ? dayOnly(t) : new Date(monthAnchor); }
   view = v; LS.set('ep_view', v); render();
 }
+// Woche als kleine Kacheln (Jakob, 3. Dez. 2026): Punkt in Logo-Rosa = etwas geplant, Antippen zeigt den Tag darunter
+let weekSel = null;
 function renderWeek() {
-  const w = h('div', { class: 'week' }); const today = ymd(new Date());
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(anchor, i), ds = ymd(d), list = planOn(ds);
-    const dishes = h('div', { class: 'dishes' });
-    if (list.length) list.forEach(p => dishes.append(h('div', { class: 'chip' + (p.recipeId ? '' : ' free'), onclick: e => { e.stopPropagation(); openPlan(p); } }, dot(p.by), h('span', { class: 't', text: p.title || 'Ohne Namen' }), p.prep ? h('span', { class: 'm prep', text: 'Mealprep' }) : p.meal ? h('span', { class: 'm', text: p.meal }) : null)));
-    else dishes.append(h('div', { class: 'empty', text: 'nichts geplant' }));
-    w.append(h('div', { class: 'day wd' + ((d.getDay() + 6) % 7) + (ds === today ? ' today' : ''), onclick: () => openDay(ds) },
-      h('div', { class: 'dlabel' }, h('div', { class: 'wd', text: WD[(d.getDay() + 6) % 7] }), h('div', { class: 'dn', text: d.getDate() })),
-      dishes,
-      h('button', { class: 'dayadd', 'aria-label': 'Gericht hinzufügen', onclick: e => { e.stopPropagation(); openDay(ds, true); } }, ic('plus'))));
-  }
+  const today = ymd(new Date()), days = [...Array(7)].map((_, i) => addDays(anchor, i)), dss = days.map(ymd);
+  if (!dss.includes(weekSel)) weekSel = dss.includes(today) ? today : dss[0];
+  const w = h('div', { class: 'wk7' }), strip = h('div', { class: 'wkt' }), detail = h('div', { class: 'wkd' });
+  const draw = () => {
+    strip.replaceChildren(...days.map((d, i) => { const ds = dss[i], n = planOn(ds).length;
+      return h('button', { class: 'wktile' + (ds === weekSel ? ' on' : '') + (ds === today ? ' today' : ''), onclick: () => { weekSel = ds; draw(); } },
+        h('span', { class: 'wd', text: WD[(d.getDay() + 6) % 7] }), h('b', { text: d.getDate() }),
+        h('span', { class: 'dots' }, ...[...Array(Math.min(3, n))].map(() => h('i')))); }));
+    const d = parseYmd(weekSel), list = planOn(weekSel);
+    detail.replaceChildren(
+      h('div', { class: 'sh' }, h('span', { class: 'st', text: weekSel === today ? 'Heute' : `${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}` })),
+      h('div', { class: 'ln' }, ...list.map(p => { const r = recipeOf(p);
+        return h('div', { class: 'lr tap', onclick: () => openPlan(p) }, h('span', { class: 'tx', text: p.title || 'Ohne Namen' }), h('span', { class: 'n', text: p.prep ? 'Mealprep' : p.meal || '' }), h('span', { class: 'chev', text: '›' })); }),
+        h('div', { class: 'lr tap addr', onclick: () => openDay(weekSel, true) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: list.length ? 'Noch etwas planen' : 'Gericht planen' }))));
+  };
+  draw();
+  w.append(strip, detail);
   return w;
 }
 function renderMonth() {

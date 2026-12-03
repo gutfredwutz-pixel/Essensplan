@@ -1,6 +1,6 @@
 'use strict';
 /* ============ Meine Lebensmittel: Strichcode, Nährwert-Foto, eigene Produkte ============
-   Sammlung `foods` (ganzer Haushalt): name, brand, code, v (Nährwerte je 100 g, Reihenfolge wie nutrition.js), portion (g), alias (Text), src ('Strichcode' | 'Foto' | 'Eigen'), by, created.
+   Sammlung `foods` (ganzer Haushalt, in der App „Standard-Produkte“): name, brand, code, v (Nährwerte je 100 g, Reihenfolge wie nutrition.js), portion (g), alias (Text), src ('Strichcode' | 'Foto' | 'Eigen'), by, created.
    Strichcode: ZXing (lib/zxing.min.js, MIT) liest das Kamerabild, Nährwerte kommen von Open Food Facts.
    Foto: die KI (Aufgabe `label`) liest die Nährwerttabelle. */
 let myFoods = [];
@@ -123,7 +123,7 @@ async function saveMyFood(p) {
 function openProductSheet(p, onUse, opts = {}) {
   const saved = () => !!(p.id && myFoods.some(x => x.id === p.id));
   const name = h('input', { class: 'pdname', value: p.name || '', placeholder: 'Name' });
-  const alias = h('input', { class: 'pdin', value: p.alias || '', placeholder: 'z. B. Whey, Shake' });
+  const alias = h('input', { class: 'pdin', value: p.alias || '', placeholder: 'z. B. Skyr, Whey' });
   const portion = h('input', { class: 'pdin', value: p.portion ? String(p.portion) : '', placeholder: '100', inputmode: 'decimal' });
   const amount = h('input', { class: 'pdin', value: String(p.portion || 100), inputmode: 'decimal' });
   const status = h('div', { class: 'pdstat' });
@@ -154,7 +154,7 @@ function openProductSheet(p, onUse, opts = {}) {
       micro.length ? secHead('Vitamine und Mineralstoffe') : null, micro.length ? h('div', { class: 'ln' }, ...micro) : null,
       secHead('Einstellungen'), h('div', { class: 'ln' },
         lrow({}, h('span', { class: 'tx', text: 'Eine Portion' }), portion, h('span', { class: 'dim', text: 'g' })),
-        lrow({ class: 'lr col' }, h('span', { class: 'tx', text: 'So sage ich dazu' }), alias)),
+        lrow({ class: 'lr col' }, h('span', { class: 'tx', text: 'Mein Standard für' }), alias)),
       h('div', { class: 'pdacts' }, saved() ? null : saveBtn, del), status)]);
   return back;
 }
@@ -283,15 +283,22 @@ function findMine(words) {
     const hits = myFoods.filter(p => p.v && ph.every(w => norm(`${p.brand || ''} ${p.name}`.replace(/[-–/]/g, ' ')).split(' ').includes(w)));
     if (hits.length) return { s, n, f: mineF(hits.sort((a, b) => a.name.length - b.name.length)[0]) };
   }
+  // Ein Wort, das genau ein eigenes Produkt im Namen trägt („Skyr“ → dein Skyr), nicht bei allgemeinen Wörtern
+  const GEN = new Set(['protein', 'natur', 'light', 'bio', 'vegan', 'classic', 'original', 'mild', 'fettarm', 'zero', 'plus', 'high', 'mit', 'und', 'ohne']);
+  for (let s = 0; s < words.length; s++) {
+    const w = words[s]; if (w.length < 4 || GEN.has(w)) continue;
+    const hits = myFoods.filter(p => p.v && norm(`${p.brand || ''} ${p.name}`.replace(/[-–/]/g, ' ')).split(' ').includes(w));
+    if (hits.length === 1) return { s, n: 1, f: mineF(hits[0]) };
+  }
   return null;
 }
-function myFoodsContext() { return myFoods.length ? 'Eigene Produkte (wenn passend, genau diesen Namen nehmen; Portion in g): ' + myFoods.slice(0, 60).map(p => `${p.name}${p.brand ? ' (' + p.brand + ')' : ''}${p.alias ? ' [' + p.alias + ']' : ''}${p.portion ? ' ' + p.portion + ' g' : ''}`).join('; ') : ''; }
+function myFoodsContext() { return myFoods.length ? 'Eigene Standard-Produkte (sagt die Person ein Wort aus „Standard für“ oder etwas Passendes, genau dieses Produkt mit diesem Namen nehmen; Portion in g): ' + myFoods.slice(0, 60).map(p => `${p.name}${p.brand ? ' (' + p.brand + ')' : ''}${p.alias ? ' [Standard für: ' + p.alias + ']' : ''}${p.portion ? ' ' + p.portion + ' g' : ''}`).join('; ') : ''; }
 
 /* ---- Einstellungen > Meine Lebensmittel ---- */
 function myFoodsPage(note) {
   const list = myFoods.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   const re = () => refreshSet();
-  return [note('Produkte, die du gescannt, fotografiert oder angelegt hast. Die App erkennt sie beim Diktieren, auch unter dem Namen bei „So sage ich dazu“.'),
+  return [note('Produkte, die du immer zu Hause hast. Strichcode scannen oder die Nährwerttabelle fotografieren, dann bei „Mein Standard für“ eintragen, wie du es nennst (z. B. Skyr). Sagst du beim Eintragen „Skyr“, nimmt die App genau dieses Produkt.'),
     h('div', { class: 'ln' },
       lrow({ class: 'lr tap', onclick: () => scanFlow(null) }, h('span', { class: 'tx', text: 'Strichcode scannen' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => photoFlow(null) }, h('span', { class: 'tx', text: 'Nährwerttabelle fotografieren' }), h('span', { class: 'chev', text: '›' })),

@@ -125,6 +125,8 @@ PAGES.pan = function () {
   return h('div', { class: 'pg' },
     cart.length ? secHead('Vom Einkauf', cart.length === 1 ? '1 Sache im Wagen' : `${cart.length} Sachen im Wagen`) : null,
     cart.length ? h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: cartToPantry }, h('span', { class: 'tx', text: 'Alles in den Vorrat' }), h('span', { class: 'chev', text: '›' }))) : null,
+    secHead('Standard-Produkte'),
+    h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Standard-Produkte'; openTop('set'); } }, h('span', { class: 'tx', text: myFoods.length ? myFoods.slice(0, 3).map(p => p.alias ? p.alias.split(/[,;]/)[0].trim() : p.name).join(', ') + (myFoods.length > 3 ? ' …' : '') : 'Deine Produkte anlegen, z. B. dein Skyr' }), h('span', { class: 'n', text: myFoods.length ? String(myFoods.length) : '' }), h('span', { class: 'chev', text: '›' }))),
     secHead('Zu Hause', pantry.length ? String(pantry.length) : null),
     h('div', { class: 'ln pantry' }, addRow('Was ist da? z. B. Reis, 6 Eier', s => addPantry(s)), ...rows),
     !pantry.length ? h('div', { class: 'greytxt', text: 'Abgehakte Sachen aus der Einkaufsliste kannst du mit einem Tipp übernehmen.' }) : null);
