@@ -1055,7 +1055,7 @@ function ideasBlock() {
     const alts = [...alt.values()].sort((x, y) => y.rows.length - x.rows.length).slice(0, 4);
     const isOpen = openIdeas.has(b.n);
     const box = h('div', { class: 'slalts' + (isOpen ? '' : ' hidden') }, ...alts.map(a => h('div', { class: 'slidea alt' }, h('div', { class: 'slname' }, h('span', { class: 'slt', text: a.n }), slWhy(a.rows, d)), ideaBtns(a.n, () => listUI && drawListBody()))));
-    const name = h('div', { class: 'slname' }, h('span', { class: 'slt' }, b.n, alts.length ? h('span', { class: 'slchev' + (isOpen ? ' open' : ''), text: '›' }) : null), slWhy(b.rows, d));
+    const name = h('div', { class: 'slname' }, h('span', { class: 'slt' }, b.n, alts.length ? h('span', { class: 'slchev dchev' + (isOpen ? ' open' : '') }) : null), slWhy(b.rows, d));
     if (alts.length) name.onclick = () => { const o = box.classList.toggle('hidden') === false; if (o) openIdeas.add(b.n); else openIdeas.delete(b.n); const c = name.querySelector('.slchev'); if (c) c.classList.toggle('open', o); };
     return h('div', null, h('div', { class: 'slidea' }, name, ideaBtns(b.n, () => listUI && drawListBody())), box);
   });

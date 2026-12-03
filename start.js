@@ -248,7 +248,7 @@ function todoSheet(x0, o = {}) {
         h('div', { class: 'nwopts' }, ...[['heute', 'Heute', today()], ['morgen', 'Morgen', tm()]].map(([k, l, ds]) => h('button', { class: when === k ? 'on' : '', onclick: () => { up({ date: ds, done: false, doneOn: '', ord: null }); draw(); } }, l)),
           h('label', { class: 'nwdate' + (when === 'datum' ? ' on' : '') }, when === 'datum' ? shortDate(d) : 'Datum', di))) : null,
       kind === 'todo' ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Bereich' }),
-        h('div', { class: 'nwopts tcats' }, ...TCATS.map(([k, l, c]) => h('button', { class: x.cat === k ? 'on' : '', style: `--cc:${c}`, onclick: () => { up({ cat: x.cat === k ? '' : k }); LS.set('ep_tcat', x.cat || ''); draw(); } }, h('i'), l)))) : null,
+        h('div', { class: 'nwopts tcats' }, ...TCATS.map(([k, l, c]) => h('button', { class: x.cat === k ? 'on' : '', style: `--cc:${c}`, onclick: () => { up({ cat: x.cat === k ? '' : k }); LS.set('ep_tcat', x.cat || ''); draw(); } }, l)))) : null,
       kind === 'todo' ? timeFold : null,
       kind === 'todo' ? remFold : null,
       kind === 'todo' ? fold('rep', 'Wiederholen', repLabel(x.repeat || ''), opts(REPEAT, x.repeat || '', k => { open = null; up({ repeat: k }); draw(); })) : null,
@@ -563,8 +563,7 @@ PAGES.todo = function () { return planSub === 'cal' ? planCal() : planTodos(); }
 let todoCat = LS.get('ep_tfil') || '';
 const cf = x => !todoCat || x.cat === todoCat;
 function catFilter() {
-  return h('div', { class: 'tcfil' }, ...[['', 'Alle', ''], ...TCATS].map(([k, l, c]) => h('button', { class: todoCat === k ? 'on' : '', onclick: () => { todoCat = k; LS.set('ep_tfil', k); render(); } },
-    c ? h('i', { style: `background:${c}` }) : null, l)));
+  return h('div', { class: 'tcfil' }, ...[['', 'Alle', ''], ...TCATS].map(([k, l, c]) => h('button', { class: todoCat === k ? 'on' : '', style: c ? `--cc:${c}` : '', onclick: () => { todoCat = k; LS.set('ep_tfil', k); render(); } }, l)));
 }
 function planTodos() {
   const td = todayTodos().filter(cf), gl = todoCat ? [] : mine(goals), rep = repeatTodos().filter(cf), t = today(), out = [catFilter()];

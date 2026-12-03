@@ -2446,6 +2446,17 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 /* Kopf Wochenplan/Kalender: Zeitraum groß und fett */
 html .calbar2 .ttl,.calhd .ttl{font-size:24px!important;font-weight:700!important;letter-spacing:-.2px!important}
 html .calbar2,.calhd{margin:0 0 14px!important}
+/* Aufklappen = zwei Striche wie bei einem Dropdown (˅, offen ˄), Jakob 3. Dez. 2026 */
+.wtri,.dchev{display:inline-block;flex:none;width:9px;height:9px;border:0!important;border-right:2px solid #8E8E93!important;border-bottom:2px solid #8E8E93!important;border-radius:1px;transform:rotate(45deg);margin:-5px 4px 0 6px;transition:transform .2s,margin .2s;vertical-align:middle}
+.wtri{border-color:#ff7aa8!important}
+.wkr.on .wtri,.dchev.open{transform:rotate(225deg);margin-top:5px}
+html .nwfold .nwval::after{content:'';display:inline-block;width:8px;height:8px;border-right:2px solid #8E8E93;border-bottom:2px solid #8E8E93;border-radius:1px;transform:rotate(45deg);margin:0 2px 4px 10px;vertical-align:middle;transition:transform .2s}
+html .nwfold.on .nwval::after{content:'';transform:rotate(225deg);margin-bottom:-2px}
+/* Bereiche Privat/Uni/Arbeit: Kasten mit Rand in der Bereichsfarbe statt Punkt */
+.tcfil button{box-shadow:inset 0 0 0 1.5px var(--cc,transparent)}
+.tcfil button.on{box-shadow:inset 0 0 0 1.5px var(--cc,#F2F2F4)}
+.nwopts.tcats button{box-shadow:inset 0 0 0 1.5px var(--cc)!important}
+.nwopts.tcats button i{display:none}
 </style>
 </head>
 <body data-tab="start">
