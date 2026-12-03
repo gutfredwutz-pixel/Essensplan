@@ -564,7 +564,7 @@ function grey(text) { return h('div', { class: 'greytxt', text }); }
 function renderHead() {
   const a = $('#art'); a.replaceChildren(); if (ART[tab]) a.append(svgEl(ART[tab])); $('#title').textContent = tab === 'start' && window.startTitle ? startTitle() : TITLES[tab] || ''; renderFoodSeg(); const kk = $('#kicker'); if (kk) { const n = statRange === 'day' ? 1 : statRange === 'week' ? 7 : statRange === 'month' ? 30 : 365; kk.textContent = tab === 'stat' ? (n === 1 ? longDate(ymd(addDays(new Date(), -statDay))) : n === 365 ? 'Letzte 12 Monate' : `Letzte ${n} Tage`) : longDate(ymd(new Date())); }
   const w = $('#who'); const m = me(); w.classList.toggle('hidden', !household); w.style.background = colorOf(m); w.textContent = (m || '?')[0];
-  const gr = $('#gear'); if (gr && !gr.firstChild) gr.append(ic('gear')); if (gr) gr.classList.toggle('hidden', !household || tab !== 'start');
+  const gr = $('#gear'); if (gr && !gr.firstChild) gr.append(ic('gear')); if (gr) gr.classList.toggle('hidden', !household); // Einstellungen auf jeder Seite (Jakob, 3. Dez. 2026)
   const ct = $('#cart'); if (ct) { if (!ct.firstChild) ct.append(svgEl('<svg class="ti" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.3"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>')); ct.classList.toggle('hidden', !FOOD.includes(tab)); }
   // Neues To-do (Jakob, 3. Dez. 2026): großes Plus oben rechts statt „+ Neu“ unten in der Liste
   const ta = $('#tadd'); if (ta) { if (!ta.firstChild) ta.append(svgEl('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')); ta.classList.toggle('hidden', !household || tab !== 'todo'); }
@@ -781,7 +781,7 @@ function renderCal() {
   const wrap = h('div', { class: 'calwrap' });
   const isWeek = view === 'week';
   const e6 = addDays(anchor, 6);
-  const title = isWeek ? (anchor.getMonth() === e6.getMonth() ? `${anchor.getDate()}. bis ${e6.getDate()}. ${MON[e6.getMonth()]}` : `${anchor.getDate()}. ${MON[anchor.getMonth()].slice(0, 3)}. bis ${e6.getDate()}. ${MON[e6.getMonth()].slice(0, 3)}.`) : `${MON[monthAnchor.getMonth()]} ${monthAnchor.getFullYear()}`;
+  const title = isWeek ? (anchor.getMonth() === e6.getMonth() ? `${anchor.getDate()}.–${e6.getDate()}. ${MON[e6.getMonth()]}` : `${anchor.getDate()}. ${MON[anchor.getMonth()].slice(0, 3)}. – ${e6.getDate()}. ${MON[e6.getMonth()].slice(0, 3)}.`) : `${MON[monthAnchor.getMonth()]} ${monthAnchor.getFullYear()}`;
   const shift = dir => { if (isWeek) anchor = addDays(anchor, 7 * dir); else monthAnchor = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + dir, 1); render(); };
   // Kopf (Jakob, Dez. 2026): Zeitraum links, Pfeile rechts als schlichte Symbole; Monat/Vorwoche unten als Text
   const isToday = isWeek ? ymd(anchor) === ymd(weekAnchor()) : (monthAnchor.getMonth() === new Date().getMonth() && monthAnchor.getFullYear() === new Date().getFullYear());
@@ -808,17 +808,19 @@ function setView(v) {
 let weekSel = null;
 // Woche als flache Balken untereinander (Jakob, 3. Dez. 2026): blauer Punkt = etwas geplant, Antippen klappt den Tag auf
 function renderWeek() {
+  // Wochenplan (Jakob, 3. Dez. 2026): ein grauer Kasten wie auf Start, Wochentage als Zeilen mit feiner Linie dazwischen,
+  // rechts Plus = für den Tag planen, links daneben rosa Dreieck, wenn etwas geplant ist (Antippen klappt auf)
   const today = ymd(new Date()), days = [...Array(7)].map((_, i) => addDays(anchor, i)), dss = days.map(ymd);
-  const w = h('div', { class: 'wk7' });
+  const w = h('div', { class: 'wk7 sqb' });
   const draw = () => {
     w.replaceChildren(...days.map((d, i) => {
-      const ds = dss[i], list = planOn(ds), open = ds === weekSel;
-      const bar = h('button', { class: 'wkbar' + (open ? ' on' : '') + (ds === today ? ' today' : ''), onclick: () => { weekSel = open ? null : ds; draw(); } },
-        h('span', { class: 'wd', text: ds === today ? 'Heute' : WDL[d.getDay()] }), h('span', { class: 'dt', text: `${d.getDate()}. ${MON[d.getMonth()].slice(0, 3)}.` }),
-        h('span', { class: 'dots' }, ...[...Array(Math.min(3, list.length))].map(() => h('i'))));
-      if (!open) return bar;
-      return h('div', { class: 'wkgrp' }, bar, h('div', { class: 'ln wkin' }, ...list.map(p => h('div', { class: 'lr tap', onclick: () => openPlan(p) }, h('span', { class: 'tx', text: p.title || 'Ohne Namen' }), h('span', { class: 'n', text: p.prep ? 'Mealprep' : p.meal || '' }), h('span', { class: 'chev', text: '›' }))),
-        h('div', { class: 'lr tap addr', onclick: () => openDay(ds, true) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: list.length ? 'Noch etwas planen' : 'Gericht planen' }))));
+      const ds = dss[i], list = planOn(ds), open = list.length && ds === weekSel;
+      const row = h('div', { class: 'wkr' + (open ? ' on' : '') + (ds === today ? ' today' : '') + (list.length ? ' has' : ''), onclick: () => { if (!list.length) return openDay(ds, true); weekSel = open ? null : ds; draw(); } },
+        h('span', { class: 'wd', text: WDL[d.getDay()] }),
+        list.length ? h('span', { class: 'wtri', 'aria-label': open ? 'Zuklappen' : 'Aufklappen' }) : null,
+        h('button', { class: 'pluc', 'aria-label': WDL[d.getDay()] + ' planen', onclick: e => { e.stopPropagation(); openDay(ds, true); } }, svgEl('<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>')));
+      if (!open) return h('div', { class: 'wkgrp' }, row);
+      return h('div', { class: 'wkgrp' }, row, h('div', { class: 'wkin' }, ...list.map(p => h('div', { class: 'wki', onclick: () => openPlan(p) }, h('span', { class: 'tx', text: p.title || 'Ohne Namen' }), h('span', { class: 'n', text: p.prep ? 'Mealprep' : p.meal || '' }), h('span', { class: 'chev', text: '›' })))));
     }));
   };
   draw();
