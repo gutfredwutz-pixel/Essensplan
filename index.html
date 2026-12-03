@@ -2334,6 +2334,21 @@ html .nwopts.tcats button{display:flex;align-items:center;justify-content:center
 .sh.shtap .chev{color:#8E8E93;margin-left:8px;font-size:17px}
 .sh.shtap:active{opacity:.7}
 .callinks button .chev{color:#8E8E93;margin-left:8px}
+
+/* Kalender-Woche als Raster (Jakob, 3. Dez. 2026): 2 Tage nebeneinander, Sonntag über die ganze Breite */
+html .cweek{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html .cday{flex-direction:column;gap:8px;min-height:124px;padding:12px 12px 14px;border:0!important;border-radius:10px;background:#1C1C1E;transition:transform .12s}
+html .cday:active{transform:scale(.98)}
+html .cday:last-child{grid-column:1 / -1;min-height:96px}
+html .cdl{width:auto;flex-direction:row;align-items:center;justify-content:space-between;gap:6px}
+html .cdl span{font-size:14px;color:var(--ink3)}
+html .cdl b{width:28px;height:28px;font-size:16px;font-weight:600}
+html .cday.now .cdl span{color:var(--ink);font-weight:600}
+html .cdr{padding-top:0;gap:8px}
+html .cline{align-items:flex-start;gap:8px;font-size:14.5px;line-height:1.3}
+html .cline i{width:8px;height:8px;margin-top:5px}
+html .cline .ct{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html .cline .cm{font-size:14.5px;color:var(--ink3)}
 </style>
 </head>
 <body data-tab="start">

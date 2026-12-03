@@ -551,7 +551,7 @@ function planTodos() {
   }
   return h('div', { class: 'pg plan' }, ...out);
 }
-// Kalender (Jakob, Dez. 2026): Standard ist die Woche, Tage untereinander mit ihren To-dos. Wischen = andere Woche,
+// Kalender (Jakob, Dez. 2026): Standard ist die Woche als Raster, je zwei Tage nebeneinander, Sonntag allein darunter. Wischen = andere Woche,
 // „Monate“ zeigt alle Monate untereinander zum Scrollen, Antippen eines Tages führt in dessen Woche.
 let calMode = 'week', calWeek = null;
 function calSwipe(el, fn) {
@@ -562,7 +562,7 @@ function calSwipe(el, fn) {
 function calLine(x, ds) {
   const done = isDone(x, ds), c = catColor(x.cat);
   return h('div', { class: 'cline' + (done ? ' done' : ''), onclick: e => { e.stopPropagation(); openTodo(x); } },
-    h('i', { style: c ? `background:${c}` : '' }), h('span', { class: 'ct', text: x.text }), x.time ? h('span', { class: 'cm', text: x.time }) : null);
+    h('i', { style: c ? `background:${c}` : '' }), h('span', { class: 'ct' }, x.time ? h('span', { class: 'cm', text: x.time + ' ' }) : null, x.text));
 }
 function planCal() {
   const t = today();
@@ -575,7 +575,7 @@ function planCal() {
   const list = h('div', { class: 'cweek' }, ...days.map(ds => {
     const d = parseYmd(ds), l = todosOn(ds);
     return h('div', { class: 'cday' + (ds === t ? ' now' : '') + (ds < t ? ' past' : ''), onclick: () => openNew('todo', ds) },
-      h('div', { class: 'cdl' }, h('span', { text: WD[(d.getDay() + 6) % 7] }), h('b', { text: d.getDate() })),
+      h('div', { class: 'cdl' }, h('span', { text: WDL[d.getDay()] }), h('b', { text: d.getDate() })),
       h('div', { class: 'cdr' }, ...l.map(x => calLine(x, ds))));
   }));
   calSwipe(list, shift);
