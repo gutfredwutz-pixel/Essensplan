@@ -150,21 +150,43 @@ async function init() {
   if (!window.supabase) { setStatus('Nicht geladen'); return; }
   if (!CFG || !CFG.url) return showSetup();
   sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
-  try {
+  const hh = LS.get('ep_household');
+  if (hh) {
+    // Schneller Start, auch ohne Netz (Dez. 2026): Gespeichertes vom Gerät erscheint sofort, Anmeldung und Laden vom
+    // Server laufen danach. Ohne Netz bleibt alles lesbar, Anmeldung wird wiederholt, sobald wieder Netz da ist.
+    household = JSON.parse(hh);
+    let gone = false;
+    const ready = signIn().then(() => sb.rpc('join_household', { p_code: household.code })).then(chk => { if (chk && chk.error && /not_found/.test(chk.error.message)) gone = true; }, () => { });
+    startData(ready);
+    await ready; if (gone) { LS.del('ep_household'); return showWelcome(); }
+    if (!me()) showWho();
+    return;
+  }
+  try { await signIn(true); } catch (e) { console.error(e); setStatus('Anmeldung fehlgeschlagen'); return; }
+  const pend = LS.get('ep_pending'); if (pend) { const r = await sb.rpc('join_household', { p_code: pend }); LS.del('ep_pending'); if (!r.error) { household = r.data; LS.set('ep_household', JSON.stringify(household)); startData(); if (!me()) showWho(); return; } }
+  return showWelcome();
+}
+// Anmeldung bei der Datenbank. Ohne Netz: neuer Versuch, sobald wieder Netz da ist oder die App wieder vorne ist.
+function signIn(once) {
+  const tryOnce = async () => {
     let { data: { session } } = await sb.auth.getSession();
     if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
-  } catch (e) { console.error(e); setStatus('Anmeldung fehlgeschlagen'); return; }
-  const hh = LS.get('ep_household');
-  if (!hh) { const pend = LS.get('ep_pending'); if (pend) { const r = await sb.rpc('join_household', { p_code: pend }); LS.del('ep_pending'); if (!r.error) { household = r.data; LS.set('ep_household', JSON.stringify(household)); startData(); if (!me()) showWho(); return; } } return showWelcome(); }
-  household = JSON.parse(hh);
-  // Mitgliedschaft prüfen (z. B. nach gelöschtem Browserspeicher), ohne den Start aufzuhalten
-  // Gespeicherter Stand erscheint sofort, Laden vom Server erst nach der Prüfung (sonst leere Listen bei neuer Anmeldung)
-  let gone = false;
-  const ready = sb.rpc('join_household', { p_code: household.code }).then(chk => { if (chk.error && /not_found/.test(chk.error.message)) gone = true; }, () => { });
-  startData(ready);
-  await ready; if (gone) { LS.del('ep_household'); return showWelcome(); }
-  if (!me()) showWho();
+  };
+  if (once) return tryOnce();
+  return new Promise(res => {
+    let busy = false, t = 0;
+    const go = async () => {
+      if (busy) return; busy = true;
+      try { await tryOnce(); netOk(true); window.removeEventListener('online', go); document.removeEventListener('visibilitychange', go); clearInterval(t); res(); }
+      catch (e) { console.warn('Anmeldung', e); netOk(false); }
+      busy = false;
+    };
+    window.addEventListener('online', go); document.addEventListener('visibilitychange', go); t = setInterval(go, 20000);
+    go();
+  });
 }
+let offline = false;
+function netOk(ok) { offline = !ok; setStatus(ok ? '' : 'Offline'); }
 // Einmalige Rezept-Sammlung von Claude (Dez. 2026, rezepte_claude.json): pro Haushalt nur einmal übernommen
 // (Merker seededRecipes in settings/household), gelöschte Rezepte kommen nicht zurück.
 async function seedRecipes() {
@@ -180,9 +202,7 @@ async function seedRecipes() {
 }
 function startData(ready) {
   db = makeDb(sb, household.id, ready);
-  const timer = setTimeout(() => { if (!loaded.items || !loaded.plan || !loaded.recipes) setStatus('Keine Verbindung'); }, 10000);
-  const done = () => { if (loaded.items && loaded.plan && loaded.recipes) { clearTimeout(timer); setStatus(''); } };
-  const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; done(); renderSoon(); }, e => { lastErr = (e && (e.message || e.code)) || ''; setStatus('Fehler beim Laden'); console.error(e); });
+  const sub = (name, set) => db.collection(name).onSnapshot(snap => { set(snap.docs.map(x => ({ id: x.id, ...x.data() }))); loaded[name] = true; renderSoon(); }, e => { lastErr = (e && (e.message || e.code)) || ''; if (!navigator.onLine || /fetch|network|load failed/i.test(lastErr)) netOk(false); else setStatus('Fehler beim Laden'); console.error(e); });
   sub('items', v => items = v); sub('plan', v => plan = v); sub('recipes', v => recipes = v);
   sub('todos', v => todos = v); sub('goals', v => goals = v); sub('sleep', v => sleeps = v); sub('training', v => trainings = v); sub('weight', v => weights = v); sub('pantry', v => pantry = v); sub('foods', v => myFoods = v);
   sub('journal', v => journal = v); sub('reviews', v => { reviews = v; if (openReviewAtStart) { openReviewAtStart = false; setTimeout(() => openReview(), 600); } }); sub('suppskip', v => suppSkips = v); sub('vorlagen', v => vorlagen = v);
@@ -209,33 +229,53 @@ function makeDb(sb, hh, ready) {
   // Schneller Start (Dez. 2026): zuletzt geladener Stand liegt auf dem Gerät (IndexedDB) und erscheint sofort,
   // der Stand vom Server kommt gleich danach und ersetzt ihn.
   const saveT = {}, keep = coll => { clearTimeout(saveT[coll]); saveT[coll] = setTimeout(() => { if (cache[coll]) idbSet(hh + '/' + coll, [...cache[coll].entries()]); }, 1500); };
-  async function load(coll) {
+  // Reihenfolge vom Server: erst was die Startseite braucht, der Rest danach (Reiter von links nach rechts).
+  const FIRST = new Set(['profiles', 'people', 'diary', 'sleep', 'training', 'weight', 'todos', 'goals', 'suppskip', 'settings', 'plan', 'pantry', 'items', 'recipes']);
+  let firstLeft = 0, firstDone; const firstP = new Promise(r => { firstDone = r; setTimeout(r, 4000); });
+  async function fetchColl(coll) {
+    for (let i = 0; i < 2; i++) {
+      const res = await sb.from('docs').select('id,data').eq('household', hh).eq('coll', coll);
+      if (!res.error || !/fetch|network|load failed/i.test(res.error.message || '')) return res;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    return sb.from('docs').select('id,data').eq('household', hh).eq('coll', coll);
+  }
+  async function load(coll, again) {
     if (!cache[coll]) idbGet(hh + '/' + coll).then(v => { if (v && !cache[coll]) { cache[coll] = new Map(v); emit(coll); } });
     if (ready) await ready;
-    const { data, error } = await sb.from('docs').select('id,data').eq('household', hh).eq('coll', coll);
+    const first = !again && FIRST.has(coll); if (first) firstLeft++;
+    if (!again && !first) await firstP;
+    const { data, error } = await fetchColl(coll);
+    if (first && --firstLeft === 0) firstDone();
     if (error) { (subs[coll] || []).forEach(s => s.err && s.err(error)); return; }
+    if (offline) netOk(true);
     cache[coll] = new Map(data.map(r => [r.id, r.data])); emit(coll); keep(coll);
   }
-  sb.channel('docs-' + hh).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household=eq.' + hh }, pl => {
+  Promise.resolve(ready).then(() => sb.channel('docs-' + hh).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household=eq.' + hh }, pl => {
     const row = pl.eventType === 'DELETE' ? pl.old : pl.new; if (!row || !row.coll || !cache[row.coll]) return;
     if (pl.eventType === 'DELETE') cache[row.coll].delete(row.id); else cache[row.coll].set(row.id, row.data);
     emit(row.coll); keep(row.coll);
-  }).subscribe();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Object.keys(subs).forEach(load); });
+  }).subscribe());
+  const reload = () => Object.keys(subs).forEach(c => load(c, true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reload(); });
+  window.addEventListener('online', reload);
+  // Schreiben erst nach der Anmeldung; ohne Netz nach 8 s aufgeben (dann „Nicht gespeichert“)
+  const waitReady = () => ready ? Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(new Error('offline')), 8000))]) : Promise.resolve();
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function doc(coll, id) {
     id = id || newId();
     const put = async d => {
       (cache[coll] || (cache[coll] = new Map())).set(id, d); emit(coll); keep(coll);
+      await waitReady();
       const { error } = await sb.from('docs').upsert({ household: hh, coll, id, data: d, updated_at: new Date().toISOString() });
       if (error) throw error;
     };
     return {
       id,
-      async get() { const { data, error } = await sb.from('docs').select('data').eq('household', hh).eq('coll', coll).eq('id', id).maybeSingle(); if (error) throw error; return { id, exists: !!data, data: () => data ? data.data : undefined }; },
+      async get() { await waitReady(); const { data, error } = await sb.from('docs').select('data').eq('household', hh).eq('coll', coll).eq('id', id).maybeSingle(); if (error) throw error; return { id, exists: !!data, data: () => data ? data.data : undefined }; },
       set: d => put(JSON.parse(JSON.stringify(d))),
       async update(part) { const cur = (cache[coll] && cache[coll].get(id)) || (await this.get()).data() || {}; return put({ ...cur, ...JSON.parse(JSON.stringify(part)) }); },
-      async delete() { if (cache[coll]) { cache[coll].delete(id); emit(coll); keep(coll); } const { error } = await sb.from('docs').delete().eq('household', hh).eq('coll', coll).eq('id', id); if (error) throw error; }
+      async delete() { if (cache[coll]) { cache[coll].delete(id); emit(coll); keep(coll); } await waitReady(); const { error } = await sb.from('docs').delete().eq('household', hh).eq('coll', coll).eq('id', id); if (error) throw error; }
     };
   }
   function collection(coll) {
