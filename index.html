@@ -2394,6 +2394,34 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 .stile.pers .sv{font-size:14px;font-weight:600}
 .startc .sov+.sov{margin-top:0}
 .startc .sday{margin:0!important}
+/* Training eintragen (Jakob, 3. Dez. 2026): Arten als graue Kacheln mit Symbol, Dauer als Drehrad im grauen Kasten, ein Knopf */
+.trw .nwbody{gap:22px}
+.trkinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.trkinds button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 6px 12px;font:inherit;font-size:15px;font-weight:550;color:#C7C7CC;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s}
+.trkinds button:active{transform:scale(.97)}
+.trkinds button.on{background:#F2F2F4!important;color:#000;font-weight:650}
+.tric{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.trkinds button:not(.on) .tric{color:#fff}
+.trdur{padding:6px 0}
+.trdur .whl{width:150px;height:120px}
+.trdur .whs{height:120px;padding:40px 0}
+.trdur .whl::before{top:40px;background:#2C2C2E}
+.trdur .whl::after{background:linear-gradient(#1C1C1E,rgba(28,28,30,0) 38%,rgba(28,28,30,0) 62%,#1C1C1E)}
+.trw .btn.done{margin-top:-6px}
+.trw .trl{padding:4px 16px}
+.trw .trr{gap:12px;padding:10px 0}
+.trw .trr .tric{width:22px;height:22px;color:#C7C7CC}
+.trw .trr .trt{flex:1}
+.trw .trx{border:0;background:none;padding:4px;color:#8E8E93;cursor:pointer}
+.trw .trx svg{width:14px;height:14px;fill:currentColor}
+/* Graue Kästen auch in Schlaf und Persönliches (einheitlich mit Start) */
+.sqb .whl::before{background:#2C2C2E}
+.sqb .whl::after{background:linear-gradient(#1C1C1E,rgba(28,28,30,0) 38%,rgba(28,28,30,0) 62%,#1C1C1E)}
+.slpbox{padding:4px 16px;display:flex;flex-direction:column}
+.slpbox .nwsec{padding:12px 0}
+.slpbox .nwfold.on{padding-bottom:16px}
+.persbox{padding:2px 16px!important;margin:6px 0 0!important}
+.persbox .lr{padding:14px 0!important;margin:0!important}
 </style>
 </head>
 <body data-tab="start">

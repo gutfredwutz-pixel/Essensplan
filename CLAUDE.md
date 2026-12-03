@@ -300,3 +300,8 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Planung: neues To-do über großen weißen Plus-Kreis oben rechts im Kopf (`#tadd`, nur im Reiter Planung, im Kalender für den gewählten Tag); „+ Neu“-Zeilen in der Liste entfallen.
 - Start (Reihenfolge): Kalorien-Kasten (Kreis 114 px mit Mittellinie: Plus mittig oben, Kalorien mittig unten), „Heute“ (3 To-dos), Kacheln Schlaf / Training / Persönlich (Kontakt-Symbol wie in der Telefon-App, öffnet Menü `openPersonal` mit Gewicht und Befinden, Unterseiten mit Zurück), „Vorschlag“. Alles muss oberhalb des Assistenten-Knopfs enden (bei 390 × 844 bis ca. y = 690).
 
+## Training eintragen neu (3. Dez. 2026, spät)
+
+- Jakob: zu viele Auswahlknöpfe. `openTraining`: Wann (Heute/Gestern), Art als graue Kacheln mit Symbol (`trkinds`, eigene Linien-Symbole `TR_ICON`/`trIcon` in `start.js`: Oberkörper, Rücken mit Wirbelsäule, Bizeps, Beine, Herz mit Puls, Hantel), Dauer als Drehrad im grauen Kasten (5 bis 240 min, 60 vorausgewählt, immer in Minuten), ein weißer Knopf „Eintragen“. Eingetragenes darunter im grauen Kasten mit Symbol.
+- Einheitlich graue Kästen (`.sqb`) wie auf Start: auch Schlaf-Uhrzeiten (`.slpbox`) und Menü „Persönliches“ (`.persbox`). Drehrad im grauen Kasten bekommt Verlauf/Band passend zu `#1C1C1E` (`.sqb .whl`).
+

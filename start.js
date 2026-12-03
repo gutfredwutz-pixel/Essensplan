@@ -50,8 +50,7 @@ function openSleep(d0) {
       h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Nacht auf' }),
         h('div', { class: 'nwopts' }, ...nights.map(n => h('button', { class: n === d ? 'on' : '', onclick: () => { d = n; draw(); } }, nights.length > 6 && n === nights[6] ? shortDate(n) : WDL[parseYmd(n).getDay()]))),
         h('div', { class: 'nwnote', text: `Von ${WDL[addDays(parseYmd(d), -1).getDay()]} auf ${WDL[parseYmd(d).getDay()]}${d === today() ? ', also letzte Nacht' : ''}` + (s.bed ? '' : '. Noch nicht eingetragen.') })),
-      tline('Eingeschlafen', bed, v => { bed = v; }),
-      tline('Aufgewacht', wake, v => { wake = v; }),
+      h('div', { class: 'sqb slpbox' }, tline('Eingeschlafen', bed, v => { bed = v; }), tline('Aufgewacht', wake, v => { wake = v; })),
       h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig')))];
     if (was) { $('#sheet').replaceChildren(...$('#sheet').children[0] ? [$('#sheet').children[0], $('#sheet').children[1]] : [], ...content); $('#sheet').scrollTop = sc; }
     else openSheet('Schlaf', content);
@@ -324,28 +323,42 @@ function kcalBlock() {
       row(1, (d.tot[1] / refs[1][0] * 100) >= 90 ? 'g' : (d.tot[1] / refs[1][0] * 100) >= 70 ? 'y' : 'r'), row(2, 'n'), row(3, 'n'),
       lrow({ class: 'lr' }, h('span', { class: 'tx', text: 'Alle Nährwerte von heute' }), h('span', { class: 'chev', text: '›' })))];
 }
-// Training eintragen (Jakob, Dez. 2026): Art wählen, Dauer antippen = gespeichert; Einträge des Tages darunter
+// Symbole der Trainingsarten (eigene Linien-Zeichnungen, 24er Raster)
+const TR_TORSO = '<path d="M9 3.5c0 1.6-1.6 2.3-4.3 3-.9.3-1.4 1.1-1.2 2l1.1 4 2-.5.8 8.5h9.2l.8-8.5 2 .5 1.1-4c.2-.9-.3-1.7-1.2-2-2.7-.7-4.3-1.4-4.3-3"/>';
+const TR_ICON = {
+  brust: TR_TORSO + '<path d="M7.6 9c1.4 2.6 3.2 2.9 4.4 1.6 1.2 1.3 3 1 4.4-1.6"/>',
+  ruecken: TR_TORSO + '<path d="M12 6v14"/><path d="M8.2 8.5c.4 1.8 1.4 2.9 2.4 3.3M15.8 8.5c-.4 1.8-1.4 2.9-2.4 3.3"/>',
+  arme: '<path d="M4 20v-5.5C4 11.5 5.6 9.4 8 8.8l2.2-4.3c.4-.8 1.2-1.1 2-.9l1.6.5c.8.3 1.1 1.1.7 1.9l-1.8 3.4c3.3-.8 6.6.8 7.6 3.8.9 2.7-.9 5.6-3.8 5.6H9.5L8 20z"/><path d="M10.5 12.5c1.6.6 2.8 2 3.2 3.6"/>',
+  beine: '<path d="M7 3.5h10l-.6 8.5.9 8.5h-3.6L12 12.6l-1.7 7.9H6.7l.9-8.5z"/>',
+  cardio: '<path d="M12 20s-7.5-4.6-8.6-9.6C2.7 7.1 4.8 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 2.8 0 4.9 2.6 4.2 5.9C19.5 15.4 12 20 12 20z"/><path d="M3.5 12h4l1.5-3 2.5 6 1.8-3.5h7.2"/>',
+  sonst: '<path d="M2.5 12h19"/><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/><path d="M3 9.5v5M21 9.5v5"/>'
+};
+TR_ICON.kraft = TR_ICON.sonst; TR_ICON.ausdauer = TR_ICON.cardio;
+function trIcon(k) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'tric'); s.innerHTML = TR_ICON[k] || TR_ICON.sonst; return s; }
+const durTxt = m => `${m} min`;
+// Training eintragen (Jakob, Dez. 2026): Art als Kacheln mit Symbol, Dauer per Drehrad (60 min vorausgewählt), ein Knopf „Eintragen“
 function openTraining(d0) {
-  let d = d0 || today(), kind = LS.get('ep_trkind'); if (!TRAIN.some(x => x[0] === kind)) kind = 'brust';
+  let d = d0 || today(), kind = LS.get('ep_trkind'), min = 60; if (!TRAIN.some(x => x[0] === kind)) kind = 'brust';
   const body = h('div', { class: 'nwbody' });
-  const opts = (list, cur, fn) => h('div', { class: 'nwopts' }, ...list.map(([k, l]) => h('button', { class: k === cur ? 'on' : '', onclick: () => fn(k) }, l)));
-  const add = m => { if (!(m > 0)) return; db.collection('training').doc(`${slug(me())}_${d}_${Date.now()}`).set({ who: me(), date: d, kind, min: m }); trainings.push({ id: 'tmp' + Date.now(), who: me(), date: d, kind, min: m }); setTimeout(draw, 50); };
+  const add = () => { const m = min; db.collection('training').doc(`${slug(me())}_${d}_${Date.now()}`).set({ who: me(), date: d, kind, min: m }); trainings.push({ id: 'tmp' + Date.now(), who: me(), date: d, kind, min: m }); render(); setTimeout(draw, 50); };
   const draw = () => {
     const list = trainOf(d), y = ymd(addDays(new Date(), -1));
-    const mi = h('input', { class: 'nwtime', type: 'number', inputmode: 'numeric', placeholder: 'Minuten' });
-    mi.addEventListener('keydown', e => { if (e.key === 'Enter') { add(parseInt(mi.value, 10)); mi.blur(); } });
-    mi.addEventListener('change', () => add(parseInt(mi.value, 10)));
+    const sc = $('#sheet') ? $('#sheet').scrollTop : 0;
     body.replaceChildren(
-      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }), opts([[today(), 'Heute'], [y, 'Gestern']], d, k => { d = k; draw(); })),
-      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Art' }), opts(TRAIN, kind, k => { kind = k; LS.set('ep_trkind', k); draw(); })),
-      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Dauer' }), opts([['30', '30 min'], ['45', '45 min'], ['60', '60 min'], ['75', '75 min'], ['90', '90 min'], ['120', '2 h']], '', k => add(+k))),
-      h('label', { class: 'nwsec nwrow' }, h('div', { class: 'nwlbl', text: 'Andere Dauer' }), mi),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Wann' }),
+        h('div', { class: 'nwopts' }, ...[[today(), 'Heute'], [y, 'Gestern']].map(([k, l]) => h('button', { class: k === d ? 'on' : '', onclick: () => { d = k; draw(); } }, l)))),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Art' }),
+        h('div', { class: 'trkinds' }, ...TRAIN.map(([k, l]) => h('button', { class: 'sqb' + (k === kind ? ' on' : ''), onclick: () => { kind = k; LS.set('ep_trkind', k); draw(); } }, trIcon(k), h('span', { text: l }))))),
+      h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Dauer' }),
+        h('div', { class: 'sqb trdur' }, wheel([...Array(48)].map((_, i) => [(i + 1) * 5, `${(i + 1) * 5} min`]), min, v => { min = v; }, 'whdur'))),
+      h('button', { class: 'btn p done', onclick: add }, 'Eintragen'),
       list.length ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: d === today() ? 'Heute eingetragen' : 'Eingetragen' }),
-        h('div', { class: 'trl' }, ...list.map(x => h('div', { class: 'trr' }, h('span', { text: `${x.min} min ${trainLbl(x.kind)}` }),
-          h('button', { class: 'trx', 'aria-label': 'Löschen', onclick: () => { if (!String(x.id).startsWith('tmp')) db.collection('training').doc(x.id).delete(); const i = trainings.indexOf(x); if (i >= 0) trainings.splice(i, 1); draw(); } }, ic('xmark')))))) : null);
+        h('div', { class: 'sqb trl' }, ...list.map(x => h('div', { class: 'trr' }, trIcon(x.kind), h('span', { class: 'trt', text: `${trainLbl(x.kind)}, ${durTxt(x.min)}` }),
+          h('button', { class: 'trx', 'aria-label': 'Löschen', onclick: () => { if (!String(x.id).startsWith('tmp')) db.collection('training').doc(x.id).delete(); const i = trainings.indexOf(x); if (i >= 0) trainings.splice(i, 1); render(); draw(); } }, ic('xmark')))))) : null);
+    if ($('#sheet')) $('#sheet').scrollTop = sc;
   };
   draw();
-  openSheet('Training', [h('div', { class: 'nw' }, body)]);
+  openSheet('Training', [h('div', { class: 'nw trw' }, body)]);
 }
 
 /* ---------- Gewicht (Dez. 2026): Sammlung weight, Doc <person>_<datum>, { who, date, kg } ---------- */
@@ -482,7 +495,7 @@ function openPersonal() {
   const bef = typeof befindenTxt === 'function' ? (befindenTxt(journalOf(t)).split(', ')[0] || '') : '';
   const go = fn => () => { fn(); sheetBack = () => openPersonal(); };
   const row = (title, val, fn) => lrow({ class: 'lr tap', onclick: go(fn) }, h('span', { class: 'tx', text: title }), val ? h('span', { class: 'n', text: val }) : null, h('span', { class: 'chev', text: '›' }));
-  openSheet('Persönliches', [h('div', { class: 'ln' },
+  openSheet('Persönliches', [h('div', { class: 'ln sqb persbox' },
     row('Gewicht', w ? (w.date === t ? kgTxt(w.kg) : `${kgTxt(w.kg)}, ${shortDate(w.date)}`) : '', () => openWeight()),
     typeof openBefinden === 'function' ? row('Befinden', bef, () => openBefinden(t)) : null)]);
 }
