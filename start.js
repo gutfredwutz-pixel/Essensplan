@@ -459,10 +459,10 @@ function trainBars(days) {
 function kcalRing() {
   const name = me(), pf = profiles[name]; if (!pf) return [];
   const t = today(), d = dayIntake(name, t), refs = allRefs(needsOf(pf));
-  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 43, C = 2 * Math.PI * R;
+  const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 44, C = 2 * Math.PI * R;
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'kring');
-  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#3A3A3C" stroke-width="10"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
+  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#3A3A3C" stroke-width="8"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
   const pp = d.tot[1] / refs[1][0] * 100;
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
@@ -479,17 +479,22 @@ function plusHead(lbl, fn) {
 const plusDot = () => h('span', { class: 'pluc' }, svgEl(PLUS_SVG));
 // Kontakt-Symbol wie in der Telefon-App (grauer Kreis, weiße Figur)
 const CONTACT_SVG = '<svg class="cava" viewBox="0 0 40 40"><defs><linearGradient id="cag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5A5AA"/><stop offset="1" stop-color="#7D7D82"/></linearGradient><clipPath id="cac"><circle cx="20" cy="20" r="20"/></clipPath></defs><circle cx="20" cy="20" r="20" fill="url(#cag)"/><g clip-path="url(#cac)" fill="#fff"><circle cx="20" cy="15.5" r="7"/><ellipse cx="20" cy="36" rx="13" ry="10"/></g></svg>';
-// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Persönliches (Gewicht, Befinden … als Menü)
+// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Gewicht, darunter die Leiste „Persönliches“ (Menü mit Gewicht, Befinden …)
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
-  const tile = (lbl, v, foot, fn, corner) => h('div', { class: 'stile sqb', onclick: fn }, corner || plusDot(),
+  const tile = (lbl, v, foot, fn) => h('div', { class: 'stile sqb', onclick: fn }, plusDot(),
     h('span', { class: 'stl1', text: lbl }), h('span', { class: v ? 'sv' : 'sv n', text: v || '–' }), foot);
   const bar = pct => h('div', { class: 'stl' }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
+  // Gewicht: unten die Veränderung zur Vorwoche (gleiche Höhe wie die Balken der Nachbarn)
+  const ws = weightsOf(), w = ws[ws.length - 1], w0 = w && ws.filter(x => x.date <= ymd(addDays(parseYmd(w.date), -7))).slice(-1)[0];
+  const wd = w0 ? Math.round((w.kg - w0.kg) * 10) / 10 : null;
+  const wfoot = h('span', { class: 'swd', text: wd == null ? '' : `${wd > 0 ? '+' : wd < 0 ? '−' : '±'}${Math.abs(wd).toLocaleString('de-DE')} kg` });
   return [h('div', { class: 'sday' },
     tile('Schlaf', m != null ? short(m) : '', bar(m != null ? m / 480 * 100 : 0), () => openSleep()),
     tile('Training', tm ? short(tm) : '', bar(tm / 60 * 100), () => openTraining()),
-    h('div', { class: 'stile sqb pers', onclick: () => openPersonal() }, svgEl(CONTACT_SVG), h('span', { class: 'sv', text: 'Persönlich' })))];
+    tile('Gewicht', w ? kgTxt(w.kg) : '', wfoot, () => openWeight())),
+    h('div', { class: 'stile sqb pers wide', onclick: () => openPersonal() }, svgEl(CONTACT_SVG), h('span', { class: 'sv', text: 'Persönliches' }), h('span', { class: 'chev', text: '›' }))];
 }
 // Persönliches: Menü mit Gewicht, Befinden; Unterseiten führen per Wischen zurück hierher
 function openPersonal() {
@@ -534,7 +539,7 @@ PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 2;
   return h('div', { class: 'pg startc' },
     // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute, Kacheln, Vorschlag
     h('div', { class: 'sov' }, ...kcalRing()),
