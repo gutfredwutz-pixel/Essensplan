@@ -82,7 +82,7 @@ function dayFacts(name, ds) {
     if (names.length) out.push('Essen: ' + names.slice(0, 18).join(', '));
   }
   const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) out.push(`Schlaf ${hm(m)} (${sl.bed} bis ${sl.wake})`);
-  const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${x.kind}`).join(', '));
+  const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind}`).join(', '));
   const wg = weights.find(x => x.who === name && x.date === ds); if (wg) out.push(`Gewicht ${String(wg.kg).replace('.', ',')} kg`);
   const j = journalOf(ds, name); if (j) { const b = befindenTxt(j); if (b) out.push(b); if ((j.symptome || []).length) out.push('Symptome: ' + j.symptome.join(', ')); if (j.notiz) out.push('Notiz: ' + j.notiz.replace(/\n/g, ' / ')); if ((j.fotos || []).length) out.push(`${j.fotos.length} Foto(s)`); }
   const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) out.push('Supplemente vergessen: ' + sk.join(', '));
@@ -96,7 +96,7 @@ function aiContext(days = 28) {
   const vl = vorlagen.filter(v => v.who === name); if (vl.length) L.push('Vorlagen: ' + vl.map(v => `${v.name} = ${v.text}`).join('; '));
   const never = (hhSet.never || []); if (never.length) L.push('Mögen wir nicht: ' + never.join(', '));
   const open = mine(todos).filter(x => !x.repeat && !x.done).sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1).slice(0, 60);
-  if (open.length) L.push('Offene To-dos und Termine: ' + open.map(x => `${x.text} (${x.date || t}${x.time ? ' ' + x.time + (x.remind === 'off' ? ', ohne Erinnerung' : `, Erinnerung ${x.remind === undefined || x.remind === '' ? 15 : x.remind} min vorher`) : ''})`).join('; '));
+  if (open.length) L.push('Offene To-dos und Termine: ' + open.map(x => `${x.text} (${x.date || t}${x.time ? ' ' + x.time + (x.remind === 'off' ? ', ohne Erinnerung' : `, Erinnerung ${x.remind === undefined || x.remind === '' ? 'aus' : x.remind + ' min vorher'}`) : ''})`).join('; '));
   const rep = mine(todos).filter(x => x.repeat); if (rep.length) L.push('Wiederkehrend: ' + rep.map(x => `${x.text} (${x.repeat}${x.time ? ' ' + x.time : ''})`).join('; '));
   L.push('Mitteilungen auf diesem Gerät: ' + (typeof pushDoc === 'function' && pushDoc() ? 'an' : 'aus (einschalten unter Einstellungen > Mitteilungen)'));
   const shop = items.filter(i => !i.checked); if (shop.length) L.push('Einkaufsliste: ' + shop.map(i => i.name + (i.qty ? ' ' + i.qty : '')).join(', '));
@@ -112,8 +112,8 @@ function aiContext(days = 28) {
 const validDs = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today();
 // Erinnerung in Minuten vorher; 'off' = keine. Ohne Angabe gilt der Standard (15 Minuten).
 const remOf = v => v === undefined || v === null || v === '' ? null : /^(aus|off|keine?|nein|false)$/i.test(String(v)) || v === -1 ? 'off' : Math.max(0, Math.min(1440, Math.round(+v))) || (+v === 0 ? 0 : null);
-const remTxt = r => r === 'off' ? ', ohne Erinnerung' : r === 0 ? ', Erinnerung zur Uhrzeit' : r ? `, Erinnerung ${r >= 60 && r % 60 === 0 ? r / 60 + ' Std.' : r + ' Min.'} vorher` : ', Erinnerung 15 Min. vorher';
-function openPlanDay(ds) { planSub = 'cal'; calSel = ds; calMonth = null; if (typeof closeSheet === 'function') closeSheet(); goTab('todo', 1); if (tab === 'todo') { renderHead(); render(); } }
+const remTxt = r => r === 'off' ? ', ohne Erinnerung' : r === 0 ? ', Erinnerung zur Uhrzeit' : r >= 1440 && r % 1440 === 0 ? `, Erinnerung ${r / 1440} Tag(e) vorher` : r ? `, Erinnerung ${r >= 60 && r % 60 === 0 ? r / 60 + ' Std.' : r + ' Min.'} vorher` : '';
+function openPlanDay(ds) { planSub = 'cal'; calSel = ds; calMonth = null; if (typeof calWeek !== 'undefined') { calWeek = monday(parseYmd(ds)); calMode = 'week'; } if (typeof closeSheet === 'function') closeSheet(); goTab('todo', 1); if (tab === 'todo') { renderHead(); render(); } }
 const hhmm = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m ? `${pad(+m[1])}:${m[2]}` : ''; };
 async function runAction(a, notes) {
   const ds = validDs(a.datum), dl = ds === today() ? 'heute' : ds === ymd(addDays(new Date(), -1)) ? 'gestern' : shortDate(ds);

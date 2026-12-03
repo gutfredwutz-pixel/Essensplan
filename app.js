@@ -604,7 +604,7 @@ const TAB_DEF = [
 function renderFoodSeg() {
   let f = $('#fseg'); if (!f) { f = h('div', { id: 'fseg', class: 'useg' }); $('header').append(f); }
   f.classList.toggle('hidden', (!FOOD.includes(tab) && tab !== 'stat' && tab !== 'todo') || tab === 'list');
-  if (tab === 'todo') { f.replaceChildren(...[['todo', 'To-dos'], ['cal', 'Kalender']].map(([k, l]) => h('button', { class: k === planSub ? 'on' : '', onclick: () => { if (k === planSub) return; planSub = k; renderHead(); render(); window.scrollTo(0, 0); } }, l))); return; }
+  if (tab === 'todo') { f.replaceChildren(...[['todo', 'To-dos'], ['cal', 'Kalender']].map(([k, l]) => h('button', { class: k === planSub ? 'on' : '', onclick: () => { if (k === planSub) { if (k === 'cal' && calMode !== 'week') { calMode = 'week'; render(); window.scrollTo(0, 0); } return; } planSub = k; if (k === 'cal') { calMode = 'week'; calWeek = null; } renderHead(); render(); window.scrollTo(0, 0); } }, l))); return; }
   if (tab === 'stat') { f.replaceChildren(...[['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, l]) => h('button', { class: k === statRange ? 'on' : '', onclick: () => { statRange = k; statDay = 0; renderHead(); render(); } }, l))); return; }
   if (!FOOD.includes(tab)) return;
   f.replaceChildren(...[['cal', 'Wochenplan'], ['rec', 'Rezepte'], ['pan', 'Vorrat']].map(([id, l]) => h('button', { class: id === tab ? 'on' : '', onclick: () => { if (id !== tab) switchNow(id); } }, l)));
@@ -785,14 +785,14 @@ function renderCal() {
   const isToday = isWeek ? ymd(anchor) === ymd(weekAnchor()) : (monthAnchor.getMonth() === new Date().getMonth() && monthAnchor.getFullYear() === new Date().getFullYear());
   wrap.append(h('div', { class: 'calbar2' },
     h('div', { class: 'ttl', text: title }),
-    isToday ? null : h('button', { class: 'cbtxt', onclick: () => { anchor = weekAnchor(); monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); render(); } }, 'Heute'),
-    h('button', { class: 'cbarr', 'aria-label': 'Zurück', onclick: () => shift(-1) }, ic('chevron-left')),
-    h('button', { class: 'cbarr', 'aria-label': 'Weiter', onclick: () => shift(1) }, ic('chevron-right'))));
+    isToday ? null : h('button', { class: 'calbt', onclick: () => { anchor = weekAnchor(); monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); render(); } }, 'Heute')));
   const body = isWeek ? renderWeek() : renderMonth();
   addGestures(body, shift);
+  if (typeof calSwipe === 'function') calSwipe(body, shift);
   wrap.append(body);
   const prev = isWeek ? plan.filter(p => p.date >= ymd(addDays(anchor, -7)) && p.date < ymd(anchor)) : [];
-  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen'),
+  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => shift(isToday ? 1 : -1) }, isToday ? (isWeek ? 'Nächste Woche' : 'Nächster Monat') : (isWeek ? 'Vorige Woche' : 'Voriger Monat')),
+    h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen'),
     prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen') : null));
   return wrap;
 }
@@ -804,24 +804,22 @@ function setView(v) {
 }
 // Woche als kleine Kacheln (Jakob, 3. Dez. 2026): Punkt in Logo-Rosa = etwas geplant, Antippen zeigt den Tag darunter
 let weekSel = null;
+// Woche als flache Balken untereinander (Jakob, 3. Dez. 2026): blauer Punkt = etwas geplant, Antippen klappt den Tag auf
 function renderWeek() {
   const today = ymd(new Date()), days = [...Array(7)].map((_, i) => addDays(anchor, i)), dss = days.map(ymd);
-  if (!dss.includes(weekSel)) weekSel = dss.includes(today) ? today : dss[0];
-  const w = h('div', { class: 'wk7' }), strip = h('div', { class: 'wkt' }), detail = h('div', { class: 'wkd' });
+  const w = h('div', { class: 'wk7' });
   const draw = () => {
-    strip.replaceChildren(...days.map((d, i) => { const ds = dss[i], n = planOn(ds).length;
-      return h('button', { class: 'wktile' + (ds === weekSel ? ' on' : '') + (ds === today ? ' today' : ''), onclick: () => { weekSel = ds; draw(); } },
-        h('span', { class: 'wd', text: WD[(d.getDay() + 6) % 7] }), h('b', { text: d.getDate() }),
-        h('span', { class: 'dots' }, ...[...Array(Math.min(3, n))].map(() => h('i')))); }));
-    const d = parseYmd(weekSel), list = planOn(weekSel);
-    detail.replaceChildren(
-      h('div', { class: 'sh' }, h('span', { class: 'st', text: weekSel === today ? 'Heute' : `${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}` })),
-      h('div', { class: 'ln' }, ...list.map(p => { const r = recipeOf(p);
-        return h('div', { class: 'lr tap', onclick: () => openPlan(p) }, h('span', { class: 'tx', text: p.title || 'Ohne Namen' }), h('span', { class: 'n', text: p.prep ? 'Mealprep' : p.meal || '' }), h('span', { class: 'chev', text: '›' })); }),
-        h('div', { class: 'lr tap addr', onclick: () => openDay(weekSel, true) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: list.length ? 'Noch etwas planen' : 'Gericht planen' }))));
+    w.replaceChildren(...days.map((d, i) => {
+      const ds = dss[i], list = planOn(ds), open = ds === weekSel;
+      const bar = h('button', { class: 'wkbar' + (open ? ' on' : '') + (ds === today ? ' today' : ''), onclick: () => { weekSel = open ? null : ds; draw(); } },
+        h('span', { class: 'wd', text: ds === today ? 'Heute' : WDL[d.getDay()] }), h('span', { class: 'dt', text: `${d.getDate()}. ${MON[d.getMonth()].slice(0, 3)}.` }),
+        h('span', { class: 'dots' }, ...[...Array(Math.min(3, list.length))].map(() => h('i'))));
+      if (!open) return bar;
+      return h('div', { class: 'wkgrp' }, bar, h('div', { class: 'ln wkin' }, ...list.map(p => h('div', { class: 'lr tap', onclick: () => openPlan(p) }, h('span', { class: 'tx', text: p.title || 'Ohne Namen' }), h('span', { class: 'n', text: p.prep ? 'Mealprep' : p.meal || '' }), h('span', { class: 'chev', text: '›' }))),
+        h('div', { class: 'lr tap addr', onclick: () => openDay(ds, true) }, h('span', { class: 'plus', text: '+' }), h('span', { class: 'tx', text: list.length ? 'Noch etwas planen' : 'Gericht planen' }))));
+    }));
   };
   draw();
-  w.append(strip, detail);
   return w;
 }
 function renderMonth() {
