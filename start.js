@@ -538,23 +538,22 @@ function dishTips(n = 2) {
   };
   return [secHead('Vorschlag'), h('div', { class: 'ln tipl' }, ...out.map(row))];
 }
-// Heute auf Start: höchstens 2 offene, Rest klappt direkt hier auf und zu (Jakob, 3. Dez. 2026: nicht zur Planung springen)
+// Heute auf Start: höchstens 3 offene, Rest klappt direkt hier auf und zu (Jakob, 3. Dez. 2026: nicht zur Planung springen)
 let startTodosOpen = false;
 PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 2, more = rows.length > MAX;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3, more = rows.length > MAX;
   if (!more) startTodosOpen = false;
   const tgl = () => { startTodosOpen = !startTodosOpen; render(); };
   return h('div', { class: 'pg startc' },
-    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute, Kacheln, Wellbeing, Vorschlag
+    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute (3 To-dos, Rest klappt auf), Kacheln, Wellbeing; kein Vorschlag mehr
     h('div', { class: 'sov' }, ...kcalRing()),
     h('div', { class: 'sbox sqb' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
       h('div', { class: 'ln todo' }, ...(startTodosOpen ? rows : rows.slice(0, MAX)),
         more ? lrow({ class: 'lr tap more', onclick: tgl }, h('span', { class: 'tx', text: startTodosOpen ? 'Weniger' : `${rows.length - MAX} weitere` }), h('span', { class: 'chev fold' + (startTodosOpen ? ' up' : ''), text: '›' })) : rows.length ? null : addRow('Neues To-do', null))),
-    h('div', { class: 'sov' }, ...dayLines()),
-    (b => b.length ? h('div', { class: 'sbox sqb' }, ...b) : null)(dishTips(1)));
+    h('div', { class: 'sov' }, ...dayLines()));
 };
 // Plus oben rechts im Kopf (Jakob, 3. Dez. 2026): immer weißer Kreis mit schwarzem Plus, macht je Seite das Naheliegende
 function quickAdd() {
