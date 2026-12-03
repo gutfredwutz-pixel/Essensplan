@@ -16,7 +16,7 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 
 - Lange Listen zum Auswählen (z. B. Suche) bekommen feine Linien zwischen den Zeilen (`.ln.sep`, Jakob Dez. 2026: sonst „unclean“). Eingabefelder ohne Kasten, kein Plus daneben: reiner Text mit grauem Platzhalter, Enter übernimmt.
 - Unterseiten in Sheets haben oben links „‹ Zurück“ (erscheint automatisch, sobald `sheetBack` gesetzt ist, `showSheetBack` in `app.js`) und führen zur vorigen Seite, nie zum Start. Die Pille oben bleibt beim Scrollen stehen (`.sheet .grab` sticky mit schwarzem Streifen).
-- Statistik-Reihenfolge (Jakob, Dez. 2026): Schlaf, Kalorien + Nährstoffe zusammen (ohne Linie, `.sh.join`), Training („im Schnitt … am Tag“ über den Zeitraum), Mehr, Ziele.
+- Statistik-Reihenfolge (Jakob, Dez. 2026): Schlaf, Kalorien + Nährstoffe zusammen (ohne Linie, `.sh.join`), Training, Gewicht („im Schnitt … am Tag“ über den Zeitraum), Mehr, Ziele.
 - Statistik: Schlaf- und Trainingsbalken gedrückt halten zeigt oben rechts den Wert des Balkens (Woche: nur Wochentag, Monat: Wochentag + Tag; Dauer, Uhrzeiten), Finger über die Balken fahren wechselt (`barScrub` in `start.js`).
 - Statistik/Nährwerte: Nährstoff-Gruppen als Kreise (3 oben, 2 unten, `.rgs`), Füllung = Anteil, Farbe = Bewertung, Antippen öffnet die Liste (`openNutList`). Keine Liste direkt auf der Seite.
 - **Eckige Kästen erlaubt** (Jakob, Dez. 2026): Wo viel Text und Zahlen zusammenkommen und bei antippbarem grauem Text: weißer 1-px-Strich, Ecken nicht gerundet (`.nbox`, `.qbox`). Detailseiten (`openNutDetail`) über `detailLayout`: oben Kasten mit allen Werten, darunter Erklärungen je Wert (`.nex`), dann „Genauer hingeschaut“ (`nutAnalysis`, feste Regeln mit Rechenbeispielen). Standard-Mahlzeiten im Eintragen-Fenster als eckige Kästen.
@@ -245,3 +245,10 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Diktat überall über `dictStart` (`diktat.js`): normale Aufnahme, an jeder kurzen Sprechpause (spätestens nach gut 5 s, hart nach 12 s) wird ein Abschnitt abgeschnitten, sofort aufgeschrieben (ElevenLabs mit vorab geholtem Einmal-Schlüssel, sonst Whisper) und im Feld angezeigt, während weiter aufgenommen wird. Stille-Abschnitte werden verworfen. Jakob: Text muss beim Sprechen sichtbar sein, sonst wirkt es, als würde nichts gespeichert.
 - Assistent: Fenster geht bis ganz oben (`.chsheet`, kein durchscheinender Rand). Eigene Nachrichten als graue Blase rechts, Text linksbündig, lange (> 260 Zeichen) eingeklappt mit „Mehr anzeigen“. Eingabe in grauem Feld mit runden Ecken; beim Diktieren unten X (verwerfen), Sprachbalken, Stopp (beenden, Text bleibt, weiterdiktieren möglich), Senden (beendet das Diktat und schickt ab).
 - Flex-Sheets: Kinder brauchen `flex-shrink:0`, sonst schrumpft die Pille oben auf 0 und der Text scrollt darüber.
+
+## Gewicht (3. Dez. 2026)
+
+- Sammlung `weight`, Doc `<person>_<datum>` (`who`, `date`, `kg`), ein Wert pro Tag. Start: vierter Knopf „Gewicht“ (Knöpfe jetzt 2 × 2). Fenster `openWeight` in `start.js`: Tag mit Pfeilen, große Zahl mit „kg“ direkt dahinter, speichert beim Tippen, leeres Feld löscht, darunter „Zuletzt“ (8 Einträge, antippen springt zum Tag).
+- Das neueste Gewicht wird ins Profil übernommen (`weightToProfile`), damit Kalorien- und Eiweißbedarf mitgehen.
+- Statistik: „Gewicht“ als weiße Linie nach Training (`weightChart`), oben rechts aktueller Wert / Veränderung im Zeitraum, gestrichelte Linien bei Höchst- und Tiefstwert, gedrückt halten zeigt Tag und Wert. Ohne Eintrag im Zeitraum: Zeile mit letztem Wert.
+- Der Assistent sieht das Gewicht im Tageskontext (`dayFacts`), eintragen kann er es noch nicht.

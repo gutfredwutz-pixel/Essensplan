@@ -237,7 +237,7 @@ function mealTip() {
 const TRAIN = [['kraft', 'Kraft'], ['ausdauer', 'Ausdauer'], ['sonst', 'Sonstiges']];
 function trainOf(date) { return trainings.filter(x => x.who === me() && x.date === date); }
 function trainMin(date) { return trainOf(date).reduce((a, x) => a + (x.min || 0), 0); }
-// Drei Knöpfe nebeneinander (Jakob, Dez. 2026: Rechtecke mit leicht runden Ecken, keine Pillen)
+// Vier Knöpfe, zwei mal zwei (Jakob, Dez. 2026: Rechtecke mit leicht runden Ecken, keine Pillen)
 function inputBlock() {
   const t = today(), tr = trainOf(t), e = diary[me() + '_' + t], n = e ? (e.foods || []).length : 0;
   const trTxt = tr.length ? `${tr.reduce((a, x) => a + (x.min || 0), 0)} min` : '';
@@ -245,7 +245,8 @@ function inputBlock() {
   return [h('div', { class: 'qbs' },
     btn('Gegessen', n ? (n === 1 ? '1 Eintrag' : `${n} Einträge`) : '', () => openDiary(me(), t, render)),
     btn('Training', trTxt, () => openTraining()),
-    btn('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)))];
+    btn('Befinden', befindenTxt(journalOf(t)), () => openBefinden(t)),
+    btn('Gewicht', weightTxt(), () => openWeight()))];
 }
 // Start: Kalorien und Makros von heute auf einen Blick, Antippen öffnet alle Nährwerte des Tages
 function kcalBlock() {
@@ -277,6 +278,81 @@ function openTraining(d0) {
       h('button', { class: 'btn p done', onclick: () => { save(); closeSheet(); render(); } }, 'Fertig'))]);
   };
   draw();
+}
+
+/* ---------- Gewicht (Dez. 2026): Sammlung weight, Doc <person>_<datum>, { who, date, kg } ---------- */
+const kgTxt = v => `${Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
+function weightsOf(who) { return weights.filter(x => x.who === (who || me()) && x.kg > 0).sort((a, b) => a.date < b.date ? -1 : 1); }
+function weightOn(date) { return weights.find(x => x.who === me() && x.date === date); }
+function weightTxt() { const w = weightsOf(), l = w[w.length - 1]; return l ? (l.date === today() ? kgTxt(l.kg) : `${kgTxt(l.kg)}, ${shortDate(l.date)}`) : ''; }
+// Das neueste Gewicht gilt auch fürs Profil (Kalorien- und Eiweißbedarf rechnen damit)
+function weightToProfile() {
+  const name = me(), pf = profiles[name], w = weightsOf(name), l = w[w.length - 1];
+  if (!pf || !l || +pf.weight === l.kg) return;
+  pf.weight = l.kg; db.collection('profiles').doc(name).update({ weight: l.kg }).catch(() => { });
+}
+function openWeight(d0) {
+  let ds = d0 || today();
+  const draw = () => {
+    const cur = weightOn(ds), id = `${slug(me())}_${ds}`;
+    const ki = h('input', { class: 'nwin wgin', type: 'text', inputmode: 'decimal', enterkeyhint: 'done', autocomplete: 'off', placeholder: '0,0', value: cur ? cur.kg.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '' });
+    // Feld so breit wie die Zahl, damit „kg“ direkt dahinter steht
+    const fit = () => { const c = fit.c || (fit.c = document.createElement('canvas').getContext('2d')); const cs = getComputedStyle(ki); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; ki.style.width = `${Math.ceil(c.measureText(ki.value || ki.placeholder).width) + 4}px`; };
+    requestAnimationFrame(fit);
+    let tmr = 0;
+    const save = () => {
+      clearTimeout(tmr); const v = parseFloat(ki.value.replace(',', '.'));
+      if (!ki.value.trim()) { if (weightOn(ds)) { weights = weights.filter(x => x.id !== id); db.collection('weight').doc(id).delete(); } }
+      else if (v >= 25 && v <= 350) { const doc = { who: me(), date: ds, kg: Math.round(v * 10) / 10 }; weights = [...weights.filter(x => x.id !== id), { id, ...doc }]; db.collection('weight').doc(id).set(doc); }
+      else return;
+      weightToProfile(); hist.replaceChildren(...histRows());
+    };
+    ki.addEventListener('input', () => { fit(); clearTimeout(tmr); tmr = setTimeout(save, 500); });
+    ki.addEventListener('keydown', e => { if (e.key === 'Enter') { save(); closeSheet(); render(); } });
+    ki.addEventListener('blur', save);
+    const histRows = () => weightsOf().slice(-8).reverse().map(x => lrow({ class: 'lr tap', onclick: () => { save(); ds = x.date; draw(); } },
+      h('span', { class: 'tx', text: x.date === today() ? 'Heute' : x.date === ymd(addDays(new Date(), -1)) ? 'Gestern' : shortDate(x.date) }), h('span', { class: 'n', text: kgTxt(x.kg) })));
+    const hist = h('div', { class: 'ln' }, ...histRows());
+    const dl = ds === today() ? 'Heute' : ds === ymd(addDays(new Date(), -1)) ? 'Gestern' : shortDate(ds);
+    const go = n => { save(); const nd = ymd(addDays(parseYmd(ds), n)); if (nd <= today()) { ds = nd; draw(); } };
+    openSheet('Gewicht', [h('div', { class: 'nw wg' },
+      h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => go(-1) }, ic('chevron-left')), h('div', { text: dl }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => go(1) }, ic('chevron-right'))),
+      h('label', { class: 'wgrow' }, ki, h('span', { class: 'wgu', text: 'kg' })),
+      weightsOf().length ? h('div', { class: 'nwlbl wgh', text: 'Zuletzt' }) : null, hist)]);
+    const xb = $('#sheet .xclose'); if (xb) xb.addEventListener('click', () => { save(); setTimeout(render, 0); });
+    if (!cur) setTimeout(() => ki.focus(), 250);
+  };
+  draw();
+}
+// Statistik: Gewicht als Linie über den Zeitraum. Gedrückt halten zeigt oben rechts Tag und Wert.
+function weightChart(days) {
+  const all = weightsOf(), from = days[0], to = days[days.length - 1];
+  const pts = all.filter(x => x.date >= from && x.date <= to);
+  const head = secHead('Gewicht');
+  if (!pts.length) return [head, h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => openWeight() }, h('span', { class: 'add', text: all.length ? `Zuletzt ${kgTxt(all[all.length - 1].kg)} am ${shortDate(all[all.length - 1].date)}` : 'Noch kein Gewicht eingetragen' }), h('span', { class: 'chev', text: '›' })))];
+  const last = pts[pts.length - 1], diff = last.kg - pts[0].kg;
+  head.append(h('span', { text: pts.length > 1 ? `${kgTxt(last.kg)} / ${diff > 0.05 ? '+' : diff < -0.05 ? '−' : '±'}${kgTxt(Math.abs(diff)).replace(' kg', '')} kg` : kgTxt(last.kg) }));
+  const W = 340, H = 128, t0 = parseYmd(from).getTime(), span = Math.max(1, parseYmd(to).getTime() - t0);
+  const vs = pts.map(x => x.kg), lo0 = Math.min(...vs), hi0 = Math.max(...vs), pad = Math.max(0.5, (hi0 - lo0) * 0.15), lo = lo0 - pad, hi = hi0 + pad;
+  const X = d => (parseYmd(d).getTime() - t0) / span * (W - 12) + 6, Y = v => H - 8 - (v - lo) / (hi - lo) * (H - 16);
+  const xy = pts.map(p => [X(p.date), Y(p.kg)]);
+  const svg = svgEl(`<svg class="wgsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="0" x2="${W}" y1="${Y(hi0).toFixed(1)}" y2="${Y(hi0).toFixed(1)}" class="wgl"/><line x1="0" x2="${W}" y1="${Y(lo0).toFixed(1)}" y2="${Y(lo0).toFixed(1)}" class="wgl"/>
+    ${xy.length > 1 ? `<polyline points="${xy.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' ')}" fill="none" stroke="#F2F2F4" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>` : ''}</svg>`);
+  const dots = h('div', { class: 'wgdots' }, ...xy.map(([a, b]) => h('i', { style: `left:${a / W * 100}%;top:${b / H * 100}%` })));
+  const scale = h('div', { class: 'wgsc' }, h('span', { style: `top:${Y(hi0) / H * 100}%`, text: kgTxt(hi0).replace(' kg', '') }), h('span', { style: `top:${Y(lo0) / H * 100}%`, text: kgTxt(lo0).replace(' kg', '') }));
+  const plot = h('div', { class: 'wgplot' }, svg, dots, hi0 > lo0 ? scale : null);
+  const box = h('div', { class: 'ln tap wgbox', onclick: () => openWeight() }, plot);
+  // gedrückt halten und fahren: nächster Messpunkt
+  const meta = head.children[1], def = meta.textContent; let t = 0, on = false, used = false, x0 = 0, y0 = 0;
+  const pick = x => { const r = plot.getBoundingClientRect(), fx = (x - r.left) / r.width * W; let k = 0; xy.forEach(([a], i) => { if (Math.abs(a - fx) < Math.abs(xy[k][0] - fx)) k = i; });
+    [...dots.children].forEach((d, i) => d.classList.toggle('sel', i === k)); const d = parseYmd(pts[k].date); meta.textContent = `${WD[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}.: ${kgTxt(pts[k].kg)}`; meta.classList.add('cur'); };
+  const end = () => { clearTimeout(t); if (on) { on = false; [...dots.children].forEach(d => d.classList.remove('sel')); meta.textContent = def; meta.classList.remove('cur'); } };
+  plot.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; used = false; clearTimeout(t); t = setTimeout(() => { on = used = true; pick(x0); }, 220); }, { passive: true });
+  plot.addEventListener('touchmove', e => { const p = e.touches[0]; if (on) { e.preventDefault(); pick(p.clientX); } else if (Math.abs(p.clientX - x0) > 8 || Math.abs(p.clientY - y0) > 8) clearTimeout(t); }, { passive: false });
+  plot.addEventListener('touchend', end); plot.addEventListener('touchcancel', end); plot.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('click', e => { if (used) { used = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  return [head, box];
 }
 
 function trainBars(days) {
@@ -750,4 +826,4 @@ function openKcalInfo(days) {
   openSheet('Kalorien', out);
 }
 let statNutDay = false;
-PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(statNutDay ? [today()] : days, null, { afterNut: trainBars(days), toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }), ...goalStats(days)); };
+PAGES.stat = function () { if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { }); const days = statDays(); return h('div', { class: 'pg' }, ...sleepBars(days), ...nutStats(statNutDay ? [today()] : days, null, { afterNut: [...trainBars(days), ...weightChart(days)], toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }), ...goalStats(days)); };
