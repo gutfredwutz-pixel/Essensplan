@@ -791,8 +791,8 @@ function renderCal() {
   addGestures(body, shift);
   wrap.append(body);
   const prev = isWeek ? plan.filter(p => p.date >= ymd(addDays(anchor, -7)) && p.date < ymd(anchor)) : [];
-  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen'),
-    prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen') : null));
+  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen', h('span', { class: 'chev', text: '›' })),
+    prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen', h('span', { class: 'chev', text: '›' })) : null));
   return wrap;
 }
 function setView(v) {

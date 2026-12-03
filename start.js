@@ -373,6 +373,7 @@ function trainBars(days) {
   const n = days.reduce((a, d) => a + trainOf(d).length, 0), max = Math.max(60, ...vals);
   const perDay = total / days.length, avgTxt = perDay < 60 ? `${Math.round(perDay)} min` : hm(Math.round(perDay));
   const head = secHead('Training', total ? `im Schnitt ${avgTxt} am Tag` : null);
+  tapHead(head, () => openTrainInfo(days));
   const box = h('div', { class: 'ln tap train', onclick: () => openTrainInfo(days) }, total ? h('div', { class: 'bars' + (statRange === 'month' ? ' thin' : '') }, ...groups.map((g, k) => h('div', {}, h('b', { style: `height:${vals[k] ? Math.max(4, vals[k] / max * 54) : 0}px` }), h('span', { text: g.lbl }))))
       : h('div', { class: 'add', text: 'Noch kein Training eingetragen' }));
   barScrub(head, box, groups.map((g, k) => `${barLabel(g)}: ${!vals[k] ? 'kein Training' : vals[k] < 60 ? vals[k] + ' min' : hm(vals[k])}`));
@@ -393,18 +394,21 @@ function kcalRing() {
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
   return [h('div', { class: 'skcal', onclick: () => openDiary(me(), t, render) },
-    h('div', { class: 'kringw' }, svg, h('div', { class: 'kringc' }, h('b', { text: de(k) }), h('span', { text: 'kcal' }))),
+    h('div', { class: 'kringw' }, svg, h('div', { class: 'kringc' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })), plusBadge()),
     h('div', { class: 'smacs' }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
 }
+// Weißer Kreis mit schwarzem Plus (wie der Haken): zeigt ohne Worte, dass man hier etwas einträgt
+const plusBadge = () => svgEl('<svg class="padd" viewBox="0 0 22 22"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="M11 6.5v9M6.5 11h9" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>');
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
-  const col = (lbl, v, pct, cls, fn) => h('div', { class: 'sdl', onclick: fn }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: v ? 'sv' : 'n', text: v || 'Eintragen' })),
+  const lblp = lbl => h('span', { class: 'slb' }, lbl, plusBadge());
+  const col = (lbl, v, pct, cls, fn) => h('div', { class: 'sdl', onclick: fn }, h('div', { class: 'smr' }, lblp(lbl), h('span', { class: v ? 'sv' : 'n', text: v || '–' })),
     h('div', { class: 'stl ' + cls }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null));
   return [h('div', { class: 'sday' },
     col('Schlaf', m != null ? short(m) : '', m != null ? m / 480 * 100 : 0, 'sl', () => openSleep()),
     col('Training', tm ? short(tm) : '', tm / 60 * 100, '', () => openTraining()),
-    (() => { const w = weightsOf().slice(-1)[0]; return h('div', { class: 'sdl', onclick: () => openWeight() }, h('div', { class: 'smr' }, h('span', { text: 'Gewicht' }), h('span', { class: w ? 'sv' : 'n', text: w ? `${String(w.kg).replace('.', ',')} kg` : 'Eintragen' })), h('div', { class: 'swd', text: w ? (w.date === t ? 'heute' : shortDate(w.date)) : '' })); })())];
+    (() => { const w = weightsOf().slice(-1)[0]; return h('div', { class: 'sdl', onclick: () => openWeight() }, h('div', { class: 'smr' }, lblp('Gewicht'), h('span', { class: w ? 'sv' : 'n', text: w ? `${String(w.kg).replace('.', ',')} kg` : '–' })), h('div', { class: 'swd', text: w ? (w.date === t ? 'heute' : shortDate(w.date)) : '' })); })())];
 }
 // Gericht-Vorschläge: Lebensmittel, das eine Lücke der letzten 7 Tage füllt (erst aus dem Vorrat, dann zum Kaufen),
 // dazu ein eigenes Rezept damit. Wagen setzt die fehlenden Zutaten auf die Einkaufsliste.
@@ -427,8 +431,9 @@ function dishTips(n = 2) {
   if (!out.length) return [];
   const row = x => {
     const why = `${x.f.name}: ${x.f.parts.slice(0, 2).map(p => p.nm).join(', ')}`;
-    const b = h('button', { class: 'sladdb' + (x.miss.length ? '' : ' on'), 'aria-label': 'Auf die Einkaufsliste' }, x.miss.length ? svgEl(CART_SVG) : ic('check'));
-    b.onclick = e => { e.stopPropagation(); if (b.classList.contains('on')) return; b.classList.add('on'); b.replaceChildren(ic('check')); x.miss.forEach(m => addItem(m)); toast(x.miss.length === 1 ? x.miss[0] + ' steht auf der Liste' : `${x.miss.length} Zutaten stehen auf der Liste`); };
+    // Alles da: kein (verwirrender) Haken, sondern › wie bei jeder Zeile, die etwas öffnet
+    const b = x.miss.length ? h('button', { class: 'sladdb', 'aria-label': 'Auf die Einkaufsliste' }, svgEl(CART_SVG)) : h('span', { class: 'chev', text: '›' });
+    if (x.miss.length) b.onclick = e => { e.stopPropagation(); if (b.classList.contains('on')) return; b.classList.add('on'); b.replaceChildren(ic('check')); x.miss.forEach(m => addItem(m)); toast(x.miss.length === 1 ? x.miss[0] + ' steht auf der Liste' : `${x.miss.length} Zutaten stehen auf der Liste`); };
     return lrow({ class: 'lr tap dtip', onclick: () => x.r ? openRecipeView(x.r) : openMealIdeas() },
       h('div', { class: 'bname' }, h('span', { class: 'tx', text: x.r ? x.r.title : `Etwas mit ${x.f.name}` }), h('span', { class: 'bwhy', text: why })), b);
   };
@@ -523,6 +528,7 @@ function sleepBars(days) {
   const avg = all.length ? Math.round(avgOf(days)) : null, max = Math.max(600, ...all), y = m => Math.max(4, m / max * 54);
   const head = secHead('Schlaf', avg != null ? (days.length === 1 ? hm(avg) : `im Schnitt ${hm(avg)}`) : null);
   const txt = groups.map((g, k) => { if (vals[k] == null) return `${barLabel(g)}: nicht eingetragen`; if (g.days.length > 1) return `${barLabel(g)}: im Schnitt ${hm(Math.round(vals[k]))}`; const e = sleepOf(g.days[0]); return `${barLabel(g)}: ${hm(Math.round(vals[k]))}` + (e && e.bed && e.wake ? `, ${e.bed} bis ${e.wake}` : ''); });
+  tapHead(head, () => openSleepInfo(days));
   const box = h('div', { class: 'ln pad tap sleep', onclick: () => openSleepInfo(days) },
       all.length ? h('div', { class: 'bars' + (statRange === 'month' ? ' thin' : '') },
         h('div', { class: 'eight', style: `bottom:${22 + y(480)}px` }, h('span', { text: '8 h' })),
@@ -532,6 +538,11 @@ function sleepBars(days) {
   return [head, box];
 }
 /* Balken gedrückt halten: oben rechts steht der Wert dieses Balkens statt des Schnitts, Finger kann über die Balken fahren (Jakob, Dez. 2026) */
+// Überschrift mit › rechts: zeigt, dass es dahinter Infos gibt; Antippen wie der Block darunter (Jakob, Dez. 2026)
+function tapHead(head, fn) {
+  if (!head.children[1]) head.append(h('span'));
+  head.classList.add('tap', 'shtap'); head.append(h('span', { class: 'chev', text: '›' })); head.onclick = fn; return head;
+}
 function barScrub(head, box, texts) {
   const bars = box.querySelector('.bars'); if (!bars) return;
   let meta = head.children[1]; if (!meta) { meta = h('span'); head.append(meta); }
@@ -752,7 +763,7 @@ function nutStats(days, home, opts) {
   out.push(kh);
   // Ein Tag: der Block ist ein Knopf (Antippen = Gegessenes ändern), mehrere Tage: Antippen = Infos zum Bedarf
   const kc = h('div', { class: 'ln pad kcal tap' + (one ? ' box' : ''), onclick: one ? () => openDiary(name, days[0], home ? () => { render(); home(); } : render) : () => openKcalInfo(days) },
-    h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)}${one ? '' : ' am Tag'}` }), one ? h('span', { class: 'chev', text: '›' }) : null),
+    h('div', { class: 'big' }, h('b', { text: `${de(k.v)} kcal` }), h('span', { text: `von ${de(k.ref)}${one ? '' : ' am Tag'}` }), h('span', { class: 'chev', text: '›' })),
     h('span', { class: 'mb wide ' + (isToday ? 'w' : k.st) }, h('i', { style: `width:${Math.min(100, k.pct)}%` })));
   out.push(kc);
   if (opts && opts.afterKcal) out.push(...opts.afterKcal);
