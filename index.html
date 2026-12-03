@@ -2428,6 +2428,24 @@ html .ln.todo .ckb.x[style*="--cc"],html .ckb.x[style*="--cc"]{background:var(--
 #gear,[data-cid=gear]{margin-left:auto!important}
 :is(#cart,#tadd):not(.hidden)~:is(#gear,[data-cid=gear]),:is([data-cid=cart],[data-cid=tadd]):not(.hidden)~[data-cid=gear]{margin-left:0!important}
 #tadd,[data-cid=tadd]{margin-right:0!important}
+/* Wochenplan als ein grauer Kasten (Jakob, 3. Dez. 2026, abends): Zeilen mit feiner Linie, Plus rechts, rosa Dreieck = aufklappbar */
+.wk7.sqb{display:block;gap:0;margin:0;padding:0 16px;background:#1C1C1E!important}
+.wk7.sqb:active{background:#1C1C1E!important}
+.wk7 .wkgrp+.wkgrp{border-top:.5px solid #38383A}
+.wkr{display:flex;align-items:center;gap:14px;min-height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .12s}
+.wkr:active{opacity:.7}
+.wkr .wd{flex:1;font-size:17px;font-weight:500;color:var(--ink)}
+.wkr.today .wd{font-weight:700}
+.wkr .pluc{width:28px;height:28px}.wkr .pluc svg{width:16px;height:16px}
+.wtri{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ff7aa8;transition:transform .2s}
+.wkr.on .wtri{transform:rotate(180deg)}
+.wkin{padding:0 0 10px}
+.wki{display:flex;align-items:center;gap:10px;padding:8px 0 8px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wki:active{opacity:.6}
+.wki .tx{flex:1;min-width:0;font-size:16px;color:#E5E5EA}.wki .n{font-size:14px;color:var(--ink3)}.wki .chev{color:var(--ink3);font-size:18px}
+/* Kopf Wochenplan/Kalender: Zeitraum groß und fett */
+html .calbar2 .ttl,.calhd .ttl{font-size:24px!important;font-weight:700!important;letter-spacing:-.2px!important}
+html .calbar2,.calhd{margin:0 0 14px!important}
 </style>
 </head>
 <body data-tab="start">
