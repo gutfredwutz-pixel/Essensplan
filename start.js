@@ -447,14 +447,14 @@ function kcalRing() {
   const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 43, C = 2 * Math.PI * R;
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'kring');
-  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#2C2C2E" stroke-width="10"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
+  svg.innerHTML = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#3A3A3C" stroke-width="10"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFCC00' : '#fff'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
   const pp = d.tot[1] / refs[1][0] * 100;
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
   // Jakob (3. Dez. 2026): Plus mittig in der oberen Hälfte des Kreises, Kalorien mittig in der unteren. Kreis = Essen eintragen, Makros = Nährwerte des Tages
   return [h('div', { class: 'skcal sqb' },
     h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'kru' }, plusDot()), h('div', { class: 'krl' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
-    h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', pp >= 90 ? 'g' : pp >= 70 ? 'y' : 'r'), mac(2, 'Fett', 'n'), mac(3, 'Kohlenh.', 'n')))];
+    h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', 'lg'), mac(2, 'Fett', 'lg'), mac(3, 'Kohlenh.', 'lg')))];
 }
 // Überschrift mit weißem Kreis und schwarzem Plus rechts = eintragen (Jakob, Dez. 2026)
 const PLUS_SVG = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';
@@ -462,20 +462,29 @@ function plusHead(lbl, fn) {
   return h('div', { class: 'sohd' }, h('span', { text: lbl }), h('button', { class: 'pluc', 'aria-label': lbl + ' eintragen', onclick: e => { e.stopPropagation(); fn(); } }, svgEl(PLUS_SVG)));
 }
 const plusDot = () => h('span', { class: 'pluc' }, svgEl(PLUS_SVG));
-// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Gewicht mit runder Umrandung, Plus oben rechts im Eck; darunter Befinden als Zeile
+// Kontakt-Symbol wie in der Telefon-App (grauer Kreis, weiße Figur)
+const CONTACT_SVG = '<svg class="cava" viewBox="0 0 40 40"><defs><linearGradient id="cag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5A5AA"/><stop offset="1" stop-color="#7D7D82"/></linearGradient><clipPath id="cac"><circle cx="20" cy="20" r="20"/></clipPath></defs><circle cx="20" cy="20" r="20" fill="url(#cag)"/><g clip-path="url(#cac)" fill="#fff"><circle cx="20" cy="15.5" r="7"/><ellipse cx="20" cy="36" rx="13" ry="10"/></g></svg>';
+// Start oben (Jakob, 3. Dez. 2026): Kacheln Schlaf / Training / Persönliches (Gewicht, Befinden … als Menü)
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
-  const tile = (lbl, v, foot, fn, cls) => h('div', { class: 'stile sqb' + (cls ? ' ' + cls : ''), onclick: fn }, plusDot(),
+  const tile = (lbl, v, foot, fn, corner) => h('div', { class: 'stile sqb', onclick: fn }, corner || plusDot(),
     h('span', { class: 'stl1', text: lbl }), h('span', { class: v ? 'sv' : 'sv n', text: v || '–' }), foot);
-  const bar = (pct, cls) => h('div', { class: 'stl ' + cls }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
-  const w = typeof weightsOf === 'function' ? weightsOf().slice(-1)[0] : null;
-  const bef = typeof befindenTxt === 'function' ? befindenTxt(journalOf(t)) : '';
+  const bar = pct => h('div', { class: 'stl' }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
   return [h('div', { class: 'sday' },
-    tile('Schlaf', m != null ? short(m) : '', bar(m != null ? m / 480 * 100 : 0, 'sl'), () => openSleep()),
-    tile('Training', tm ? short(tm) : '', bar(tm / 60 * 100, ''), () => openTraining()),
-    tile('Gewicht', w ? kgTxt(w.kg) : '', null, () => openWeight())),
-    typeof openBefinden === 'function' ? tile('Befinden', bef, null, () => openBefinden(t), 'wide') : null];
+    tile('Schlaf', m != null ? short(m) : '', bar(m != null ? m / 480 * 100 : 0), () => openSleep()),
+    tile('Training', tm ? short(tm) : '', bar(tm / 60 * 100), () => openTraining()),
+    h('div', { class: 'stile sqb pers', onclick: () => openPersonal() }, svgEl(CONTACT_SVG), h('span', { class: 'sv', text: 'Persönlich' })))];
+}
+// Persönliches: Menü mit Gewicht, Befinden; Unterseiten führen per Wischen zurück hierher
+function openPersonal() {
+  const t = today(), w = typeof weightsOf === 'function' ? weightsOf().slice(-1)[0] : null;
+  const bef = typeof befindenTxt === 'function' ? (befindenTxt(journalOf(t)).split(', ')[0] || '') : '';
+  const go = fn => () => { fn(); sheetBack = () => openPersonal(); };
+  const row = (title, val, fn) => lrow({ class: 'lr tap', onclick: go(fn) }, h('span', { class: 'tx', text: title }), val ? h('span', { class: 'n', text: val }) : null, h('span', { class: 'chev', text: '›' }));
+  openSheet('Persönliches', [h('div', { class: 'ln' },
+    row('Gewicht', w ? (w.date === t ? kgTxt(w.kg) : `${kgTxt(w.kg)}, ${shortDate(w.date)}`) : '', () => openWeight()),
+    typeof openBefinden === 'function' ? row('Befinden', bef, () => openBefinden(t)) : null)]);
 }
 // Gericht-Vorschläge: Lebensmittel, das eine Lücke der letzten 7 Tage füllt (erst aus dem Vorrat, dann zum Kaufen),
 // dazu ein eigenes Rezept damit. Wagen setzt die fehlenden Zutaten auf die Einkaufsliste.
@@ -510,13 +519,14 @@ PAGES.start = function () {
   const t = today(), td = todayTodos(), gl = mine(goals);
   const openT = td.filter(x => !isDone(x, t)), openG = gl.filter(g => !(g.days || {})[t]);
   const all = td.length + gl.length, open = openT.length + openG.length;
-  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 2;
+  const rows = [...openT.map(x => todoRow(x)), ...openG.map(goalRow)], MAX = 3;
   return h('div', { class: 'pg startc' },
-    h('div', { class: 'sov' }, ...kcalRing(), ...dayLines()),
-    // Heute und Vorschlag als Kästen wie die Übersicht (Jakob, 3. Dez. 2026: „lieber mit Kästen“)
+    // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute, Kacheln, Vorschlag
+    h('div', { class: 'sov' }, ...kcalRing()),
     h('div', { class: 'sbox sqb' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
       h('div', { class: 'ln todo' }, ...rows.slice(0, MAX),
         rows.length > MAX ? lrow({ class: 'lr tap more', onclick: () => goTab('todo') }, h('span', { class: 'tx', text: `${rows.length - MAX} weitere` }), h('span', { class: 'chev', text: '›' })) : rows.length ? null : addRow('Neu', null))),
+    h('div', { class: 'sov' }, ...dayLines()),
     (b => b.length ? h('div', { class: 'sbox sqb' }, ...b) : null)(dishTips(1)));
 };
 function openAdd(kind) {
