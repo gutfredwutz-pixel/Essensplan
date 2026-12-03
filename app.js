@@ -2116,7 +2116,10 @@ function buildImporter(onResult) {
 
 /* Texterkennung auf Bildern */
 let ocrWorker = null;
+// Texterkennung wird erst geladen, wenn sie gebraucht wird (spart beim App-Start)
+function loadTesseract() { return window.Tesseract ? Promise.resolve() : new Promise(ok => { const sc = document.createElement('script'); sc.src = 'lib/tesseract/tesseract.min.js'; sc.onload = sc.onerror = () => ok(); document.head.appendChild(sc); }); }
 async function ocrImages(images, onProg) {
+  await loadTesseract();
   if (!window.Tesseract) return '';
   onProg && onProg('Lese Text aus den Bildern …', 0);
   if (!ocrWorker) {

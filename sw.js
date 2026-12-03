@@ -1,5 +1,5 @@
 // Große Dateien (Modelle, Bibliotheken) lokal behalten; App-Dateien immer frisch vom Server holen
-const BIG = 'ep-big-v1';
+const BIG = 'ep-big-v1', APP = 'ep-app-v1';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
@@ -12,8 +12,15 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // Seite, Code und Daten: am Browser-Cache vorbei, damit Updates sofort ankommen
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match(e.request)));
+  // Seite, Code und Daten: frisch vom Server, damit Updates sofort ankommen. Braucht das Netz zu lange
+  // (Bahn, schwaches Netz), kommt sofort die zuletzt geladene Fassung vom Gerät; die neue wird im Hintergrund gespeichert.
+  const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok && r.type === 'basic') { const c = r.clone(); caches.open(APP).then(x => x.put(e.request, c)); } return r; });
+  e.waitUntil(net.catch(() => { }));
+  e.respondWith(new Promise(done => {
+    let over = false; const fin = r => { if (!over && r) { over = true; done(r); } };
+    const slow = setTimeout(() => caches.match(e.request).then(fin), 1200);
+    net.then(r => { clearTimeout(slow); fin(r); }, () => { clearTimeout(slow); caches.match(e.request).then(r => fin(r || Response.error())); });
+  }));
 });
 
 // Mitteilungen (Erinnerungen und Anstupser), kommen von der Supabase-Funktion "push"

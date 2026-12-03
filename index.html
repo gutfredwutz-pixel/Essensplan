@@ -2118,6 +2118,17 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 .chbox.dict .chpic,.chbox.dict .chmic,.chbox.dict .chsp{display:none}
 .chbox.wait .chwave i{opacity:.35}
 .chbox .chsend{margin:0}
+
+/* News Dez. 2026 (3): Börse in normaler Schrift, Prozente öffnen die Übersicht, DAX-Bewegungen einklappbar */
+.ln.mk .lr .tx,.ln.mk .lr .n,.ln.mk .lr .chg{font-size:15.5px;font-weight:400;font-variant-numeric:normal;letter-spacing:0}
+.ln.mk .lr .n{color:var(--ink3)}
+.ln.mk .lr .chg{width:auto;min-width:64px;text-align:right;margin-left:14px}
+.ln.mk .mvtog .tx{color:var(--ink2)}
+.ln.mk .mvtog .n{margin-left:auto}
+.ln.mk .mvtog .chev{display:inline-block;transition:transform .2s ease}
+.ln.mk .mvtog.on .chev{transform:rotate(90deg)}
+.ln.mk .mvlist{display:none;padding-left:14px}
+.ln.mk .mvlist.on{display:block}
 </style>
 </head>
 <body data-tab="start">
@@ -2144,7 +2155,6 @@ html .rv .nwopts.rvdays{grid-template-columns:repeat(4,1fr)}
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="lib/tesseract/tesseract.min.js"></script>
 <script src="foods.js"></script>
 <script src="icons.js"></script>
 <script src="nutrition.js"></script>
