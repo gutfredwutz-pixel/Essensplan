@@ -443,10 +443,10 @@ function aiFoodPicked(x, g, m) {
   // Kalorien und Makros wie auf dem Etikett (Schätzung der KI), Vitamine und Mineralstoffe aus der Datenbank (Jakob: BLS-Lachs 180 kcal, Supermarkt 205 bis 220)
   if (c && est && Math.abs(c.v[0] - est[0]) > Math.max(8, est[0] * 0.05)) return [{ ...out, v: mixV(c.v, est), src: `${c.nm}, Werte wie im Supermarkt` + refTxt(x) }];
   if (c) return [{ ...out, v: c.v, src: c.nm }];
-  if (est) return [{ ...out, v: est, src: x._off ? `Packungswerte von ${x._off} Produkten (Open Food Facts)` : 'Von der KI geschätzt' }];
+  if (est) return [{ ...out, v: est, src: x._web ? `Nachgeschlagen: ${x._web}` : x._off ? `Packungswerte von ${x._off} Produkten (Open Food Facts)` : 'Von der KI geschätzt' }];
   return [{ ...out, v: null, unknown: true, src: '' }];
 }
-const refTxt = x => x._off ? `, Packungswerte von ${x._off} Produkten` : '';
+const refTxt = x => x._web ? `, nachgeschlagen: ${x._web}` : x._off ? `, Packungswerte von ${x._off} Produkten` : '';
 function findFuzzy(words) {
   if (!blsAll) return null;
   const ws = words.filter(w => w.length >= 4); if (!ws.length) return null;
@@ -578,7 +578,7 @@ async function brandFood(x) {
   ok.sort((a, b) => (est ? Math.abs(a.v[0] - est) - Math.abs(b.v[0] - est) : 0));
   return ok[0];
 }
-async function buildFoodsFor(xs, who, said) {
+async function buildFoodsFor(xs, who, said, note) {
   if (said && /kcal|kalorien|eiweiß|eiweiss|protein/i.test(said)) xs.forEach(x => { x.eigeneWerte = true; });
   const out = [], gidOf = {}, mem = who ? habitIndex(who) : new Map(), now = Date.now();
   for (const x of xs) { const pg = pieceGrams(x); if (pg) { x.grams = pg; x.stueck = true; } }
@@ -592,6 +592,22 @@ async function buildFoodsFor(xs, who, said) {
     [['kcal', 0], ['protein', 1], ['fat', 2], ['carbs', 3], ['fiber', 4], ['sugar', 5], ['sat_fat', 6], ['salt', 7]].forEach(([k, i]) => { if (r.v[i] > 0 || i < 4) x[k] = r.v[i]; });
     x._off = r.n;
   }));
+  // Unsicheres im Netz nachschlagen (Jakob, Dez. 2026: „wenn ich die Kalorien richtig schätzen kann, kann eine KI das auch“).
+  // Nur, was die KI selbst als unsicher markiert oder wofür es weder festen Eintrag noch Packungswerte gibt.
+  const look = rest.filter(x => !x.eigeneWerte && !x.gewohnt && !(typeof findMine === 'function' && findMine(norm(x.name || '').split(' '))) && (x.sicher === false || (needsRef(x) && !x._off && !x.marke))).slice(0, 4);
+  if (look.length && typeof aiCall === 'function' && aiState !== false) {
+    if (note) note('Ich schlage nach …');
+    const q = look.map((x, i) => `${i + 1}. ${x.name} (${x.label || Math.round(+x.grams || 100) + ' g'}, gegessen ${Math.round(+x.grams || 100)} g). Beschreibung: ${x.bls || x.name}${x.marke ? ', Marke ' + x.marke : ''}. Schätzung je 100 g: ${Math.round(+x.kcal || 0)} kcal, ${fmtInt(+x.protein || 0)} g Eiweiß, ${fmtInt(+x.fat || 0)} g Fett, ${fmtInt(+x.carbs || 0)} g KH.${x.frage ? ' Offene Frage der ersten Schätzung: ' + x.frage : ''}`).join('\n');
+    const d = await Promise.race([aiCall('nachschlagen', { text: `Gesagt: „${said || ''}“\n\n${q}` }), new Promise(res => setTimeout(() => res(null), 45000))]).catch(() => null);
+    for (const w of (d && d.foods) || []) {
+      const x = look[(+w.i || 0) - 1]; if (!x || !(+w.kcal > 0) || +w.kcal > 950) continue;
+      ['kcal', 'protein', 'fat', 'carbs', 'sugar', 'fiber', 'salt', 'sat_fat'].forEach(k => { if (w[k] != null && isFinite(+w[k])) x[k] = +w[k]; });
+      if (w.grams > 0 && !x.stueck && !/\d\s*(g|ml)\b/i.test(x.label || '')) x.grams = +w.grams;
+      x._web = String(w.quelle || 'Internet').slice(0, 60);
+      if (w.frage && (w.optionen || []).length >= 2) { x.frage = w.frage; x.optionen = w.optionen; x.sicher = false; }
+      else if (w.sicher) { x.sicher = true; delete x.frage; delete x.optionen; }
+    }
+  }
   const [ms, brands] = await Promise.all([rest.length ? aiMatch(rest).catch(() => null) : null, Promise.all(xs.map(x => memOf(x) ? null : brandFood(x).catch(() => null)))]);
   for (const [i, x] of xs.entries()) {
     let g = Math.max(1, Math.round(+x.grams || 100)), fs;
@@ -911,7 +927,7 @@ function openDiary(name, ds, back) {
     else if (f.q) { setStatus('Das habe ich nicht verstanden. Wähl oben etwas aus oder such es.'); return; }
     drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`, 'Rückgängig', un);
   };
-  const buildFoods = (xs, said) => buildFoodsFor(xs, name, said), makeQ = makeFoodQ;
+  const buildFoods = (xs, said) => buildFoodsFor(xs, name, said, t => setStatus(t, null, null, true)), makeQ = makeFoodQ;
   // Auswerten nacheinander, nie doppelt gleichzeitig
   let queue = Promise.resolve();
   const evalText = () => { const said = txt.value.trim(); if (!said) return queue; txt.value = ''; grow(); queue = queue.then(() => evalNow(said)); return queue; };

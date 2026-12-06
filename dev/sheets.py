@@ -118,6 +118,23 @@ async def main():
                   out.mine=findMine(['gebrannte','mandeln']) && findMine(['gebrannte','mandeln']).f.name;
                   return out;})()""")
                 print(json.dumps(r, ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
+            if sys.argv[1:2]==['--flow2']:
+                r = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms));
+                  openDiary(me(), today(), render); await w(500);
+                  const t=document.querySelector('.dyin'); t.value='ein Baumstriezel und 2 Scheiben Schinken'; t.dispatchEvent(new Event('blur'));
+                  for(let i=0;i<40&&!(diary[me()+'_'+today()]||{foods:[]}).foods.some(f=>/Baumstriezel/.test(f.name));i++) await w(300); await w(800);
+                  const d=diary[me()+'_'+today()]; out.tasks=(window.__ai||[]).map(x=>x.task); out.look=(window.__ai||[]).filter(x=>x.task==='nachschlagen').map(x=>x.text);
+                  out.foods=d.foods.map(f=>({n:f.name,kcal:f.v&&Math.round(f.v[0]),src:f.src,q:f.q&&f.q.text,opts:f.q&&f.q.opts.map(o=>o.label+' '+Math.round(o.v[0]))}));
+                  closeSheet(); await w(400);
+                  // Löschen per Assistent: Frühstück von heute Morgen
+                  const id=me()+'_'+today(), e=JSON.parse(JSON.stringify(diary[id])); const m=new Date(); m.setHours(8,10,0,0); const ev=new Date(); ev.setHours(19,0,0,0);
+                  e.foods.push({name:'Müsli',gr:60,v:e.foods[0].v,t:m.getTime()},{name:'Abendbrot',gr:100,v:e.foods[0].v,t:ev.getTime()}); await db.collection('diary').doc(id).set(e); diary[id]=e;
+                  const notes=[]; await runAction({typ:'loeschen',bereich:'essen',datum:today(),von:'00:00',bis:'11:00'},notes); out.del=notes.map(n=>n.text); out.left=diary[id].foods.map(f=>f.name);
+                  await runAction({typ:'loeschen',bereich:'einkauf',namen:['Tomaten']},notes); out.items=items.map(i=>i.name);
+                  out.ctxTimes=(aiContext().match(/Müsli|Abendbrot[^,;]*/g)||[]);
+                  const tb=analysisTable(90).split('\\n'); out.tblHead=tb[0]; out.tblLast=tb[tb.length-1]; out.tblRows=tb.length; out.deep=DEEP_Q.test('Warum ist meine Haut so schlecht?'); out.notDeep=DEEP_Q.test('Trag 2 Äpfel ein');
+                  return out;})()""")
+                print(json.dumps(r, ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
             want = sys.argv[1:]
             for name, js in SHEETS:
                 if want and name not in want: continue

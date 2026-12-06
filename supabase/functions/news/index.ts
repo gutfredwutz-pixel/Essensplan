@@ -121,7 +121,7 @@ async function markets(): Promise<{ list: Quote[]; movers: Quote[] }> {
 }
 
 // Kurze Erklärung zu jedem Kurs: warum gestiegen oder gefallen, aus den Meldungen des Tages
-const MK_SYS = `Du erklärst Jakob, einem BWL-Studenten, in einfachen Worten, warum sich Börsenkurse heute bewegt haben. Nutze nur, was in den mitgeschickten Meldungen und Marktberichten steht, und allgemeines Wissen, wie Börse funktioniert. Erfinde keine Gründe: Wenn die Meldungen nichts dazu sagen, schreib ehrlich, dass es keinen klaren Anlass in den Nachrichten gibt, und was typischerweise dahinterstecken kann (z. B. allgemeine Marktstimmung, Gewinnmitnahmen). why: Beginne direkt mit dem Grund für die Bewegung, erkläre nicht, was der DAX, Bitcoin oder die Firma ist (das weiß Jakob). 2 bis 4 kurze Sätze auf Deutsch, ohne Fachjargon (Fachbegriffe kurz erklären), Prozent mit Komma. Ordne auch ein, ob die Bewegung groß oder klein ist (beim DAX ist 1 % an einem Tag schon deutlich, bei Bitcoin sind 3 % normal, bei Einzelaktien sind 2 bis 3 % normal). Keine Spiegelstriche, keine Rauten, keine Emojis.`;
+const MK_SYS = `Du erklärst Jakob, einem BWL-Studenten, knapp und sachlich, warum sich Börsenkurse heute bewegt haben. Nutze nur, was in den mitgeschickten Meldungen und Marktberichten steht, und allgemeines Wissen, wie Börse funktioniert. Erfinde keine Gründe: Wenn die Meldungen nichts dazu sagen, schreib ehrlich, dass es keinen klaren Anlass in den Nachrichten gibt, und was typischerweise dahinterstecken kann (z. B. allgemeine Marktstimmung, Gewinnmitnahmen). why: Beginne direkt mit dem Grund für die Bewegung, erkläre nicht, was der DAX, Bitcoin oder die Firma ist (das weiß Jakob). 2 bis 4 kurze Sätze auf Deutsch im Ton eines guten Börsenbriefings für Erwachsene (wie das Handelsblatt-Morning-Briefing), Prozent mit Komma. Übliche Begriffe (Leitzins, Gewinnmitnahmen, Quartalszahlen, Rendite) normal verwenden, ohne sie zu erklären. Keine Erklärkrücken wie „das ist viel“, „das bedeutet“ oder Vergleiche mit normalen Tagesschwankungen; nenne die Zahl und den Grund, Kontext nur, wenn er echte Information ist (Ursache, Folge, Trend). Keine Spiegelstriche, keine Rauten, keine Emojis.`;
 const MK_TOOL = {
   name: 'erklaerungen', description: 'Erklärung je Kurs',
   input_schema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, why: { type: 'string' } }, required: ['key', 'why'] } } }, required: ['items'] },
@@ -168,13 +168,13 @@ const PICK_TOOL = {
     id: { type: 'string' }, also: { type: 'array', items: { type: 'string' } },
   }, required: ['id'] } } }, required: ['picks'] },
 };
-const SUM_SYS = `Du bereitest Nachrichten für Jakob auf, einen BWL-Studenten, der sie in der Bahn auf dem Handy liest. Schreibe auf Deutsch, sachlich, klar und ohne Fachjargon, so dass auch jemand ohne Vorwissen alles versteht.
+const SUM_SYS = `Du bereitest Nachrichten für Jakob auf, einen BWL-Studenten, der sie in der Bahn auf dem Handy liest. Schreibe auf Deutsch, sachlich, klar und knapp, für einen gebildeten Erwachsenen, im Ton eines guten Nachrichtenbriefings (Handelsblatt-Morning-Briefing, nicht Nachrichten in einfacher Sprache). Nicht kompliziert, aber auch nicht erklärend wie für Kinder.
 Für jede Meldung:
 - title: kurze, sachliche Überschrift, höchstens 70 Zeichen, keine Clickbait-Fragen.
 - teaser: ein Satz, worum es geht, höchstens 150 Zeichen.
 - body: 2 bis 4 kurze Absätze (je 2 bis 3 Sätze): was passiert ist, warum, wer betroffen ist, wie es weitergeht. Nur Fakten aus dem Text, nichts erfinden.
-- context: Einordnung in 1 bis 3 Sätzen. Zahlen greifbar machen: Punkte auch in Prozent, große Beträge vergleichen (z. B. mit dem Bundeshaushalt oder dem Umsatz der Firma), sagen, ob das viel oder wenig ist und warum es wichtig ist. Wenn es nichts einzuordnen gibt, leer lassen.
-- terms: bis zu 3 Fachbegriffe aus der Meldung, die nicht jeder kennt, je mit einer Erklärung in einem Satz. Keine Allerweltswörter.
+- context: Hintergrund in 1 bis 2 Sätzen, nur wenn er echte Information bringt (Vorgeschichte, Ursache, Folge, Trend, Größenordnung bei sehr großen Beträgen). Keine Bewertungshilfen wie „das ist viel“, „das bedeutet“, „warum ist das wichtig“. Sonst leer lassen.
+- terms: höchstens 2 wirklich seltene Fachbegriffe, je ein Satz. Gängige Begriffe aus Wirtschaft und Politik (Inflation, Leitzins, Koalition, Rendite, Index) nie erklären. Oft leer.
 Wenn nur ein kurzer Anriss vorliegt (Bezahlschranke), schreibe nur, was im Anriss steht, und mach body kürzer. Erwähne nie, dass nur ein Anriss oder wenig Text vorlag, und schreibe keine Sätze darüber, was nicht im Text steht. Keine Spiegelstriche, keine Rauten, keine Emojis, keine Mittelpunkte als Trenner.`;
 const SUM_TOOL = {
   name: 'meldungen', description: 'Aufbereitete Meldungen',

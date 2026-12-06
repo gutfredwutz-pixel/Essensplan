@@ -348,6 +348,10 @@ function barColor(off) { const m = document.querySelector('meta[name=theme-color
 function applyTheme() { const d = isDark(); document.documentElement.classList.toggle('dark', d); barColor(); }
 // Hintergrund festhalten, solange ein Blatt offen ist
 let lockY = null;
+// Ganze App ließ sich verschieben (Jakob, 6. Dez. 2026): Ursache Zoomen (zwei Finger oder automatisch beim Tippen in kleine Felder).
+// Zoom ist aus (viewport), iOS-Gesten zusätzlich abfangen; falls doch gezoomt wurde, beim nächsten Antippen zurücksetzen.
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 function lockBody(on) {
   const b = document.body;
   if (on && lockY == null) { lockY = window.scrollY; Object.assign(b.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0', overflow: 'hidden' }); }
@@ -1247,6 +1251,24 @@ const REC_NUT = [['p30', 'ab 30 g Eiweiß'], ['k600', 'unter 600 kcal'], ['fib',
 let recF = { cat: '', k: [], d: [], n: [], z: [], vorrat: false, t: '' }, recOpen = new Set();
 let recView = LS.get('ep_recview') === 'tiles' ? 'tiles' : 'list';
 const recActive = () => !!(recF.cat || recF.k.length || recF.d.length || recF.n.length || recF.z.length || recF.vorrat || recF.t);
+// Linien-Symbole der Rezept-Kategorien (24er-Raster, nur Striche)
+const REC_ICON = {
+  Proteinreich: '<path d="M6.5 8v8M17.5 8v8M4 10v4M20 10v4M6.5 12h11"/>',
+  Favoriten: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  Vegetarisch: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7"/>',
+  Vegan: '<path d="M12 21v-8M12 13c0-4-3-7-7-7 0 4 3 7 7 7zM12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/>',
+  Fleischgerichte: '<path d="M14.5 4.5a5 5 0 0 1 0 7l-3 3-4-4 3-3a5 5 0 0 1 4-3zM7.5 10.5l-3 3a1.5 1.5 0 0 0 2 2l.5-.5.5.5a1.5 1.5 0 0 0 2-2l3-3"/>',
+  Fisch: '<path d="M3 12c3-4 7-5 10-5 3 0 5 2 6 5-1 3-3 5-6 5-3 0-7-1-10-5zM19 12l2-3v6zM8.5 11.5h.01"/>',
+  Pasta: '<path d="M4 12h16a8 8 0 0 1-16 0zM8 12c0-3 1-6 3-8M12 12c0-3 .5-6 2-8M16 12c0-2-.5-4-1.5-6"/>',
+  Italienisch: '<path d="M12 21 4 6c5-2.7 11-2.7 16 0zM5.6 9c4-1.6 8.8-1.6 12.8 0M10 11h.01M14 13h.01M12 16h.01"/>',
+  Asiatisch: '<path d="M4 12h16a8 8 0 0 1-16 0zM15 3l-4 8M20 4l-7 7"/>',
+  Orientalisch: '<path d="M4 18h16M6 18c0-5 2.7-9 6-11 3.3 2 6 6 6 11M12 4v3"/>',
+  Mexikanisch: '<path d="M3 17a9 9 0 0 1 18 0zM7 14c1-1 2-1 3 0M12 12c1-1 2-1 3 0"/>',
+  Schnell: '<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',
+  'Lange nicht gekocht': '<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2"/>',
+  'Meal Prep': '<path d="M4 9h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM3 9l2-4h14l2 4M9 13h6"/>',
+  _: '<path d="M4 12h16a8 8 0 0 1-16 0zM12 4v4"/>',
+};
 function recCatOrder() { const pf = profiles[me()] || {}, saved = (pf.recCats || []).filter(c => REC_CATS.includes(c)); return [...saved, ...REC_CATS.filter(c => !saved.includes(c))]; }
 function saveRecCats(order) { const name = me(); profiles[name] = Object.assign({}, profiles[name], { recCats: order }); db.collection('profiles').doc(name).update({ recCats: order }); }
 const recFreq = r => plan.filter(p => p.recipeId === r.id && p.date <= ymd(new Date())).length;
@@ -1337,20 +1359,9 @@ function renderRec() {
     const cats = recCatOrder().map(c => [c, recInCat(c)]).filter(([c, l]) => l.length);
     const out = [];
     if (often.length) out.push(h('div', { class: 'sh' }, h('span', { class: 'st', text: oftenT })), listOf(often, recView === 'tiles'));
-    out.push(h('div', { class: 'sh rcath' }, h('span', { class: 'st', text: 'Kategorien' })));
-    if (recView === 'tiles') out.push(h('div', { class: 'rcats' }, ...cats.map(([c, l]) => h('button', { type: 'button', class: 'rcat', onclick: () => { recF.cat = c; draw(); window.scrollTo(0, 0); } }, h('span', { text: TAG_LABEL(c) }), h('span', { class: 'tcount', text: String(l.length) })))));
-    else {
-      const box = h('div', { class: 'rcl' });
-      for (const [c, l] of cats) {
-        const op = recOpen.has(c);
-        const head = h('div', { class: 'lr tap fold rch' + (op ? ' open' : ''), onclick: () => { if (recOpen.has(c)) recOpen.delete(c); else recOpen.add(c); draw(); } },
-          h('span', { class: 'tx', text: TAG_LABEL(c) }), h('span', { class: 'n', text: String(l.length) }), h('span', { class: 'fchev' }));
-        const grp = h('div', { class: 'rcg', 'data-tid': c }, head, op ? listOf(recSort(l.slice()), false) : null);
-        if (typeof dragRow === 'function') dragRow(grp, () => { }, order => saveRecCats([...order, ...recCatOrder().filter(x => !order.includes(x))]));
-        box.append(grp);
-      }
-      out.push(box);
-    }
+    // Kategorien als Kacheln mit Symbol (Jakob, 6. Dez. 2026: die aufklappbare Liste war unübersichtlich)
+    out.push(h('div', { class: 'rcwrap nobox' }, h('div', { class: 'rcath2', text: 'Kategorien' }), h('div', { class: 'rcats2' }, ...cats.map(([c, l]) => h('button', { type: 'button', class: 'rcat2', onclick: () => { recF.cat = c; draw(); window.scrollTo(0, 0); } },
+      svgEl(`<svg viewBox="0 0 24 24" class="rci">${REC_ICON[c] || REC_ICON._}</svg>`), h('span', { class: 'rcn', text: TAG_LABEL(c) }), h('span', { class: 'rcc', text: String(l.length) }))))));
     // Kein Plus oben im Essen-Bereich (Jakob, 3. Dez. 2026, spät): Neues Rezept als letzte Zeile
     out.push(h('div', { class: 'gbox recnew' }, h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: openRecPlus }, h('span', { class: 'tx', text: 'Neues Rezept oder Meal Prep' }), h('span', { class: 'chev', text: '›' })))));
     body.replaceChildren(...out);

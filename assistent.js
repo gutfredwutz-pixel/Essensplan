@@ -70,16 +70,16 @@ function setSuppSkip(ds, label, skipIt, who) {
 /* ---------- Was die KI über die Person erfährt ---------- */
 const DAIRY = /milch|joghurt|käse|kase|quark|skyr|sahne|butter|whey|molke|mozzarella|gouda|feta|frischkäse|kefir|buttermilch|eis\b|speiseeis|latte|cappuccino|pudding/i;
 const SWEET = /schokolade|kuchen|keks|gummi|eis\b|speiseeis|nutella|nuss-nougat|zucker|honig|sirup|marmelade|konfitüre|cola|limo|saft|plätzchen|lebkuchen|praline|riegel|dattel/i;
-const ALC = /bier|wein|sekt|schnaps|wodka|gin|rum|likör|radler|aperol|cocktail|alkohol/i;
-function dayFacts(name, ds) {
+const ALC = /(^|[\s,(-])(bier|wein|weinschorle|sekt|schnaps|wodka|gin|rum|likör|radler|aperol|cocktail|alkohol)\b|weißwein|rotwein|roséwein|weizenbier|pils\b/i;
+function dayFacts(name, ds, times) {
   const e = diary[name + '_' + ds], d = dayIntake(name, ds), out = [];
   if (d.logged) {
     let dairy = 0, sweet = 0, alc = 0; const names = [];
-    for (const f of (e && e.foods) || []) { if (!f.gr) continue; const k = (f.name || '') + ' ' + (f.src || ''); if (DAIRY.test(k)) dairy += f.gr; if (SWEET.test(k)) sweet += f.gr; if (ALC.test(k)) alc += f.gr; names.push(`${f.name} ${Math.round(f.gr)} g`); }
+    for (const f of (e && e.foods) || []) { if (!f.gr) continue; const k = (f.name || '') + ' ' + (f.src || ''); if (DAIRY.test(k)) dairy += f.gr; if (SWEET.test(k)) sweet += f.gr; if (ALC.test(k)) alc += f.gr; names.push(`${f.name} ${Math.round(f.gr)} g${times && f.t ? ` [${hmOf(f.t)}]` : ''}`); }
     out.push(`${Math.round(d.tot[0])} kcal, ${Math.round(d.tot[1])} g Eiweiß, ${Math.round(d.tot[2])} g Fett, ${Math.round(d.tot[3])} g KH, ${Math.round(d.tot[5])} g Zucker, ${Math.round(d.tot[4])} g Ballaststoffe`);
     out.push(`Milchprodukte ${Math.round(dairy)} g${sweet ? `, Süßes ${Math.round(sweet)} g` : ''}${alc ? `, Alkoholisches ${Math.round(alc)} ml` : ''}`);
     for (const p of planOn(ds)) { const fac = e && e.plans && e.plans[p.id]; if (fac) names.push(`${p.title} (${String(fac).replace('.', ',')} Portion)`); }
-    if (names.length) out.push('Essen: ' + names.slice(0, 18).join(', '));
+    if (names.length) out.push('Essen: ' + names.slice(0, times ? 40 : 18).join(', '));
   }
   const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) out.push(`Schlaf ${hm(m)} (${sl.bed} bis ${sl.wake})`);
   const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind}`).join(', '));
@@ -103,10 +103,39 @@ function aiContext(days = 28) {
   if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''}${(t => t ? ', ' + t : '')(typeof leftTxt === 'function' ? leftTxt(pantryLeft(p)) : null)} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
   if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 250).join(', '));
   const next = plan.filter(p => p.date >= t && p.date <= ymd(addDays(now, 7))).sort((a, b) => a.date < b.date ? -1 : 1); if (next.length) L.push('Geplant: ' + next.map(p => `${p.date} ${p.title}`).join('; '));
-  L.push(`\nLetzte ${days} Tage (neueste zuerst):`);
-  for (let i = 0; i < days; i++) { const ds = ymd(addDays(now, -i)), f = dayFacts(name, ds); L.push(`${ds} ${WD[(parseYmd(ds).getDay() + 6) % 7]}: ${f.length ? f.join('; ') : 'nichts eingetragen'}`); }
+  L.push(`\nLetzte ${days} Tage (neueste zuerst; bei Gegessenem der letzten 3 Tage in [ ] die Uhrzeit des Eintragens):`);
+  for (let i = 0; i < days; i++) { const ds = ymd(addDays(now, -i)), f = dayFacts(name, ds, i < 3); L.push(`${ds} ${WD[(parseYmd(ds).getDay() + 6) % 7]}: ${f.length ? f.join('; ') : 'nichts eingetragen'}`); }
+  L.push('\nTabelle (alle Tage der letzten 90 Tage, Semikolon getrennt, leer = nicht eingetragen):\n' + analysisTable(90));
   return L.join('\n');
 }
+const hmOf = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+// Alle Daten als Tabelle (Jakob, Dez. 2026: der Assistent soll Schlaf, Befinden, Haut, Essen und Training wirklich gegeneinander auswerten).
+// Eine Zeile je Tag, damit die KI mit Python rechnen kann statt zu raten.
+function analysisTable(days = 90, name = me()) {
+  const cell = v => v == null || v === '' ? '' : String(v).replace(/[;\n\r]+/g, ', ');
+  const num = (v, k = 0) => v == null || !isFinite(v) ? '' : String(Math.round(v * 10 ** k) / 10 ** k);
+  const head = ['datum', 'wochentag', 'essen_eingetragen', 'kcal', 'eiweiss_g', 'fett_g', 'ges_fett_g', 'kh_g', 'zucker_g', 'ballaststoffe_g', 'salz_g', 'milchprodukte_g', 'suesses_g', 'alkohol_ml', 'letztes_essen_uhr', 'bett', 'aufgewacht', 'schlaf_h', 'training_min', 'training_art', 'gewicht_kg', 'stimmung', 'energie', 'haut', 'wassereinlagerung', 'krank', 'symptome', 'notiz', 'supplemente_vergessen', 'lebensmittel'];
+  const rows = [head.join(';')], now = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const ds = ymd(addDays(now, -i)), e = diary[name + '_' + ds], d = dayIntake(name, ds), r = {};
+    r.datum = ds; r.wochentag = WD[(parseYmd(ds).getDay() + 6) % 7]; r.essen_eingetragen = d.logged ? 1 : 0;
+    if (d.logged) {
+      let dairy = 0, sweet = 0, alc = 0, last = 0; const names = [];
+      for (const f of (e && e.foods) || []) { if (!f.gr) continue; const k = (f.name || '') + ' ' + (f.src || ''); if (DAIRY.test(k)) dairy += f.gr; if (SWEET.test(k)) sweet += f.gr; if (ALC.test(k)) alc += f.gr; if (f.t && f.t > last) last = f.t; names.push(`${f.name} ${Math.round(f.gr)} g`); }
+      for (const p of planOn(ds)) { const fac = e && e.plans && e.plans[p.id]; if (fac) names.push(`${p.title} ${fac} Portion`); }
+      Object.assign(r, { kcal: num(d.tot[0]), eiweiss_g: num(d.tot[1]), fett_g: num(d.tot[2]), ges_fett_g: num(d.tot[6]), kh_g: num(d.tot[3]), zucker_g: num(d.tot[5]), ballaststoffe_g: num(d.tot[4]), salz_g: num(d.tot[7], 1), milchprodukte_g: num(dairy), suesses_g: num(sweet), alkohol_ml: num(alc), letztes_essen_uhr: last && ymd(new Date(last)) === ds ? hmOf(last) : '', lebensmittel: names.slice(0, 25).join(', ') });
+    }
+    const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) Object.assign(r, { bett: sl.bed, aufgewacht: sl.wake, schlaf_h: num(m / 60, 2) });
+    const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) Object.assign(r, { training_min: tr.reduce((a, x) => a + (+x.min || 0), 0), training_art: tr.map(x => typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind).join(', ') });
+    const wg = weights.find(x => x.who === name && x.date === ds); if (wg) r.gewicht_kg = num(+wg.kg, 1);
+    const j = journalOf(ds, name); if (j) { for (const [k] of SCALE) if (j[k]) r[k === 'wasser' ? 'wassereinlagerung' : k] = j[k]; if (typeof j.krank === 'boolean') r.krank = j.krank ? 1 : 0; r.symptome = (j.symptome || []).join(', '); r.notiz = j.notiz || ''; }
+    const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) r.supplemente_vergessen = sk.join(', ');
+    rows.push(head.map(k => cell(r[k])).join(';'));
+  }
+  return rows.join('\n');
+}
+// Fragen nach Mustern und Zusammenhängen bekommen das gründlichere Modell und die Tabelle als Datei zum Rechnen
+const DEEP_Q = /muster|zusammenh|warum|wieso|weshalb|analys|auswert|korrel|liegt das|einfluss|auswirk|trend|entwickl|vergleich|immer wenn|jedes mal|woran|ursache|hängt .* ab|haut|pickel|unreine|blähbauch|müde|schlapp|schlecht geschlafen|schlafe .*schlecht|energie|gewicht .*(zu|ab)/i;
 
 /* ---------- Aktionen der KI ausführen ---------- */
 const validDs = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today();
@@ -160,6 +189,9 @@ async function runAction(a, notes) {
       await db.collection('todos').doc(x.id).update(up);
       const d2 = up.date || x.date || today(), t2 = up.time != null ? up.time : x.time;
       notes.push({ text: `${a.erledigt ? 'Erledigt' : 'Geändert'}: ${up.text || x.text}, ${d2 === today() ? 'heute' : shortDate(d2)}${t2 ? ' ' + t2 : ''}${rem != null ? remTxt(rem) : ''}`, open: () => openPlanDay(d2) });
+    } else if (a.typ === 'loeschen' || a.typ === 'essen_verschieben') {
+      if (a.typ === 'essen_verschieben') a.bereich = 'essen';
+      const r = await deleteByAction(a, ds); if (r) notes.push(r);
     } else if (a.typ === 'wiederherstellen' && a.text) {
       notes.push({ text: 'Suche, was gelöscht wurde …', busy: true });
       const r = await restoreByText(a.text, a.datum); notes.pop();
@@ -185,6 +217,50 @@ async function runAction(a, notes) {
   } catch (e) { console.error(e); notes.push({ text: 'Konnte nicht alles eintragen, bitte prüfen.' }); }
 }
 
+
+// Löschen durch den Assistenten (Jakob, Dez. 2026: „das, was ich heute Morgen eingetragen habe, soll raus“).
+// Alles geht über normale Datenbank-Änderungen, die Datenbank hebt die alte Fassung 60 Tage auf (Zuletzt gelöscht).
+const nameHit = (n, ws) => { const a = norm(n || ''); return (ws || []).some(w => { const b = norm(w); return b && (a.includes(b) || b.includes(a) || a.replace(/(n|en|e|s)$/, '') === b.replace(/(n|en|e|s)$/, '')); }); };
+const UNDO_TXT = ' (unter Einstellungen > Zuletzt gelöscht 60 Tage lang zurückholbar)';
+async function deleteByAction(a, ds) {
+  const b = String(a.bereich || 'essen').toLowerCase(), ws = (a.namen || []).concat(a.text ? [a.text] : []).filter(Boolean), dl = ds === today() ? 'heute' : shortDate(ds), who = me();
+  const delDocs = async (coll, list) => { for (const x of list) await db.collection(coll).doc(x.id).delete(); return list.length; };
+  if (b === 'essen') {
+    const id = who + '_' + ds, ref = db.collection('diary').doc(id);
+    const cur = (await ref.get()).data() || diary[id]; if (!cur || !(cur.foods || []).length) return { text: `Für ${dl} ist nichts eingetragen.` };
+    const mins = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+    const von = mins(a.von), bis = mins(a.bis && /:/.test(a.bis) ? a.bis : null);
+    const inTime = f => { if (von == null && bis == null) return false; if (!f.t || ymd(new Date(f.t)) !== ds) return false; const d = new Date(f.t), m = d.getHours() * 60 + d.getMinutes(); return (von == null || m >= von) && (bis == null || m <= bis); };
+    const tMax = Math.max(0, ...cur.foods.map(f => f.t || 0)), lastBlock = f => a.zuletzt && tMax && f.t && tMax - f.t < 3 * 60e3;
+    const gone = cur.foods.filter(f => a.alles || lastBlock(f) || (ws.length && nameHit(f.name, ws)) || (!ws.length && inTime(f)) || (ws.length && (von != null || bis != null) && inTime(f) && nameHit(f.name, ws)));
+    if (!gone.length) return { text: `Nichts Passendes gefunden${ws.length ? ': ' + ws.join(', ') : ''}` };
+    const e = JSON.parse(JSON.stringify(cur)); e.foods = cur.foods.filter(f => !gone.includes(f)); if (a.alles && !a.nach) e.plans = {};
+    // Verschieben (Jakob: „was ich grad eingetragen hab, gehört zu gestern“): auf dem Zieltag einfügen, hier rausnehmen
+    const to = a.nach && /^\d{4}-\d{2}-\d{2}$/.test(a.nach) && a.nach !== ds ? a.nach : null;
+    if (to) {
+      const tid = who + '_' + to, tref = db.collection('diary').doc(tid);
+      const tc = (await tref.get()).data() || diary[tid] || { person: who, date: to, text: '', foods: [], plans: {} };
+      const te = JSON.parse(JSON.stringify(tc)); te.foods = [...JSON.parse(JSON.stringify(gone)), ...(te.foods || [])]; te.plans = te.plans || {};
+      await tref.set(te); diary[tid] = te;
+    }
+    await ref.set(e); diary[id] = e; render();
+    if (to) { const tl = to === today() ? 'heute' : to === ymd(addDays(new Date(), -1)) ? 'gestern' : shortDate(to); return { text: `Verschoben von ${dl} nach ${tl}: ${gone.map(f => f.name).join(', ')}`, open: () => openDiary(who, to, () => openAssistant()) }; }
+    return { text: `Gelöscht ${dl}: ${gone.map(f => f.name).join(', ')}${UNDO_TXT}`, open: () => openDiary(who, ds, () => openAssistant()) };
+  }
+  const pick = { einkauf: ['items', items, x => x.name], vorrat: ['pantry', pantry, x => x.name], rezept: ['recipes', recipes, x => x.title], vorlage: ['vorlagen', vorlagen.filter(v => v.who === who), x => x.name] }[b];
+  if (pick) {
+    const [coll, list, nm] = pick, hit = list.filter(x => nameHit(nm(x), ws));
+    if (!hit.length) return { text: `Nicht gefunden: ${ws.join(', ')}` };
+    if (b === 'rezept' && hit.length > 1 && ws.length === 1) hit.splice(1);
+    await delDocs(coll, hit); render();
+    return { text: `Gelöscht: ${hit.map(nm).join(', ')}${UNDO_TXT}` };
+  }
+  if (b === 'plan') { const hit = plan.filter(p => p.date === ds && (!ws.length || nameHit(p.title, ws))); if (!hit.length) return { text: `Für ${dl} ist nichts geplant.` }; await delDocs('plan', hit); render(); return { text: `Aus dem Wochenplan ${dl}: ${hit.map(p => p.title).join(', ')}${UNDO_TXT}` }; }
+  const one = { schlaf: ['sleep', sleeps, 'Schlaf'], gewicht: ['weight', weights, 'Gewicht'], befinden: ['journal', journal, 'Befinden'] }[b];
+  if (one) { const hit = one[1].filter(x => x.who === who && x.date === ds); if (!hit.length) return { text: `${one[2]} ${dl}: nichts eingetragen` }; await delDocs(one[0], hit); render(); return { text: `${one[2]} ${dl} gelöscht${UNDO_TXT}` }; }
+  if (b === 'training') { const hit = trainings.filter(x => x.who === who && x.date === ds && (!ws.length || nameHit(typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind, ws))); if (!hit.length) return { text: `Training ${dl}: nichts gefunden` }; await delDocs('training', hit); render(); return { text: `Training ${dl} gelöscht: ${hit.map(x => `${x.min} min`).join(', ')}${UNDO_TXT}` }; }
+  return null;
+}
 
 /* ---------- Vorher/Nachher nach Änderungen am Essen oder an Supplementen (Jakob, Dez. 2026) ---------- */
 // Wochenschnitt (letzte 7 Tage, nur eingetragene Tage) aller Nährstoffe mit Bedarf
@@ -231,6 +307,7 @@ const IDEAS = [
   'Ich habe die nächsten 3 Tage keine Zeit zum Kochen, plan mir Meal Prep',
   'Gibt es Muster zwischen meinem Essen und meiner Haut?'];
 let chatBusy = false;
+let busyTxt = 'Einen Moment …';
 function openAssistant(prefill) {
   if (!me()) return showWho && showWho();
   // Nach 6 Stunden Pause beginnt ein neuer Chat (Jakob, Dez. 2026: sonst immer der ewig lange alte Verlauf)
@@ -255,7 +332,7 @@ function openAssistant(prefill) {
         m.text && m.role === 'user' && m.text.length > 260 && !open_.has(m) ? [h('div', { class: 'cmt clamp' }, h('span', { text: m.text })), h('button', { class: 'cmmore', type: 'button', onclick: () => { open_.add(m); draw(true); } }, 'Mehr anzeigen')] : m.text ? h('div', { class: 'cmt', text: m.text }) : null,
         ...((m.sugg || []).length ? [h('div', { class: 'cmsug' }, h('div', { class: 'nbl', text: 'Für die Einkaufsliste' }), ...m.sugg.map(x => h('div', { class: 'lr' }, h('span', { class: 'tx' }, x.name, x.grund ? h('span', { class: 'why', text: x.grund }) : null), slAddBtn(x.name))))] : []),
         ...(m.notes || []).map(n => h('button', { class: 'cmn' + (n.open || n.ds ? ' tap' : ''), onclick: () => noteOpen(n) }, n.text + (n.open || n.ds ? ' ›' : ''))))),
-      ...(chatBusy ? [h('div', { class: 'cm a' }, h('div', { class: 'cmt dim', text: 'Einen Moment …' }))] : []));
+      ...(chatBusy ? [h('div', { class: 'cm a' }, h('div', { class: 'cmt dim', text: busyTxt }))] : []));
     if (!keep) scroll();
   };
   // Hinweise nach dem Neuladen wieder antippbar machen (Funktionen gehen beim Speichern verloren)
@@ -270,12 +347,13 @@ function openAssistant(prefill) {
     msgs.push({ role: 'user', text: text || 'Schau dir das Foto an.', img: !!fr, t: Date.now() }); inp.value = ''; grow(); chatBusy = true; draw();
     let notes = [];
     if (fr) { try { await addSkinPhoto(today(), fr); notes.push({ text: 'Foto unter Befinden gespeichert', kind: 'befinden', ds: today() }); } catch (e) { } }
-    const d = await aiCall('chat', { text: text || 'Schau dir das Foto an.', context: aiContext(), history, frames: fr ? [fr] : [] });
+    const deep = DEEP_Q.test(text); busyTxt = deep ? 'Ich rechne deine Daten durch, das dauert etwa eine Minute …' : /such|im netz|internet|google|nachschauen|schau mal nach|öffnungszeit|aktuell/i.test(text) ? 'Ich schaue nach …' : 'Einen Moment …';
+    const d = await aiCall('chat', { text: text || 'Schau dir das Foto an.', context: aiContext(), history, frames: fr ? [fr] : [], deep, table: deep ? analysisTable(90) : undefined });
     if (!d) { chatBusy = false; msgs.push({ role: 'assistant', text: 'Ich komme gerade nicht an die KI. Prüf die Verbindung und versuch es nochmal.', t: Date.now() }); chatSave(msgs); draw(); return; }
     const acts = (d.aktionen || []).slice().sort((a, b) => (a.typ === 'essen') - (b.typ === 'essen'));
     const am = { role: 'assistant', text: d.text || 'Erledigt.', notes, t: Date.now() }; msgs.push(am); chatBusy = acts.length > 0; draw();
     const nutActs = acts.filter(a => a.typ === 'essen' || a.typ === 'supplemente'), snap0 = nutActs.length ? weekSnap() : null;
-    for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', todo_aendern: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal' }[a.typ]; } draw(); }
+    for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', todo_aendern: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal', loeschen: a.bereich === 'essen' ? 'essen' : null, essen_verschieben: 'essen' }[a.typ]; if (a.typ === 'essen_verschieben' && a.nach) n.ds = validDs(a.nach); } draw(); }
     // Nach Essen oder Supplementen: Tabelle vorher/nachher, dann Einordnung und Vorschläge der KI
     if (snap0) {
       chatBusy = true; draw(); await new Promise(r => setTimeout(r, 700));
@@ -286,7 +364,7 @@ function openAssistant(prefill) {
         const bm = { role: 'assistant', box: rows, text: '', t: Date.now() }; msgs.push(bm); draw();
         const tbl = rows.map(r => `${r.nm}: vorher ${nf(r.a)}, jetzt ${nf(r.b)} von ${nf(r.ref)} ${r.unit} (${r.p} %)`).join('; ');
         const sg = chatBuy();
-        const f = await aiCall('chat', { text: `[Auswertung] Wochenschnitt der letzten 7 Tage (nur eingetragene Tage, ${weekSnap().n} Tage): ${tbl}. ${weekFacts()} Anlass: „${text}“${sg.length ? ` Die App schlägt zum Einkaufen vor: ${sg.map(x => `${x.name} (${x.grund})`).join(', ')}.` : ''}`, context: aiContext(), history: [] });
+        busyTxt = 'Einen Moment …'; const f = await aiCall('chat', { text: `[Auswertung] Wochenschnitt der letzten 7 Tage (nur eingetragene Tage, ${weekSnap().n} Tage): ${tbl}. ${weekFacts()} Anlass: „${text}“${sg.length ? ` Die App schlägt zum Einkaufen vor: ${sg.map(x => `${x.name} (${x.grund})`).join(', ')}.` : ''}`, context: aiContext(), history: [] });
         // Einkaufs-Vorschläge rechnet die App selbst (Alltags-Lebensmittel, Wochenlücken), nicht die KI (Jakob, Dez. 2026: KI schlug Unpassendes vor)
         bm.text = f && f.text ? f.text : ''; bm.sugg = chatBuy();
       }
@@ -338,6 +416,17 @@ function mountBubble() {
   const b = h('button', { id: 'aib', 'aria-label': 'Assistent', onclick: () => openAssistant() },
     svgEl('<svg viewBox="0 0 100 100"><circle cx="62" cy="33" r="8" fill="#ff7aa8"/><line x1="27" y1="54" x2="73" y2="54" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="69" x2="62" y2="69" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>'));
   document.body.appendChild(b);
+  // Blase immer mittig zwischen Wellbeing und der Leiste unten, egal wie viele To-dos gerade dastehen (Jakob, 6. Dez. 2026)
+  let q = 0; const place = () => { cancelAnimationFrame(q); q = requestAnimationFrame(placeAib); };
+  new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', place); addEventListener('scroll', place, { passive: true }); place();
+}
+function placeAib() {
+  const b = $('#aib'), w = document.querySelector('.startc .stile.well'), t = $('#tabs'); if (!b) return;
+  if (!w || !t || document.body.dataset.tab !== 'start') { b.style.top = ''; b.style.bottom = ''; return; }
+  const lo = w.getBoundingClientRect().bottom, hi = t.getBoundingClientRect().top, bh = b.offsetHeight || 58;
+  if (hi - lo < bh + 12) { b.style.top = ''; b.style.bottom = ''; return; }
+  b.style.bottom = 'auto'; b.style.top = Math.round((lo + hi) / 2 - bh / 2) + 'px';
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBubble); else mountBubble();
 

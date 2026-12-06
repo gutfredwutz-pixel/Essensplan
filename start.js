@@ -551,7 +551,7 @@ PAGES.start = function () {
   return h('div', { class: 'pg startc' },
     // Alles als graue Kästen (Jakob, 3. Dez. 2026): Kalorien, Heute (3 To-dos, Rest klappt auf), Kacheln, Wellbeing; kein Vorschlag mehr
     h('div', { class: 'sov' }, ...kcalRing()),
-    h('div', { class: 'sbox sqb' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
+    h('div', { class: 'sbox sqb otl nopress' }, secHead('Heute', all ? `${all - open} von ${all}` : null),
       h('div', { class: 'ln todo' }, ...(startTodosOpen ? rows : rows.slice(0, MAX)),
         more ? lrow({ class: 'lr tap more', onclick: tgl }, h('span', { class: 'tx', text: startTodosOpen ? 'Weniger' : `${rows.length - MAX} weitere` }), h('span', { class: 'chev fold' + (startTodosOpen ? ' up' : ''), text: '›' })) : rows.length ? null : addRow('Neues To-do', null))),
     h('div', { class: 'sov' }, ...dayLines()));
@@ -937,7 +937,7 @@ function fatQuality(d, refs) {
 let fcN = 0;
 function fillCircle(pct) {
   const f = Math.max(0, Math.min(1, pct / 100)), y = (60 * (1 - f)).toFixed(1), id = 'fc' + (++fcN);
-  return svgEl(`<svg class="fcirc" viewBox="0 0 60 60"><defs><clipPath id="${id}"><circle cx="30" cy="30" r="30"/></clipPath></defs><circle cx="30" cy="30" r="30" fill="#2C2C2E"/>${f > 0 ? `<rect x="0" y="${y}" width="60" height="60" fill="#ff7aa8" clip-path="url(#${id})"/>` : ''}</svg>`);
+  return svgEl(`<svg class="fcirc" viewBox="0 0 60 60"><defs><clipPath id="${id}"><circle cx="30" cy="30" r="30"/></clipPath></defs><circle cx="30" cy="30" r="30" fill="#2C2C2E"/>${f > 0 ? `<linearGradient id="${id}g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5c97"/><stop offset="1" stop-color="#ffb0cc"/></linearGradient><rect x="0" y="${y}" width="60" height="60" fill="url(#${id}g)" clip-path="url(#${id})"/>` : ''}</svg>`);
 }
 // Grauer Kasten wie auf Start, Überschrift innen
 const sbx = (cls, ...kids) => h('div', { class: 'sbx sqb' + (cls ? ' ' + cls : '') }, ...kids);

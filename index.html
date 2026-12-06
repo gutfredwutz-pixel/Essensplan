@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2812,6 +2812,30 @@ html .stile .sv.n{color:#F2F2F4}
 html .stile.well{align-items:center}
 html .stile.well .wtx{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex:1}
 html .stile.well .wtx .sv{text-align:left!important;margin:0!important;width:auto!important;flex:none}
+
+/* ---- 6. Dez. 2026 (abends): rosa Verläufe, saubere Umrandung, Plus im Wochenplan (Jakob) ---- */
+html{--pkg:linear-gradient(90deg,#ff5c97 0%,#ff8db6 55%,#ffb0cc 100%);--pkgv:linear-gradient(0deg,#ff5c97 0%,#ff8db6 55%,#ffb0cc 100%)}
+html .mb i,html .mb.w i,html .mb.n i,html .mb.goal i,.startc .smac .mb.wide i,.startc .stile .stl i,.pbar i,.gstrip i.y{background:var(--pkg)!important}
+.mbars b{background:var(--pkgv)!important}
+.wktile .dots i{background:var(--pkg)}
+#sheet.chsheet .cm.u .cmt{background:linear-gradient(135deg,#ff6ea2,#ffa3c4)}
+/* Umrandung: echter 1-px-Rand statt halbem Schatten (wirkte an den Ecken ausgefranst), leichter Verlauf = sieht nach Knopf aus */
+html .sqb.otl{border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;background:linear-gradient(180deg,#262629 0%,#1C1C1E 70%)!important;background-clip:padding-box!important}
+@media (max-resolution:1.5dppx){html .sqb.otl{box-shadow:none!important}}
+html .sqb.otl:active{transform:scale(.98);background:linear-gradient(180deg,#2C2C2F 0%,#222224 70%)!important}
+html .sqb.otl.nopress:active{transform:none;background:linear-gradient(180deg,#262629 0%,#1C1C1E 70%)!important}
+/* Plus-Zeichen der Tage im Wochenplan in Rosa (Jakob: beim Essen fehlte Farbe) */
+.wkr .pluc{background:var(--pkg)}
+.wkr .pluc svg{stroke:#000}
+/* Rezept-Kategorien als Kacheln (Jakob, 6. Dez. 2026): grau, abgerundet, feiner weißer Rand, Symbol passend zur Kategorie */
+.rcwrap{margin:0 4px}
+.rcath2{font-size:22px;font-weight:700;color:#F2F2F4;margin:26px 2px 14px}
+.rcats2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 28px}
+.rcat2{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:92px;padding:14px;border:1px solid rgba(255,255,255,.34);border-radius:16px;background:linear-gradient(180deg,#262629 0%,#1C1C1E 70%);background-clip:padding-box;color:#F2F2F4;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s}
+.rcat2:active{transform:scale(.97);background:#2C2C2F}
+.rcat2 .rci{width:26px;height:26px;fill:none;stroke:#ff8db6;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rcat2 .rcn{font-size:16px;font-weight:600;line-height:1.2;margin-top:auto}
+.rcat2 .rcc{position:absolute;top:14px;right:14px;color:#8E8E93;font-size:14px;font-weight:500}
 </style>
 </head>
 <body data-tab="start">
