@@ -42,6 +42,13 @@ function useEvents() {
   useCache = { d: diary, p: plan, r: recipes, at: Date.now(), ev };
   return ev;
 }
+// Seit dem Kauf (bzw. seit die Menge geändert wurde) gegessen, in Gramm, alle Personen; auch ohne Mengenangabe
+function pantryUsed(p) {
+  const t0 = p.t0 || p.added || 0, d0 = t0 ? ymd(new Date(t0)) : ''; let used = 0;
+  for (const e of useEvents()) { if (e.t ? e.t <= t0 : e.ds <= d0) continue; if (sameFood(e.name, p.name)) used += e.gr; }
+  return used;
+}
+const usedTxt = g => g >= 1000 ? fmtNum(Math.round(g / 100) / 10) + ' kg gegessen' : `${Math.max(5, Math.round(g / 5) * 5)} g gegessen`;
 function pantryLeft(p) {
   const am = pantryAmount(p); if (!am) return null;
   const t0 = p.t0 || p.added || 0, d0 = t0 ? ymd(new Date(t0)) : '';
@@ -102,7 +109,7 @@ function openPantryItem(p) {
   const st = gapState(), fit = st && st.lack.length ? foodFit(p.name, st) : null;
   const recs = recipes.filter(r => (r.ingredients || []).some(x => canon(x.name) === canon(p.name))).slice(0, 4);
   openSheet(p.name, [h('div', { class: 'form' },
-    h('div', { class: 'fl' }, h('span', { text: 'Im Vorrat' }), h('span', { class: 'muted', text: agoTxt(daysSince(p.added)) })),
+    h('div', { class: 'fl' }, h('span', { text: 'Seitdem gegessen' }), h('span', { class: 'muted', text: (u => u ? usedTxt(u).replace(/ gegessen$/, '') : 'noch nichts')(pantryUsed(p)) })),
     h('label', { class: 'fl' }, h('span', { text: 'Menge' }), qi),
     left ? h('div', { class: 'fl' }, h('span', { text: 'Noch da' }), h('span', { class: 'muted', text: left.replace(/^noch /, '') })) : null,
     fit && fit.parts.length ? h('div', { class: 'fl' }, h('span', { text: `Bringt in ${fit.g} g` }), h('span', { class: 'muted', text: fit.parts.slice(0, 3).map(x => `${x.nm} ${de(x.pct)} %`).join(', ') })) : null,
@@ -110,12 +117,13 @@ function openPantryItem(p) {
     h('button', { class: 'btn p done', onclick: () => usedUp(p, false) }, 'Aufgebraucht'),
     h('button', { class: 'btn g done', onclick: () => usedUp(p, true) }, 'Aufgebraucht, auf die Liste'))]);
 }
+// Statt „seit 6 Tagen“ (Jakob, Dez. 2026): was seit dem Kauf davon gegessen wurde bzw. was noch da ist
 function pantryRow(p) {
-  const d = daysSince(p.added), old = FRESH.has(p.category) && d >= 4, left = leftTxt(pantryLeft(p));
+  const left = leftTxt(pantryLeft(p)), used = left ? 0 : pantryUsed(p);
+  const txt = left || (used ? usedTxt(used) : p.qty || '');
   return lrow({ class: 'lr tap', onclick: () => openPantryItem(p) },
     h('span', { class: 'tx', text: p.name }),
-    (left || p.qty) ? h('span', { class: 'n', text: left || p.qty }) : null,
-    old ? h('span', { class: 'n old', text: agoTxt(d) }) : null, h('span', { class: 'chev', text: '›' }));
+    txt ? h('span', { class: 'n', text: txt }) : null, h('span', { class: 'chev', text: '›' }));
 }
 PAGES.pan = function () {
   const cart = items.filter(i => i.checked);
@@ -125,14 +133,25 @@ PAGES.pan = function () {
   return h('div', { class: 'pg' },
     cart.length ? secHead('Vom Einkauf', cart.length === 1 ? '1 Sache im Wagen' : `${cart.length} Sachen im Wagen`) : null,
     cart.length ? h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: cartToPantry }, h('span', { class: 'tx', text: 'Alles in den Vorrat' }), h('span', { class: 'chev', text: '›' }))) : null,
-    secHead('Standard-Produkte'),
-    h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: () => { setSub = 'Standard-Produkte'; openTop('set'); } }, h('span', { class: 'tx', text: myFoods.length ? myFoods.slice(0, 3).map(p => p.alias ? p.alias.split(/[,;]/)[0].trim() : p.name).join(', ') + (myFoods.length > 3 ? ' …' : '') : 'Deine Produkte anlegen, z. B. dein Skyr' }), h('span', { class: 'n', text: myFoods.length ? String(myFoods.length) : '' }), h('span', { class: 'chev', text: '›' }))),
+    // Standard-Produkte direkt hier (Jakob, Dez. 2026): kurze Überschrift, Plus zum Anlegen, nur Produkte mit Krone
+    h('div', { class: 'sh shplus' }, h('span', { class: 'st', text: 'Standard-Produkte' }), h('button', { class: 'pluc', 'aria-label': 'Standard-Produkt anlegen', onclick: e => { e.stopPropagation(); stdAdd(); } }, svgEl(PLUS_SVG))),
+    h('div', { class: 'ln' }, ...(stdFoods().length ? stdFoods().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de')).map(p => lrow({ class: 'lr tap', onclick: () => openProductSheet({ ...p }, null, { allowDelete: true, onDelete: render }) }, h('span', { class: 'tx', text: p.name }), p.brand ? h('span', { class: 'n', text: p.brand }) : null, h('span', { class: 'chev', text: '›' })))
+      : [])),
     // Kein Plus oben im Essen-Bereich (Jakob, 3. Dez. 2026, spät): Plus-Kreis an der Überschrift
     h('div', { class: 'sh shplus' }, h('span', { class: 'st', text: 'Zu Hause' }), pantry.length ? h('span', { text: String(pantry.length) }) : null, h('button', { class: 'pluc', 'aria-label': 'In den Vorrat', onclick: e => { e.stopPropagation(); openPantryAdd(); } }, svgEl(PLUS_SVG))),
     h('div', { class: 'ln pantry' }, ...(rows.length ? rows : [lrow({ class: 'lr tap addr', onclick: () => openPantryAdd() }, plusDot(), h('span', { class: 'tx', text: 'Was ist da?' }))])),
     !pantry.length ? h('div', { class: 'greytxt', text: 'Abgehakte Sachen aus der Einkaufsliste kannst du mit einem Tipp übernehmen.' }) : null);
 };
 
+// Standard-Produkt anlegen: Strichcode, Foto der Nährwerttabelle, Suche oder selbst; danach Krone setzen
+function stdAdd() {
+  const mk = p => { p.std = true; if (!p.alias) p.alias = p.name; return saveMyFood(p).then(() => { render(); toast('Als Standard-Produkt gemerkt'); }, showErr); };
+  actionSheet('Standard-Produkt', [
+    ['Strichcode scannen', () => scanFlow(null, { std: true })],
+    ['Nährwerttabelle fotografieren', () => photoFlow(null, {}, { std: true })],
+    ['Lebensmittel suchen', () => searchFlow(f => mk({ name: f.name, v: f.v, portion: f.portion, src: 'Eigen' }))],
+    ['Selbst anlegen', () => openProductSheet({ name: '', src: 'Eigen' }, null, { edit: true })]], 'sep');
+}
 // Plus oben im Vorrat (Jakob, 3. Dez. 2026): Feld ohne Kasten, Enter übernimmt, Fenster bleibt für weitere Sachen offen
 function openPantryAdd() {
   const inp = h('input', { class: 'nwtxt', placeholder: 'z. B. Reis, 6 Eier', autocomplete: 'off', enterkeyhint: 'done' });

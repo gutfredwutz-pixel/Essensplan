@@ -31,6 +31,9 @@ SHEETS = [
   ('befinden', "openBefinden(today())"),
   ('supplemente', "openSuppCheck()"),
   ('eintragen', "openDiary(me(), today(), render)"),
+  ('eintragen_laden', "openDiary(me(), today(), render);setTimeout(()=>{const s=document.querySelector('.dystat');s.classList.remove('hidden');s.classList.add('busy');s.querySelector('.dyst').textContent='Denke nach …';const o=dotSphere(30);s.querySelector('.orb').replaceWith(o.el);o.start();},200)"),
+  ('essen_detail', "openDiary(me(), today(), render);setTimeout(()=>document.querySelector('.dyt').click(),400);await new Promise(r=>setTimeout(r,4000))"),
+  ('essen_detail_stift', "openDiary(me(), today(), render);setTimeout(()=>{document.querySelector('.dyt').click();setTimeout(()=>document.querySelector('.fdpen').click(),300)},400)"),
   ('assistent', "openAssistant()"),
   ('assistent_diktat', "openAssistant();setTimeout(()=>{const b=document.querySelector('.chbox');b.classList.add('dict');b.style.setProperty('--lv','.6');document.querySelectorAll('.chwave i').forEach((x,i)=>x.style.height=Math.max(4,Math.round(Math.abs(Math.sin(i*.7))*34))+'px');document.querySelector('.chin').value='Heute Mittag hatte ich'},200)"),
   ('eintragen_diktat', "openDiary(me(), today(), render);setTimeout(()=>{const m=document.querySelector('.dybig');m.classList.add('rec');m.style.setProperty('--lv','.7')},200)"),
@@ -61,6 +64,7 @@ SHEETS = [
   ('set_ki', "closeSheet();setSub='KI';openTop('set')"),
   ('tab_rezepte', "closeSheet();recView='list';goTab('rec')"),
   ('tab_vorrat', "closeSheet();goTab('pan')"),
+  ('suche', "closeSheet();searchFlow(null,'Gebrannte Mandeln')"),
 ]
 
 async def main():
@@ -97,6 +101,23 @@ async def main():
             })()"""); await pg.wait_for_timeout(500)
             await pg.evaluate("document.querySelector('.toast')&&(document.querySelector('.toast').style.display='none')")
             import sys, json
+            if sys.argv[1:2]==['--flow']:
+                r = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms));
+                  openDiary(me(), today(), render); await w(500);
+                  const t=document.querySelector('.dyin'); t.value='eine Tüte gebrannte Mandeln'; t.dispatchEvent(new Event('blur')); for(let i=0;i<40&&!(diary[me()+'_'+today()]||{foods:[]}).foods.some(f=>/Mandeln/.test(f.name));i++) await w(500); await w(500);
+                  const d=diary[me()+'_'+today()]; const m=d.foods.find(f=>/Mandeln/.test(f.name)); out.ai=(window.__ai||[]).map(x=>x.task);out.mandeln={kcal:m&&m.v[0],fat:m&&m.v[2],src:m&&m.src,vitE:m&&m.v[10]};
+                  document.querySelector('.dyt').click(); await w(500);
+                  document.querySelector('.fd .crown').click(); await w(500); out.std=stdFoods().map(p=>p.name); out.crownOn=!!document.querySelector('.fd .crown.on');
+                  document.querySelector('.fd .fdpen').click(); await w(200); const inp=document.querySelector('.fd .fdin'); inp.value='580'; inp.dispatchEvent(new Event('change')); await w(800);
+                  out.after=diary[me()+'_'+today()].foods.find(f=>/Mandeln/.test(f.name)).v[0]; out.stdV=stdFoods().find(p=>/Mandeln/.test(p.name)).v[0];
+                  document.querySelector('.fd .fdpen').click(); await w(200);
+                  const alt=document.querySelector('.fd .ln.sep .lr.tap:not(.wsrch)'); out.alt=alt&&alt.textContent; alt&&alt.click(); await w(800);
+                  out.afterAlt=diary[me()+'_'+today()].foods.find(f=>/Mandeln/.test(f.name)).src;
+                  document.querySelector('.fd .fddel').click(); await w(900);
+                  out.left=diary[me()+'_'+today()].foods.map(f=>f.name); out.tiles=document.querySelectorAll('.dyt').length;
+                  out.mine=findMine(['gebrannte','mandeln']) && findMine(['gebrannte','mandeln']).f.name;
+                  return out;})()""")
+                print(json.dumps(r, ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
             want = sys.argv[1:]
             for name, js in SHEETS:
                 if want and name not in want: continue

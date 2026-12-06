@@ -340,6 +340,45 @@ function blsCands(hint, n = 8) {
 // Bester BLS-Eintrag zu einer Beschreibung wie „Hähnchen Brust, ohne Haut, gebraten“ (Wörter-Übereinstimmung)
 function blsByHint(hint) { const c = blsCands(hint, 1)[0]; return c && c.sc >= 0.8 ? c.x : null; }
 // Nährwerte je 100 g, die die KI schätzt, als Werte-Liste (nur Makros)
+// Hauptwerte aus der Schätzung, Rest aus einem ähnlichen Datenbank-Eintrag. Weichen die Kalorien stark ab (anderes, dichteres
+// oder wässrigeres Lebensmittel, z. B. Schoko-Himbeeren statt roher Himbeeren, frisches statt trockenes Sojahack), werden Vitamine
+// und Mineralstoffe mit verdünnt, Fettsäuren folgen dem Fett, Aminosäuren dem Eiweiß (Jakob: keine zehnfachen Vitamine).
+const MICRO_I = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 32, 33, 34, 35, 36, 37, 38];
+function mixV(base, est) {
+  const v = base.slice(); for (let i = 0; i < 8; i++) v[i] = est[i] || 0;
+  const r = base[0] > 0 && est[0] > 0 ? est[0] / base[0] : 1;
+  if (r < 0.67 || r > 1.5) { const f = r < 1 ? r : 1 / r; for (const i of MICRO_I) if (v[i] != null) v[i] = Math.round(v[i] * f * 1e4) / 1e4; }
+  const sc = (idx, a, b) => { const k = b > 0 ? Math.min(3, (a || 0) / b) : 0; for (const i of idx) if (v[i] != null) v[i] = Math.round((base[i] || 0) * k * 1e4) / 1e4; };
+  sc([23, 24, 25, 26, 27, 28, 29, 30], est[2], base[2]); sc([40, 41, 42, 43, 44, 45, 46, 47, 48], est[1], base[1]);
+  if (base[3] > 0 && est[3] < base[3]) sc([31], est[3], base[3]);
+  return v;
+}
+// Packungswerte nachschauen (Jakob: gebrannte Mandeln wurden auf 500 geschätzt, auf Packungen stehen 520 bis 600):
+// Open Food Facts nach dem Namen durchsuchen, nur Produkte, die wirklich so heißen, Mittelwert (Median) ab 3 Produkten.
+// Ergebnis 30 Tage im Gerät gemerkt.
+async function offRef(name) {
+  const q = norm(name); if (q.length < 4 || typeof offSearch !== 'function') return null;
+  let cache = {}; try { cache = JSON.parse(localStorage.ep_offref || '{}'); } catch (e) { }
+  const c = cache[q]; if (c && Date.now() - c.t < 30 * 864e5) return c.r;
+  const r = await Promise.race([offSearch(name), new Promise(res => setTimeout(() => res(null), 4500))]).catch(() => null);
+  if (!r) return null;
+  const stem = w => w.replace(/(n|en|e|s|er)$/, '');
+  const ws = q.split(' ').filter(w => w.length >= 3).map(stem); if (!ws.length) return null;
+  const ok = r.filter(p => { const t = norm(p.name).split(' ').filter(w => w.length >= 3).map(stem); return p.v[0] > 0 && ws.every(w => t.includes(w)) && t.length <= ws.length + 1; });
+  let res = null;
+  if (ok.length >= 3) { const med = i => { const a = ok.map(p => p.v[i] || 0).sort((x, y) => x - y), m = a.length >> 1; return Math.round((a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) * 10) / 10; }; res = { n: ok.length, v: [0, 1, 2, 3, 4, 5, 6, 7].map(med) }; }
+  cache[q] = { t: Date.now(), r: res }; const ks = Object.keys(cache); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete cache[k]);
+  try { localStorage.ep_offref = JSON.stringify(cache); } catch (e) { }
+  return res;
+}
+// Nur nachschauen, wenn es keinen festen Alltags-Eintrag gibt (Apfel, Hähnchen, Reis … stimmen schon)
+function needsRef(x) {
+  if (x.marke || x.gewohnt) return false;
+  const { local } = foodCands(x, 100);
+  // Fester Eintrag nur, wenn er genau das Gesagte ist („Mandeln“ zählt nicht für „gebrannte Mandeln“)
+  const st = t => norm(t).split(' ').filter(w => w.length >= 3).map(w => w.replace(/(n|en|e|s|er)$/, '')).sort().join(' ');
+  return !(local.length === 1 && !local[0].unknown && local[0].v && !/^Ähnlich|eigenes produkt/i.test(local[0].src || '') && st(local[0].name) === st(x.name));
+}
 function aiVec(x) { const v = new Array(NV).fill(0); [['kcal', 0], ['protein', 1], ['fat', 2], ['carbs', 3], ['fiber', 4], ['sugar', 5], ['sat_fat', 6], ['salt', 7]].forEach(([k, i]) => { if (x[k] != null && isFinite(+x[k])) v[i] = Math.max(0, +x[k]); }); return v; }
 // Ein Lebensmittel aus der KI-Antwort einem Datenbank-Eintrag zuordnen:
 // Kandidaten aus genauer Beschreibung, Name und allgemeineren Suchwörtern; passt die Kalorienzahl nicht zur Schätzung der KI,
@@ -368,7 +407,7 @@ function aiFood(x, g, tol = 0.3) {
   for (const c of seen.values()) { const s = c.t - 0.8 * Math.min(1, dk(c)); if (s > bs) { bs = s; best = c; } }
   const out = { name, amt, gr: g, portion: g, piece: g, check: x.sicher === false };
   if (best && best.t >= 0.8 && dk(best) <= tol) return [{ ...out, v: best.v, src: best.nm }];
-  if (best && best.t >= 0.5 && est) { const v = best.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${best.nm}, Werte angepasst` }]; }
+  if (best && best.t >= 0.5 && est) return [{ ...out, v: mixV(best.v, est), src: `Ähnlich wie ${best.nm}, Werte angepasst` + refTxt(x) }];
   if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
   if (local.length) { if (local.length === 1) { local[0].amt = amt; local[0].gr = g; } return local; }
   return [{ ...out, v: null, unknown: true, src: '' }];
@@ -400,13 +439,14 @@ function aiFoodPicked(x, g, m) {
   const est = x.kcal != null && +x.kcal > 0 ? aiVec(x) : null;
   const c = m.wahl >= 0 ? m.cands[m.wahl] : null;
   if (c && c.own) { const f = Object.assign({}, c.own, { amt, gr: g }); return [f]; }
-  if (c && m.anpassen && est) { const v = c.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `Ähnlich wie ${c.nm}, Werte angepasst` }]; }
+  if (c && m.anpassen && est) return [{ ...out, v: mixV(c.v, est), src: `Ähnlich wie ${c.nm}, Werte angepasst` + refTxt(x) }];
   // Kalorien und Makros wie auf dem Etikett (Schätzung der KI), Vitamine und Mineralstoffe aus der Datenbank (Jakob: BLS-Lachs 180 kcal, Supermarkt 205 bis 220)
-  if (c && est && Math.abs(c.v[0] - est[0]) > Math.max(8, est[0] * 0.05)) { const v = c.v.slice(); for (let i = 0; i < 8; i++) v[i] = est[i]; return [{ ...out, v, src: `${c.nm}, Werte wie im Supermarkt` }]; }
+  if (c && est && Math.abs(c.v[0] - est[0]) > Math.max(8, est[0] * 0.05)) return [{ ...out, v: mixV(c.v, est), src: `${c.nm}, Werte wie im Supermarkt` + refTxt(x) }];
   if (c) return [{ ...out, v: c.v, src: c.nm }];
-  if (est) return [{ ...out, v: est, src: 'Von der KI geschätzt' }];
+  if (est) return [{ ...out, v: est, src: x._off ? `Packungswerte von ${x._off} Produkten (Open Food Facts)` : 'Von der KI geschätzt' }];
   return [{ ...out, v: null, unknown: true, src: '' }];
 }
+const refTxt = x => x._off ? `, Packungswerte von ${x._off} Produkten` : '';
 function findFuzzy(words) {
   if (!blsAll) return null;
   const ws = words.filter(w => w.length >= 4); if (!ws.length) return null;
@@ -538,12 +578,20 @@ async function brandFood(x) {
   ok.sort((a, b) => (est ? Math.abs(a.v[0] - est) - Math.abs(b.v[0] - est) : 0));
   return ok[0];
 }
-async function buildFoodsFor(xs, who) {
+async function buildFoodsFor(xs, who, said) {
+  if (said && /kcal|kalorien|eiweiß|eiweiss|protein/i.test(said)) xs.forEach(x => { x.eigeneWerte = true; });
   const out = [], gidOf = {}, mem = who ? habitIndex(who) : new Map(), now = Date.now();
   for (const x of xs) { const pg = pieceGrams(x); if (pg) { x.grams = pg; x.stueck = true; } }
   // Gewohntes direkt übernehmen (keine Datenbank-Suche, keine Rückfrage)
   const memOf = x => x.gewohnt ? mem.get(memKey(x.name)) || [...mem.values()].find(m => memKey(m.name).includes(memKey(x.name)) || memKey(x.name).includes(memKey(m.name))) : null;
   const rest = xs.filter(x => !memOf(x));
+  // Packungswerte nachschauen und als Schätzung nehmen (nicht bei eigenen Produkten und selbst genannten Werten)
+  await Promise.all(rest.map(async x => {
+    if (x.eigeneWerte || (typeof findMine === 'function' && findMine(norm(x.name || '').split(' '))) || !needsRef(x)) return;
+    const r = await offRef(x.name).catch(() => null); if (!r) return;
+    [['kcal', 0], ['protein', 1], ['fat', 2], ['carbs', 3], ['fiber', 4], ['sugar', 5], ['sat_fat', 6], ['salt', 7]].forEach(([k, i]) => { if (r.v[i] > 0 || i < 4) x[k] = r.v[i]; });
+    x._off = r.n;
+  }));
   const [ms, brands] = await Promise.all([rest.length ? aiMatch(rest).catch(() => null) : null, Promise.all(xs.map(x => memOf(x) ? null : brandFood(x).catch(() => null)))]);
   for (const [i, x] of xs.entries()) {
     let g = Math.max(1, Math.round(+x.grams || 100)), fs;
@@ -589,7 +637,7 @@ async function logFoodText(name, ds, said) {
       r = { foods: [], plans: {} };
       for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
       for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
-      r.foods.push(...await buildFoodsFor(d.foods || [], name));
+      r.foods.push(...await buildFoodsFor(d.foods || [], name, said));
     }
   }
   if (!r) r = parseDiary(said, ds);
@@ -646,6 +694,23 @@ function newTpl(name, text, v, after) {
   if (after) sheetBack = () => { clearTimeout(tmr); save(); after(); };
   setTimeout(() => { grow(); if (!v) ni.focus(); }, 60);
 }
+// Ladeanzeige: Kugel aus Punkten, die sich um zwei Achsen dreht (vorne groß und hell, hinten klein und blass).
+// Läuft nur, solange die App nachdenkt; danach steht nichts still im Bild herum.
+function dotSphere(size) {
+  const dpr = Math.min(3, window.devicePixelRatio || 1), c = h('canvas', { class: 'orb', width: String(size * dpr), height: String(size * dpr) });
+  c.style.width = c.style.height = size + 'px';
+  const ctx = c.getContext('2d'), N = 64, pts = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = ga * i; pts.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  let raf = 0, t0 = 0;
+  const frame = now => {
+    if (!t0) t0 = now; const t = (now - t0) / 1000, a = t * 1.4, b = t * 0.9, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    const W = size * dpr, R = W * 0.38; ctx.clearRect(0, 0, W, W);
+    const ps = pts.map(([x, y, z]) => { const x1 = x * ca + z * sa, z1 = -x * sa + z * ca, y1 = y * cb - z1 * sb, z2 = y * sb + z1 * cb; return [x1, y1, z2]; }).sort((p, q) => p[2] - q[2]);
+    for (const [x, y, z] of ps) { const d = (z + 1) / 2; ctx.fillStyle = `rgba(255,${Math.round(122 + 133 * d)},${Math.round(168 + 87 * d)},${(0.25 + 0.75 * d).toFixed(2)})`; ctx.beginPath(); ctx.arc(W / 2 + x * R, W / 2 + y * R, (0.7 + 1.5 * d) * dpr, 0, 6.283); ctx.fill(); }
+    raf = requestAnimationFrame(frame);
+  };
+  return { el: c, start() { if (!raf) { t0 = 0; raf = requestAnimationFrame(frame); } }, stop() { cancelAnimationFrame(raf); raf = 0; } };
+}
 function openDiary(name, ds, back) {
   const id = name + '_' + ds; const old = diary[id];
   const e = old ? JSON.parse(JSON.stringify(old)) : { person: name, date: ds, text: '', foods: [], plans: {} };
@@ -690,8 +755,10 @@ function openDiary(name, ds, back) {
   const txt = h('textarea', { class: 'dyin', rows: '1', placeholder: 'Oder hier eintippen', enterkeyhint: 'done' }); txt.value = '';
   const grow = () => { txt.style.height = 'auto'; txt.style.height = txt.scrollHeight + 'px'; };
   const stTxt = h('span', { class: 'dyst' }); const stBtn = h('button', { class: 'dygo hidden', type: 'button' });
-  const status = h('div', { class: 'dystat hidden' }, stTxt, stBtn);
-  const setStatus = (t, btn, fn) => { status.classList.toggle('hidden', !t && !btn); stTxt.textContent = t || ''; stBtn.classList.toggle('hidden', !btn); stBtn.textContent = btn || ''; stBtn.onclick = fn || null; };
+  // Ladeanzeige: Kugel aus Punkten, die sich dreht, solange die App nachdenkt (Jakob, Dez. 2026)
+  const orb = dotSphere(40);
+  const status = h('div', { class: 'dystat hidden' }, orb.el, stTxt, stBtn);
+  const setStatus = (t, btn, fn, busy) => { status.classList.toggle('hidden', !t && !btn); status.classList.toggle('busy', !!busy); busy ? orb.start() : orb.stop(); stTxt.textContent = t || ''; stBtn.classList.toggle('hidden', !btn); stBtn.textContent = btn || ''; stBtn.onclick = fn || null; };
   const listBox = h('div'), planBox = h('div'), sumBox = h('div', { class: 'dysum' });
   const kcalOf = f => f.v && f.gr ? f.v[0] * f.gr / 100 : 0;
   const drawSum = () => {
@@ -707,23 +774,93 @@ function openDiary(name, ds, back) {
   };
   // Lebensmittel genauer wählen: Suche mit dem Namen vorausgefüllt, Treffer ersetzt die Werte
   const fixFood = f => { const g = { name: f.name }; pickProduct(g, () => { if (g.product) { f.v = g.product.v; f.src = g.product.name; f.unknown = false; f.check = false; delete f.q; if (!f.gr) { f.gr = 100; f.amt = '100 g'; } } drawQ(); drawList(); changed(); }); };
+  // Gegessenes als einzelne Kacheln (Jakob, Dez. 2026): eine Zeile je Lebensmittel, gleiche Schrift, Antippen öffnet die Details
+  const gTxt = f => f.gr ? `${fmtInt(f.gr)} g` : (f.amt || '');
   const drawList = () => {
-    listBox.className = e.foods.length ? 'dygrp' : 'hidden'; listBox.replaceChildren(...(e.foods.length ? [h('h3', { text: 'Gegessen' })] : []), ...e.foods.map((f, k) => {
-      const a = h('input', { class: 'dyamt', value: f.amt || '', placeholder: f.gr ? `${fmtInt(f.gr)} g` : 'Menge', enterkeyhint: 'done' });
-      const kc = h('span', { class: 'dykcal', text: f.v && f.gr ? fmtInt(kcalOf(f)) + ' kcal' : '' });
-      const grT = h('span', { class: 'dygr' });
-      // Gramm nur zeigen, wenn die Menge nicht schon in Gramm dasteht
-      const showGr = () => { const same = !a.value.trim() || norm(a.value).replace(/\s/g, '') === String(f.gr) + 'g'; grT.textContent = f.gr && !same ? `${fmtInt(f.gr)} g` : ''; a.style.width = (Math.max(4, (a.value || a.placeholder).length) * 0.56 + 0.6).toFixed(1) + 'em'; };
-      showGr(); a.addEventListener('input', showGr);
-      a.addEventListener('keydown', ev => { if (ev.key === 'Enter') a.blur(); });
-      a.addEventListener('change', () => { f.amt = a.value; regrams(f); showGr(); kc.textContent = f.v && f.gr ? fmtInt(kcalOf(f)) + ' kcal' : ''; changed(); });
-      const fix = () => fixFood(f);
-      return h('div', { class: 'dyrow' + (f.unknown ? ' unk' : '') },
-        h('div', { class: 'dytop' }, h('span', { class: 'dyname', text: f.name }), kc),
-        h('button', { class: 'dysrc' + (f.unknown || f.check ? ' chk' : ''), onclick: fix, text: (f.unknown ? 'Nicht gefunden, suchen' : f.src === 'BLS' ? 'Lebensmittel-Datenbank' : f.src || 'Ändern') + ' ›' }),
-        f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const un = snap(); const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } drawList(); changed(); setStatus(`${l}: ${fmtInt(f.v[0])} kcal je 100 g`, 'Rückgängig', un); }),
-        h('div', { class: 'dyamtrow' }, a, grT, h('button', { class: 'dydel', 'aria-label': 'Entfernen', onclick: () => { e.foods.splice(k, 1); drawList(); changed(); } }, ic('trash'))));
-    }));
+    listBox.className = e.foods.length ? 'dyfoods' : 'hidden';
+    listBox.replaceChildren(...(e.foods.length ? [h('div', { class: 'dyhd', text: 'Gegessen' })] : []), ...e.foods.map(f =>
+      h('div', { class: 'dyt' + (f.unknown ? ' unk' : '') + (f.q ? ' ask' : ''), onclick: () => openFood(f) },
+        h('span', { class: 'dytn', text: f.name }), f.my ? h('span', { class: 'dytc' }, svgEl(CROWN_SVG)) : null,
+        h('span', { class: 'dyta', text: f.unknown ? 'Nicht gefunden' : gTxt(f) }),
+        f.unknown ? null : h('span', { class: 'dytk', text: f.v && f.gr ? fmtInt(kcalOf(f)) + ' kcal' : '' }),
+        h('span', { class: 'chev', text: '›' }))));
+  };
+  // ---- Ein Lebensmittel im Detail: Menge, Nährwerte (Stift = selbst ändern), Krone = Standard-Produkt, Packung, Alternativen ----
+  const NUT_MAIN = [[0, 'Kalorien', 'kcal'], [1, 'Eiweiß', 'g'], [2, 'Fett', 'g'], [6, 'davon gesättigt', 'g'], [3, 'Kohlenhydrate', 'g'], [5, 'davon Zucker', 'g'], [4, 'Ballaststoffe', 'g'], [7, 'Salz', 'g']];
+  const nfmt = x => x >= 100 ? fmtInt(x) : x >= 10 ? String(Math.round(x)) : x >= 1 || x === 0 ? String(Math.round(x * 10) / 10).replace('.', ',') : String(Math.round(x * 100) / 100).replace('.', ',');
+  const openFood = f => {
+    let edit = false; const root = h('div', { class: 'fd' });
+    const stdP = () => f.my && myFoods.find(x => x.id === f.my && isStd(x));
+    const touched = () => { f.t = Date.now(); delete f.q; f.unknown = false; f.check = false; changed(); };
+    // Änderungen an einem Standard-Produkt gelten auch dort
+    const syncStd = () => { const p = stdP(); if (p) { p.v = f.v.slice(); saveMyFood(p).catch(() => { }); } };
+    const setCrown = async () => {
+      const p = stdP();
+      try {
+        if (p) { p.std = false; await saveMyFood(p); delete f.my; toast('Kein Standard-Produkt mehr'); }
+        else { if (!f.v) return toast('Erst Nährwerte wählen'); const np = { name: f.name, v: f.v.slice(), portion: f.gr || null, alias: f.name, src: 'Eigen', std: true }; await saveMyFood(np); f.my = np.id; f.src = 'Eigenes Produkt'; toast(`${f.name} ist jetzt dein Standard`); }
+      } catch (err) { return showErr(err); }
+      touched(); draw();
+    };
+    // Packungswerte übernehmen (Foto oder Strichcode): Hauptwerte von der Packung, fehlende Vitamine aus der Datenbank; danach Standard
+    const takePack = async (p, how) => {
+      const v = (f.v || new Array(NV).fill(0)).slice(); for (let i = 0; i < NV; i++) if (i < 8 || p.v[i] > 0) v[i] = p.v[i] || 0;
+      f.v = v; f.src = `${p.brand ? p.brand + ', ' : ''}${how}`; touched();
+      const np = { ...(stdP() || {}), name: f.name, brand: p.brand || '', code: p.code || '', v: v.slice(), portion: p.portion || f.gr || null, alias: f.name, src: how === 'Strichcode' ? 'Strichcode' : 'Foto', std: true };
+      try { await saveMyFood(np); f.my = np.id; toast('Übernommen und als Standard gemerkt'); } catch (err) { showErr(err); }
+      draw();
+    };
+    const photo = () => { const fi = h('input', { type: 'file', accept: 'image/*' }); fi.style.display = 'none'; document.body.appendChild(fi);
+      fi.addEventListener('change', async () => { const file = fi.files[0]; fi.remove(); if (!file) return; toast('Lese die Nährwerte …');
+        try { const p = await labelFromPhoto(file); if (!p) return toast('Keine Nährwerttabelle erkannt. Nochmal gerade und näher versuchen.'); takePack(p, 'Foto der Packung'); } catch (err) { toast(err.message || 'Konnte das Foto nicht lesen'); } });
+      fi.click(); };
+    const scan = () => openScanner(async code => { toast('Suche das Produkt …'); let p = null; try { p = await offProduct(code); } catch (err) { return toast('Open Food Facts gerade nicht erreichbar'); }
+      if (!p || !p.v) return toast('Zu diesem Strichcode gibt es keine Nährwerte. Fotografier die Tabelle.'); takePack(p, 'Strichcode'); });
+    const useAlt = x => { const un = JSON.stringify(f); f.v = x.v; f.src = x.mine ? (x.brand ? `${x.brand}, eigenes Produkt` : 'Eigenes Produkt') : x.src === 'OFF' ? `${x.brand ? x.brand + ', ' : ''}Open Food Facts` : (x.bls || x.name); if (x.mine) f.my = x.id; else delete f.my; delete f.variant; touched(); draw(); setStatus(`${f.name}: ${x.name}`, 'Rückgängig', () => { const o = JSON.parse(un); Object.keys(f).forEach(k => delete f[k]); Object.assign(f, o); drawList(); changed(); setStatus('Zurückgenommen'); }); };
+    function draw() {
+      const v = f.v || [], g = f.gr || 0, k = x => x * g / 100;
+      const amt = h('input', { class: 'fdamt', value: f.amt || (g ? `${fmtInt(g)} g` : ''), placeholder: 'Menge', enterkeyhint: 'done' });
+      amt.addEventListener('keydown', ev => { if (ev.key === 'Enter') amt.blur(); });
+      amt.addEventListener('change', () => { f.amt = amt.value; regrams(f); f.t = Date.now(); changed(); draw(); });
+      const head = h('div', { class: 'fdhd' }, h('span', { class: 'st', text: edit ? 'Je 100 g' : `In ${fmtInt(g)} g` }),
+        h('button', { class: 'fdpen' + (edit ? ' on' : ''), type: 'button', 'aria-label': 'Nährwerte selbst ändern', onclick: () => { edit = !edit; draw(); } }, svgEl(PEN_SVG)),
+        crownBtn(!!stdP(), setCrown));
+      const rows = NUT_MAIN.map(([i, nm, u]) => {
+        const sub = /^davon/.test(nm);
+        if (edit) { const inp = h('input', { class: 'fdin', value: v[i] ? String(Math.round(v[i] * 10) / 10).replace('.', ',') : '', placeholder: '0', inputmode: 'decimal' });
+          inp.addEventListener('change', () => { f.v = (f.v || new Array(NV).fill(0)).slice(); f.v[i] = Math.max(0, +String(inp.value).replace(',', '.') || 0); if (!/selbst/.test(f.src || '')) f.src = (f.src ? f.src + ', ' : '') + 'Werte selbst geändert'; touched(); syncStd(); });
+          return h('div', { class: 'fdr' + (sub ? ' fds' : '') }, h('span', { text: nm }), inp, h('span', { class: 'fdu', text: u })); }
+        return h('div', { class: 'fdr' + (sub ? ' fds' : '') }, h('span', { text: nm }), h('b', { text: `${nfmt(k(v[i] || 0))} ${u}` }));
+      });
+      const refs = typeof REF !== 'undefined' ? REF : {};
+      const micro = edit ? [] : Object.keys(refs).map(Number).filter(i => i > 7 && v[i] > 0).map(i => h('div', { class: 'fdr' }, h('span', { text: refs[i][1] }), h('b', { text: `${nfmt(k(v[i]))} ${refs[i][2]}` })));
+      const vr = f.recipe || f.unknown ? null : varRow(f.name, f.variant, l => { const o = varVec(f.name, l); if (o) { f.variant = l; f.v = o[1]; f.src = o[2]; } touched(); draw(); });
+      const altOk = x => x.v && !(x.mine && x.id === f.my) && norm(x.bls || x.name) !== norm(f.src || '');
+      let alts = foodSearch(f.name).filter(altOk);
+      // Wortendungen tolerieren („gebrannte Mandeln“ findet „Mandeln gebrannt“)
+      if (alts.length < 4) { const st = norm(f.name).split(' ').map(w => w.replace(/(en|e|n|s)$/, '')).filter(w => w.length >= 3).join(' '); if (st) for (const x of foodSearch(st).filter(altOk)) if (!alts.some(y => norm(y.name) === norm(x.name))) alts.push(x); }
+      alts = alts.slice(0, 6);
+      // Dazu echte Packungen aus dem Supermarkt (Open Food Facts), kommen nach
+      const offBox = h('div', { class: 'ln sep nobox' });
+      if (!f.recipe && typeof offSearch === 'function') offSearch(f.name).then(r => { const rr = (r || []).slice(0, 5); if (rr.length) offBox.replaceChildren(...rr.map(x => lrow({ class: 'lr tap', onclick: () => useAlt(x) }, h('span', { class: 'tx' }, h('span', { text: x.name }), x.brand ? h('span', { class: 'desc', text: x.brand }) : null), h('span', { class: 'n', text: `${fmtInt(x.v[0])} kcal` })))); }, () => { });
+      root.replaceChildren(...[
+        h('div', { class: 'fdtop' }, amt, h('span', { class: 'fdk', text: v[0] && g ? `${fmtInt(k(v[0]))} kcal` : '' })),
+        h('div', { class: 'gbox fdbox' }, head, ...rows),
+        (t => t ? h('div', { class: 'fdsrc', text: t }) : null)(f.unknown ? 'Noch nicht gefunden' : f.src === 'BLS' ? 'Lebensmittel-Datenbank' : typeof f.src === 'string' && f.src !== 'null' ? f.src : ''),
+        vr ? h('div', { class: 'gbox fdvar' }, vr) : null,
+        micro.length ? h('div', { class: 'gbox fdbox' }, h('div', { class: 'fdhd' }, h('span', { class: 'st', text: 'Vitamine und Mineralstoffe' })), ...micro) : null,
+        h('div', { class: 'fdacts' },
+          h('button', { class: 'dyact', onclick: photo }, svgEl('<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'), 'Nährwert-Foto'),
+          h('button', { class: 'dyact', onclick: scan }, svgEl('<svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>'), 'Strichcode')),
+        h('div', { class: 'gbox' }, h('div', { class: 'fdhd' }, h('span', { class: 'st', text: 'Alternativen' })),
+          h('div', { class: 'ln sep nobox' }, ...alts.map(x => lrow({ class: 'lr tap', onclick: () => useAlt(x) }, h('span', { class: 'tx' }, h('span', { text: x.name }), x.bls && norm(x.bls) !== norm(x.name) ? h('span', { class: 'desc', text: x.bls }) : null), h('span', { class: 'n', text: `${fmtInt(x.v[0])} kcal` })))),
+          offBox,
+          h('div', { class: 'ln sep nobox' },
+            lrow({ class: 'lr tap wsrch', onclick: () => searchFlow(fo => { f.v = fo.v; f.src = fo.src; if (fo.my) f.my = fo.my; else delete f.my; touched(); draw(); }, f.name) }, h('span', { class: 'tx', text: 'Weitere suchen' }), h('span', { class: 'chev', text: '›' })))),
+        h('button', { class: 'fddel', onclick: () => { const i = e.foods.indexOf(f); if (i >= 0) e.foods.splice(i, 1); changed(); backF(); } }, 'Löschen')].filter(Boolean));
+    }
+    draw();
+    const backF = subSheet(f.name, [root], () => { drawQ(); drawList(); drawSum(); });
   };
   // ---- Rückfragen wie im Chat: eine nach der anderen, antippen, eintippen oder per Mikrofon beantworten ----
   const qBox = h('div', { class: 'dyq hidden' });
@@ -754,14 +891,14 @@ function openDiary(name, ds, back) {
   const answerQ = async () => {
     const f = pendingQ(), ans = qIn.value.trim(); if (!f || !ans) return; qIn.value = ''; qGrow();
     const un = snap();
-    setStatus('Rechne deine Antwort ein …');
+    setStatus('Rechne deine Antwort ein …', '', null, true);
     const grp = e.foods.filter(x => x === f || (f.gid && x.gid === f.gid));
     let repl = null;
     if (typeof aiCall === 'function' && aiState !== false) {
       await loadBls().catch(() => { });
       const ctx = `Rückfrage zu einem Eintrag. Bisherige Zeilen: ${grp.map(x => `${x.name}, ${fmtInt(x.gr || 0)} g (${x.src || 'unbekannt'})`).join('; ')}. Frage: ${f.q.text}` + (myFoods.length ? '\n' + myFoodsContext() : '');
       const d = await aiCall('diary', { text: 'Antwort: ' + ans, context: ctx }).catch(() => null);
-      if (d && (d.foods || []).length) repl = await buildFoods(d.foods);
+      if (d && (d.foods || []).length) repl = await buildFoods(d.foods, ans);
     }
     if (!repl) {
       const m = ans.match(/(\d+(?:[.,]\d+)?)/);
@@ -774,12 +911,12 @@ function openDiary(name, ds, back) {
     else if (f.q) { setStatus('Das habe ich nicht verstanden. Wähl oben etwas aus oder such es.'); return; }
     drawQ(); drawList(); changed(); setStatus(`Verstanden: „${ans}“`, 'Rückgängig', un);
   };
-  const buildFoods = xs => buildFoodsFor(xs, name), makeQ = makeFoodQ;
+  const buildFoods = (xs, said) => buildFoodsFor(xs, name, said), makeQ = makeFoodQ;
   // Auswerten nacheinander, nie doppelt gleichzeitig
   let queue = Promise.resolve();
   const evalText = () => { const said = txt.value.trim(); if (!said) return queue; txt.value = ''; grow(); queue = queue.then(() => evalNow(said)); return queue; };
   const evalNow = async (said) => {
-    setStatus('Suche die Lebensmittel heraus …');
+    setStatus('Denke nach …', '', null, true);
     await loadBls().catch(() => { });
     let r = null;
     if (typeof aiCall === 'function' && aiState !== false) {
@@ -790,7 +927,7 @@ function openDiary(name, ds, back) {
         r = { foods: [], plans: {} };
         for (const p of d.plans || []) if (ps.some(x => x.id === p.id)) r.plans[p.id] = Math.max(0, +p.factor || 1);
         for (const x of /rezept/i.test(said) ? d.recipes || [] : []) { const rr = rs.find(y => norm(y.title) === norm(x.title || '')); if (!rr) continue; const fac = +x.factor || 1; const n = recipeNutrition(rr); r.foods.push({ name: rr.title, amt: (fac === 1 ? '1' : String(fac).replace('.', ',')) + ' Portion', gr: Math.round(100 * fac), v: n.per, src: 'Euer Rezept', portion: 100, recipe: true }); }
-        r.foods.push(...await buildFoods(d.foods || []));
+        r.foods.push(...await buildFoods(d.foods || [], said));
       }
     }
     if (!r) r = parseDiary(said, ds);
@@ -807,7 +944,7 @@ function openDiary(name, ds, back) {
   // Aufnahme: Mikrofon im Feld, beim Zuhören ein klarer Fertig-Knopf
   let rec = null, chunks = [];
   const mic = h('button', { class: 'dybig', type: 'button', 'aria-label': 'Einsprechen' }, h('i', { class: 'r1' }), h('i', { class: 'r2' }), ic('microphone'));
-  const micLbl = h('div', { class: 'dybiglbl', text: 'Tippen und sprechen' });
+  const micLbl = h('div', { class: 'dybiglbl', text: 'Einsprechen' });
   // Ringe folgen der Lautstärke der Stimme (nur während der Aufnahme)
   let meter = null;
   const startMeter = stream => {
@@ -842,7 +979,7 @@ function openDiary(name, ds, back) {
   };
   const stopRec = () => { if (live) return live.stop(); if (rec && rec.state !== 'inactive') rec.stop(); };
   // Wohin das Diktat schreibt: ins große Feld oder in die Antwort auf eine Rückfrage
-  const mainTgt = { el: txt, ph: 'Oder hier eintippen', grow, mic, done: () => evalText(), lbl: m => { micLbl.textContent = m ? 'Ich höre zu. Fertig? Nochmal tippen.' : 'Tippen und sprechen'; } };
+  const mainTgt = { el: txt, ph: 'Oder hier eintippen', grow, mic, done: () => evalText(), lbl: m => { micLbl.textContent = m ? 'Ich höre zu. Fertig? Nochmal tippen.' : 'Einsprechen'; } };
   let tgt = mainTgt;
   // Diktat in Abschnitten (dictStart in diktat.js): Text erscheint nach jeder kurzen Pause im Feld. Klappt das nicht, Aufnahme am Stück
   const startRT = async () => {
@@ -855,7 +992,7 @@ function openDiary(name, ds, back) {
     try { c = await dictStart({ onText: show, onLevel: v => T.mic.style.setProperty('--lv', v.toFixed(3)) }); }
     catch (err) { live = null; off(); if (cancel) return; return startRecording(); }
     if (cancel) { c.cancel(); live = null; off(); return; }
-    live = { stop: async () => { live = null; setStatus('Schreibe den Rest auf …'); const t = await c.stop(); off(); show(t); setStatus(''); if (T.el.value.trim()) T.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
+    live = { stop: async () => { live = null; setStatus('Schreibe auf …', '', null, true); const t = await c.stop(); off(); show(t); setStatus(''); if (T.el.value.trim()) T.done(); else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.'); } };
   };
   const listen = t => { if (live || rec) { const same = tgt === t; stopRec(); if (same) return; } tgt = t; startRT(); };
   mic.addEventListener('click', () => listen(mainTgt));
@@ -872,9 +1009,9 @@ function openDiary(name, ds, back) {
         tgt.el.value = base; tgt.grow(); tgt.el.classList.remove('livetxt'); tgt.el.placeholder = tgt.ph;
         releaseMic(); if (meter) meter(); rec = null; tgt.mic.classList.remove('rec'); tgt.lbl('');
         const blob = new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' });
-        setStatus('Schreibe auf, was du gesagt hast …');
+        setStatus('Schreibe auf …', '', null, true);
         try {
-          const t = await window.transcribeVideo(blob, (m, fr) => { if (fr != null) setStatus(`Schreibe auf … ${Math.round(fr * 100)} %`); });
+          const t = await window.transcribeVideo(blob, (m, fr) => { if (fr != null) setStatus(`Schreibe auf … ${Math.round(fr * 100)} %`, '', null, true); });
           if (t && t.trim()) { tgt.el.value = (tgt.el.value.trim() ? tgt.el.value.trim() + ', ' : '') + t.trim(); await tgt.done(); }
           else setStatus('Nichts verstanden. Tippe nochmal aufs Mikrofon.');
         } catch (err) { console.error(err); setStatus('Konnte die Aufnahme nicht auswerten. Tippe es sonst ein.'); }
@@ -897,7 +1034,7 @@ function openDiary(name, ds, back) {
   }
   openSheet('Was hast du gegessen?', [h('div', { class: 'dy' },
     h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => go(-1) }, ic('chevron-left')), h('div', { text: dlabel }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => go(1) }, ic('chevron-right'))),
-    h('div', { class: 'dygrp dyadd' }, h('div', { class: 'dybigwrap' }, mic, micLbl), h('div', { class: 'dyline' }, txt), status, tplRow(),
+    h('div', { class: 'dyadd2' }, h('div', { class: 'dymicw' }, mic, micLbl), h('div', { class: 'dyfield' }, txt), status, tplRow(),
       h('div', { class: 'dyacts' },
         h('button', { class: 'dyact', onclick: () => searchFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>'), 'Suchen'),
         h('button', { class: 'dyact', onclick: () => scanFlow(addMine) }, svgEl('<svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>'), 'Strichcode'),

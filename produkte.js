@@ -4,6 +4,14 @@
    Strichcode: ZXing (lib/zxing.min.js, MIT) liest das Kamerabild, Nährwerte kommen von Open Food Facts.
    Foto: die KI (Aufgabe `label`) liest die Nährwerttabelle. */
 let myFoods = [];
+// Standard-Produkt nur, wenn die Krone gesetzt ist (Jakob, Dez. 2026: Baumstriezel, Pizza Salsiccia standen dort, ohne dass er es wollte).
+// Alte Einträge ohne Angabe: Standard, wenn von Foto/Strichcode/selbst angelegt oder mit „Mein Standard für“.
+const isStd = p => p && (p.std === true || (p.std == null && (!!p.alias || /^(Foto|Strichcode|Eigen)$/.test(p.src || ''))));
+const stdFoods = () => myFoods.filter(isStd);
+const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3.5 8.5 8 12.5l4-6.5 4 6.5 4.5-4-1.8 10H5.3z"/></svg>';
+const PEN_SVG = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+// Krone als Knopf: an = Standard-Produkt
+function crownBtn(on, fn) { return h('button', { class: 'crown' + (on ? ' on' : ''), type: 'button', 'aria-label': on ? 'Kein Standard-Produkt mehr' : 'Als Standard-Produkt merken', onclick: e => { e.stopPropagation(); fn(); } }, svgEl(CROWN_SVG)); }
 
 // Open Food Facts liefert alle Werte je 100 g in Gramm; umgerechnet auf die Einheiten der App
 const OFF_MAP = [[0, 'energy-kcal', 1], [1, 'proteins', 1], [2, 'fat', 1], [3, 'carbohydrates', 1], [4, 'fiber', 1], [5, 'sugars', 1], [6, 'saturated-fat', 1], [7, 'salt', 1],
@@ -114,14 +122,14 @@ const numDe = x => (x >= 100 ? fmtInt(x) : String(Math.round(x * 10) / 10).repla
 function myFoodId(p) { return p.id || (p.code ? 'c' + p.code : slug(p.name || 'produkt') + '-' + Date.now().toString(36)); }
 async function saveMyFood(p) {
   const id = myFoodId(p); p.id = id;
-  const doc = { name: p.name, brand: p.brand || '', code: p.code || '', v: p.v, portion: p.portion || null, alias: p.alias || '', src: p.src || 'Eigen', by: me(), created: p.created || Date.now() };
+  const doc = { name: p.name, brand: p.brand || '', code: p.code || '', v: p.v, portion: p.portion || null, alias: p.alias || '', src: p.src || 'Eigen', std: p.std !== false, by: me(), created: p.created || Date.now() };
   await db.collection('foods').doc(id).set(doc);
   const i = myFoods.findIndex(x => x.id === id); if (i >= 0) myFoods[i] = { id, ...doc }; else myFoods.push({ id, ...doc });
   return id;
 }
 // p: Produkt; onUse(food) trägt ein (optional)
 function openProductSheet(p, onUse, opts = {}) {
-  const saved = () => !!(p.id && myFoods.some(x => x.id === p.id));
+  const saved = () => !!(p.id && myFoods.some(x => x.id === p.id && isStd(x)));
   const name = h('input', { class: 'pdname', value: p.name || '', placeholder: 'Name' });
   const alias = h('input', { class: 'pdin', value: p.alias || '', placeholder: 'z. B. Skyr, Whey' });
   const portion = h('input', { class: 'pdin', value: p.portion ? String(p.portion) : '', placeholder: '100', inputmode: 'decimal' });
@@ -137,17 +145,23 @@ function openProductSheet(p, onUse, opts = {}) {
   });
   const refs = typeof REF !== 'undefined' ? REF : {};
   const micro = Object.keys(refs).map(Number).filter(i => i > 7 && i !== 1 && v[i] > 0).map(i => lrow({}, h('span', { class: 'tx', text: refs[i][1] }), h('span', { class: 'n', text: `${numDe(v[i])} ${refs[i][2]}` })));
-  const saveBtn = h('button', { class: 'pdbtn', onclick: async () => { p.name = name.value.trim() || p.name; p.alias = alias.value.trim(); p.portion = +String(portion.value).replace(',', '.') || null; try { await saveMyFood(p); saveBtn.remove(); status.textContent = 'In deinen Lebensmitteln gespeichert'; } catch (e) { showErr(e); } } }, 'In meine Lebensmittel');
+  // Krone = Standard-Produkt (Jakob, Dez. 2026): nur dann wird es gespeichert und beim Eintragen bevorzugt
+  const crownWrap = h('span', { class: 'pdcrown' });
+  const drawCrown = () => crownWrap.replaceChildren(crownBtn(saved(), async () => {
+    p.name = name.value.trim() || p.name; p.alias = alias.value.trim(); p.portion = +String(portion.value).replace(',', '.') || null;
+    try { if (saved()) { p.std = false; await saveMyFood(p); status.textContent = 'Kein Standard-Produkt mehr'; } else { p.std = true; if (!p.alias) { p.alias = p.name; alias.value = p.name; } await saveMyFood(p); status.textContent = 'Als Standard-Produkt gemerkt'; } } catch (e) { showErr(e); }
+    drawCrown(); }));
+  drawCrown();
+  if (opts.std && !saved() && p.v) { p.std = true; if (!p.alias) p.alias = p.name; saveMyFood(p).then(() => { drawCrown(); status.textContent = 'Als Standard-Produkt gemerkt'; if (typeof render === 'function') render(); }, showErr); }
   const useBtn = onUse ? h('button', { class: 'pdbtn', onclick: async () => {
     const g = Math.max(1, Math.round(+String(amount.value).replace(',', '.') || 100));
     p.name = name.value.trim() || p.name; p.alias = alias.value.trim(); p.portion = +String(portion.value).replace(',', '.') || p.portion || null;
-    if (!saved() && opts.autoSave !== false) await saveMyFood(p).catch(() => { });
     back(); onUse(foodFromProduct(p, g));
   } }, 'Eintragen') : null;
   const del = saved() && opts.allowDelete ? h('button', { class: 'pdbtn dim', onclick: async () => { await db.collection('foods').doc(p.id).delete().catch(showErr); myFoods = myFoods.filter(x => x.id !== p.id); back(); if (opts.onDelete) opts.onDelete(); } }, 'Löschen') : null;
   const back = subSheet(p.brand ? p.brand : opts.edit ? 'Selbst anlegen' : p.src === 'BLS' ? 'Lebensmittel' : 'Produkt', [
     h('div', { class: 'pd' },
-      name,
+      h('div', { class: 'pdtop' }, name, crownWrap),
       h('div', { class: 'pdsrc', text: p.src === 'Foto' ? 'Von deinem Foto der Nährwerttabelle' : p.src === 'Strichcode' ? `Strichcode ${p.code || ''}, Werte von Open Food Facts` : p.src === 'OFF' ? 'Herstellerangaben von Open Food Facts' : p.src === 'BLS' ? `Lebensmittel-Datenbank: ${p.bls || p.name}${window.MARKT && window.MARKT[p.bls || p.name] ? ', Kalorien und Makros wie auf Etiketten (USDA)' : ''}` : p.src === 'KI' ? (p.bls || 'Von der KI geschätzt') : opts.edit ? 'Trag die Werte pro 100 g von der Packung ein' : 'Eigenes Lebensmittel' }),
       onUse ? h('div', { class: 'pdline' }, h('span', { text: 'Gegessen' }), amount, h('span', { class: 'dim', text: 'g' }), h('span', { class: 'pdsp' }), useBtn) : null,
       secHead('Pro 100 g'), h('div', { class: 'ln' }, ...rows),
@@ -155,12 +169,12 @@ function openProductSheet(p, onUse, opts = {}) {
       secHead('Einstellungen'), h('div', { class: 'ln' },
         lrow({}, h('span', { class: 'tx', text: 'Eine Portion' }), portion, h('span', { class: 'dim', text: 'g' })),
         lrow({ class: 'lr col' }, h('span', { class: 'tx', text: 'Mein Standard für' }), alias)),
-      h('div', { class: 'pdacts' }, saved() ? null : saveBtn, del), status)]);
+      h('div', { class: 'pdacts' }, del), status)]);
   return back;
 }
 function foodFromProduct(p, g) {
   const src = p.src === 'BLS' ? (p.bls || p.name) : p.src === 'OFF' ? `${p.brand ? p.brand + ', ' : ''}Open Food Facts` : p.brand ? `${p.brand}, eigenes Produkt` : 'Eigenes Produkt';
-  return { name: p.name, amt: `${fmtInt(g)} g`, gr: g, v: p.v, src, portion: p.portion || 100, piece: p.portion || 100, my: p.id || null };
+  return { name: p.name, amt: `${fmtInt(g)} g`, gr: g, v: p.v, src, portion: p.portion || 100, piece: p.portion || 100, my: p.id && isStd(myFoods.find(x => x.id === p.id)) ? p.id : null, t: Date.now() };
 }
 
 /* ---- Lebensmittel selbst suchen ---- */
@@ -185,7 +199,7 @@ function foodSearch(q) {
   const out = [], seen = new Set(), seenBls = new Set();
   const push = (x) => { const k = norm(x.name), kb = x.bls ? norm(x.bls) : ''; if (seen.has(k) || (kb && seenBls.has(kb) && !x.mine)) return; seen.add(k); if (kb) seenBls.add(kb); out.push(x); };
   const cand = [];
-  for (const p of myFoods) if (p.v && has(`${p.name} ${p.brand || ''} ${p.alias || ''}`)) cand.push([{ ...p, mine: true }, score(p.name + ' ' + (p.alias || ''), '', true)]);
+  for (const p of stdFoods()) if (p.v && has(`${p.name} ${p.brand || ''} ${p.alias || ''}`)) cand.push([{ ...p, mine: true }, score(p.name + ' ' + (p.alias || ''), '', true)]);
   for (const [al, bls, portion, piece, v] of window.DIARY_FOODS || []) if (has(al.replace(/\|/g, ' ') + ' ' + bls)) { const nm = deUml(al.split('|').find(a => has(a)) || al.split('|')[0]); cand.push([{ name: cap(nm), bls, v, portion, src: 'BLS' }, score(nm, bls) - 0.3]); }
   for (const [k, v] of Object.entries(window.NUTRI || {})) { const ds = (window.NUTRI_DESC || {})[k] || ''; if (has(k + ' ' + ds)) { const b = baseByKey.get(k); const nm = b ? b.name : cap(k); cand.push([{ name: nm, bls: ds, v, portion: PIECE[k] || 100, src: 'BLS' }, score(nm, ds) - 0.3]); } }
   if (blsAll) for (const [n, v] of blsAll) if (has(n) && !isComposite(n)) cand.push([{ name: n, bls: n, v, portion: 100, src: 'BLS' }, score(n, '')]);
@@ -205,7 +219,7 @@ function searchFlow(onUse0, q0) {
   loadBls().catch(() => { });
   let backS = null; const onUse = onUse0 ? f => { if (backS) backS(); onUse0(f); } : null;
   const q = h('input', { class: 'scannum', placeholder: 'Lebensmittel oder Produkt', enterkeyhint: 'search', autocomplete: 'off' });
-  const res = h('div', { class: 'ln sep' }), more = h('div', { class: 'ln sep' });
+  const res = h('div', { class: 'ln sep' }), more = h('div', { class: 'offmore' });
   const row = x => lrow({ class: 'lr tap', onclick: () => openProductSheet({ ...x }, onUse, { autoSave: !!(x.src === 'OFF') }) },
     h('span', { class: 'tx' }, h('span', { text: x.name }), x.bls && norm(x.bls) !== norm(x.name) ? h('span', { class: 'desc', text: x.bls }) : null), h('span', { class: 'n', text: x.mine ? (x.brand || 'Meins') : x.brand || `${fmtInt(x.v[0])} kcal` }), h('span', { class: 'chev', text: '›' }));
   let t = 0;
@@ -222,31 +236,35 @@ function searchFlow(onUse0, q0) {
     const rows = r.map(row); if (ai) rows.splice(Math.min(6, rows.length), 0, aiRow()); res.replaceChildren(...rows, ...(!r.length && ok && !ai ? [lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Probier die Markensuche oder leg es selbst an.' }))] : [])); };
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 180); });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { q.blur(); run(); } });
-  const offRow = lrow({ class: 'lr tap', onclick: async () => {
-    if (q.value.trim().length < 2) return toast('Erst oben etwas eintippen');
-    more.replaceChildren(lrow({}, h('span', { class: 'tx dim', text: 'Suche bei Open Food Facts …' })));
-    try { const r = await offSearch(q.value.trim()); more.replaceChildren(...(r.length ? r.map(row) : [lrow({}, h('span', { class: 'tx dim', text: 'Kein Markenprodukt gefunden.' }))])); }
-    catch (e) { more.replaceChildren(lrow({}, h('span', { class: 'tx dim', text: 'Open Food Facts gerade nicht erreichbar.' }))); }
-  } }, h('span', { class: 'tx', text: 'Markenprodukte suchen' }), h('span', { class: 'chev', text: '›' }));
+  // Supermarkt-Produkte (Open Food Facts, Millionen Packungen) kommen von selbst dazu, sobald eine Sekunde nichts getippt wird
+  const offCache = new Map(); let offT = 0, offQ = '';
+  const loadOff = async () => {
+    const w = q.value.trim(); if (w.length < 3 || w === offQ) return; offQ = w;
+    if (!offCache.has(w)) more.replaceChildren(h('div', { class: 'ln' }, lrow({}, h('span', { class: 'tx dim', text: 'Suche im Supermarkt …' }))));
+    try { const r = offCache.get(w) || await offSearch(w); offCache.set(w, r); if (q.value.trim() !== w) return;
+      more.replaceChildren(...(r.length ? [h('div', { class: 'sh' }, h('span', { class: 'st', text: 'Aus dem Supermarkt' })), h('div', { class: 'ln sep' }, ...r.map(row))] : [])); }
+    catch (e) { offQ = ''; more.replaceChildren(); }
+  };
+  q.addEventListener('input', () => { clearTimeout(offT); offT = setTimeout(loadOff, 1000); });
   backS = subSheet('Lebensmittel suchen', [h('div', { class: 'ln' }, lrow({ class: 'lr' }, q)), res, more,
-    h('div', { class: 'ln srchmore' }, offRow,
+    h('div', { class: 'ln srchmore' },
       lrow({ class: 'lr tap', onclick: () => scanFlow(onUse) }, h('span', { class: 'tx', text: 'Strichcode scannen' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => photoFlow(onUse) }, h('span', { class: 'tx', text: 'Nährwerte fotografieren' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => openProductSheet({ name: cap(q.value.trim()), src: 'Eigen' }, onUse, { edit: true }) }, h('span', { class: 'tx', text: 'Selbst anlegen' }), h('span', { class: 'chev', text: '›' })))]);
-  if (q0) { q.value = q0; run(); loadBls().then(run, () => { }); } else setTimeout(() => q.focus(), 60);
+  if (q0) { q.value = q0; run(); loadBls().then(run, () => { }); offT = setTimeout(loadOff, 300); } else setTimeout(() => q.focus(), 60);
 }
 // Ganzer Ablauf: scannen → nachschlagen → Produktfenster
-function scanFlow(onUse) {
+function scanFlow(onUse, opts = {}) {
   openScanner(async code => {
-    const known = myFoods.find(x => x.code === code); if (known) return openProductSheet({ ...known }, onUse);
+    const known = myFoods.find(x => x.code === code); if (known) return openProductSheet({ ...known }, onUse, opts);
     toast('Suche das Produkt …');
     let p = null; try { p = await offProduct(code); } catch (e) { toast('Open Food Facts gerade nicht erreichbar'); return; }
-    if (!p) { toast('Produkt nicht gefunden. Fotografier die Nährwerttabelle.'); return photoFlow(onUse, { code }); }
-    if (!p.v) { toast('Zu diesem Produkt fehlen Nährwerte. Fotografier die Nährwerttabelle.'); return photoFlow(onUse, { code, name: p.name, brand: p.brand }); }
-    openProductSheet(p, onUse);
+    if (!p) { toast('Produkt nicht gefunden. Fotografier die Nährwerttabelle.'); return photoFlow(onUse, { code }, opts); }
+    if (!p.v) { toast('Zu diesem Produkt fehlen Nährwerte. Fotografier die Nährwerttabelle.'); return photoFlow(onUse, { code, name: p.name, brand: p.brand }, opts); }
+    openProductSheet(p, onUse, opts);
   });
 }
-function photoFlow(onUse, base = {}) {
+function photoFlow(onUse, base = {}, opts = {}) {
   const file = h('input', { type: 'file', accept: 'image/*' }); file.style.display = 'none'; document.body.appendChild(file);
   file.addEventListener('change', async () => {
     const f = file.files[0]; file.remove(); if (!f) return;
@@ -255,7 +273,7 @@ function photoFlow(onUse, base = {}) {
       const p = await labelFromPhoto(f);
       if (!p) return toast('Auf dem Foto war keine Nährwerttabelle zu lesen. Nochmal gerade und näher versuchen.');
       if (base.code) p.code = base.code; if (base.name && (!p.name || p.name === 'Produkt')) p.name = base.name; if (base.brand && !p.brand) p.brand = base.brand;
-      openProductSheet(p, onUse);
+      openProductSheet(p, onUse, opts);
     } catch (e) { toast(e.message || 'Konnte das Foto nicht lesen'); }
   });
   file.click();
@@ -264,7 +282,7 @@ function photoFlow(onUse, base = {}) {
 /* ---- Erkennung: eigene Produkte zuerst ---- */
 function myFoodIndex() {
   const m = new Map();
-  for (const p of myFoods) {
+  for (const p of stdFoods()) {
     const keys = [p.name, p.brand ? p.brand + ' ' + p.name : '', ...(p.alias || '').split(/[,;]/)].map(x => norm(String(x || '').replace(/[-–/]/g, ' '))).filter(x => x.length >= 2);
     for (const k of keys) if (!m.has(k)) m.set(k, p);
   }
@@ -272,7 +290,7 @@ function myFoodIndex() {
 }
 function mineF(p) { return { name: p.name, src: p.brand ? `${p.brand}, eigenes Produkt` : 'Eigenes Produkt', v: p.v, portion: p.portion || 100, piece: p.portion || 100 }; }
 function findMine(words) {
-  if (!myFoods.length) return null; const m = myFoodIndex();
+  if (!stdFoods().length) return null; const m = myFoodIndex(), myFoods = stdFoods();
   for (let n = Math.min(5, words.length); n >= 1; n--) for (let s = 0; s + n <= words.length; s++) {
     const p = m.get(words.slice(s, s + n).join(' '));
     if (p && p.v) return { s, n, f: mineF(p) };
@@ -292,13 +310,13 @@ function findMine(words) {
   }
   return null;
 }
-function myFoodsContext() { return myFoods.length ? 'Eigene Standard-Produkte (sagt die Person ein Wort aus „Standard für“ oder etwas Passendes, genau dieses Produkt mit diesem Namen nehmen; Portion in g): ' + myFoods.slice(0, 60).map(p => `${p.name}${p.brand ? ' (' + p.brand + ')' : ''}${p.alias ? ' [Standard für: ' + p.alias + ']' : ''}${p.portion ? ' ' + p.portion + ' g' : ''}`).join('; ') : ''; }
+function myFoodsContext() { const myFoods = stdFoods(); return myFoods.length ? 'Eigene Standard-Produkte (sagt die Person ein Wort aus „Standard für“ oder etwas Passendes, genau dieses Produkt mit diesem Namen nehmen; Portion in g): ' + myFoods.slice(0, 60).map(p => `${p.name}${p.brand ? ' (' + p.brand + ')' : ''}${p.alias ? ' [Standard für: ' + p.alias + ']' : ''}${p.portion ? ' ' + p.portion + ' g' : ''}`).join('; ') : ''; }
 
 /* ---- Einstellungen > Meine Lebensmittel ---- */
 function myFoodsPage(note) {
-  const list = myFoods.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+  const list = stdFoods().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   const re = () => refreshSet();
-  return [note('Produkte, die du immer zu Hause hast. Strichcode scannen oder die Nährwerttabelle fotografieren, dann bei „Mein Standard für“ eintragen, wie du es nennst (z. B. Skyr). Sagst du beim Eintragen „Skyr“, nimmt die App genau dieses Produkt.'),
+  return [note('Sagst du beim Eintragen den Namen oder „Mein Standard für“, nimmt die App genau dieses Produkt.'),
     h('div', { class: 'ln' },
       lrow({ class: 'lr tap', onclick: () => scanFlow(null) }, h('span', { class: 'tx', text: 'Strichcode scannen' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => photoFlow(null) }, h('span', { class: 'tx', text: 'Nährwerttabelle fotografieren' }), h('span', { class: 'chev', text: '›' })),
