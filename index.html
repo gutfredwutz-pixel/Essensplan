@@ -2803,6 +2803,15 @@ html #sheet .dy .dyt.unk .dyta{color:#F2F2F4}
 .fd .fddel{display:block;width:100%;margin:14px 0 30px;border:0;background:none;color:#FF453A;font:inherit;font-size:16px;font-weight:600;padding:12px;cursor:pointer}
 .pd .pdtop{display:flex;align-items:center;gap:8px}
 .pd .pdtop .pdname{flex:1;min-width:0}
+
+/* Start (Jakob, 6. Dez. 2026): antippbare Kacheln mit ganz dünner weißer Umrandung statt Plus-Zeichen, wirkt leicht haptisch */
+html .sqb.otl{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.06)!important;border:0!important}
+@media (max-resolution:1.5dppx){html .sqb.otl{box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.06)!important}}
+html .sqb.otl:active{transform:scale(.98);background:#242426}
+html .stile .sv.n{color:#F2F2F4}
+html .stile.well{align-items:center}
+html .stile.well .wtx{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex:1}
+html .stile.well .wtx .sv{text-align:left!important;margin:0!important;width:auto!important;flex:none}
 </style>
 </head>
 <body data-tab="start">

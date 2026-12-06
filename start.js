@@ -467,9 +467,9 @@ function kcalRing() {
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
   // Jakob (3. Dez. 2026, spät): im Kreis nur noch die Kalorien, eintragen geht über das Plus oben. Kreis = Essen eintragen, Makros = Nährwerte des Tages
-  return [h('div', { class: 'skcal sqb' },
+  return [h('div', { class: 'skcal sqb otl' },
     h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'krl krm' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
-    h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', 'lg'), mac(2, 'Fett', 'lg'), mac(3, 'Kohlenh.', 'lg')))];
+    h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', 'lg'), mac(2, 'Fett', 'lg'), mac(3, 'Carbs', 'lg')))];
 }
 // Überschrift mit weißem Kreis und schwarzem Plus rechts = eintragen (Jakob, Dez. 2026)
 const PLUS_SVG = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';
@@ -482,7 +482,8 @@ const WELL_SVG = '<svg class="wico" viewBox="0 0 24 24"><circle cx="12" cy="8" r
 function dayLines() {
   const t = today(), s = sleepOf(t), m = sleepMinutes(s), tm = trainMin(t);
   const short = mm => mm < 60 ? `${mm} min` : `${Math.floor(mm / 60)} h ${pad(mm % 60)}`;
-  const tile = (lbl, v, foot, fn) => h('div', { class: 'stile sqb', onclick: fn }, plusDot(),
+  // Kacheln als Knöpfe mit feiner weißer Umrandung statt Plus-Zeichen (Jakob, 6. Dez. 2026); leer = 0 h
+  const tile = (lbl, v, foot, fn) => h('div', { class: 'stile sqb otl', onclick: fn },
     h('span', { class: 'stl1', text: lbl }), h('span', { class: v ? 'sv' : 'sv n', text: v || '–' }), foot);
   const bar = pct => h('div', { class: 'stl' }, pct ? h('i', { style: `left:0;width:${Math.min(100, pct)}%` }) : null);
   // Gewicht: Wert von heute, sonst der letzte (grau); darunter die Veränderung zur Woche davor
@@ -493,11 +494,11 @@ function dayLines() {
   if (lw && lw.date !== t) wTile.querySelector('.sv').classList.add('old');
   const j = typeof journalOf === 'function' ? journalOf(t) : null, bt = typeof befindenTxt === 'function' ? befindenTxt(j) : '';
   return [h('div', { class: 'sday' },
-    tile('Schlaf', m != null ? short(m) : '', bar(m != null ? m / 480 * 100 : 0), () => openSleep()),
-    tile('Training', tm ? short(tm) : '', bar(tm / 60 * 100), () => openTraining()),
+    tile('Schlaf', m != null ? short(m) : '0 h', bar(m != null ? m / 480 * 100 : 0), () => openSleep()),
+    tile('Training', tm ? short(tm) : '0 h', bar(tm / 60 * 100), () => openTraining()),
     wTile),
-    h('div', { class: 'stile sqb wide well', onclick: () => openBefinden(t) }, svgEl(WELL_SVG),
-      h('div', { class: 'wtx' }, h('span', { class: 'sv', text: 'Wellbeing' }), h('span', { class: 'stl1', text: bt ? bt.split(', ').slice(0, 2).join(', ') : 'Stimmung, Energie, Haut' })), plusDot())];
+    h('div', { class: 'stile sqb otl wide well', onclick: () => openBefinden(t) }, svgEl(WELL_SVG),
+      h('div', { class: 'wtx' }, h('span', { class: 'sv', text: 'Wellbeing' })))];
 }
 // Persönliches: Menü mit Gewicht, Befinden; Unterseiten führen per Wischen zurück hierher
 function openPersonal() {
@@ -564,6 +565,8 @@ function quickAdd() {
 }
 function headPlus() {
   if (tab === 'todo') return openNew('todo', planSub === 'cal' && calSel ? calSel : undefined);
+  // Start: Plus nur noch für ein neues To-do (Jakob, 6. Dez. 2026); Essen, Schlaf, Training, Gewicht über die Kacheln
+  if (tab === 'start') return openNew('todo');
   quickAdd();
 }
 // Seiten in graue Kästen gliedern wie Start (Jakob, 3. Dez. 2026): ab jeder Überschrift bis zur nächsten ein Kasten.
