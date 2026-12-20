@@ -46,14 +46,33 @@ async function getMic() {
   MIC = await navigator.mediaDevices.getUserMedia({ audio: true }); return MIC;
 }
 function releaseMic() { clearTimeout(micT); if (MIC) MIC.getAudioTracks().forEach(t => t.enabled = false); micT = setTimeout(() => { if (MIC) MIC.getTracks().forEach(t => t.stop()); MIC = null; }, 180000); }
+// Haptik (Jakob, 20. Dez. 2026): iOS-Safari kennt navigator.vibrate nicht. Ab iOS 18 gibt das Antippen eines
+// Schalters (<input type=checkbox switch>) über sein Label ein kurzes Tippen der Taptic Engine; das nutzen wir unsichtbar.
+let _hapL = null;
+function haptic() {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(8); return; }
+    if (!_hapL) {
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.id = 'hapsw'; i.tabIndex = -1;
+      i.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';
+      _hapL = document.createElement('label'); _hapL.htmlFor = 'hapsw'; _hapL.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';
+      const stop = e => e.stopPropagation(); i.addEventListener('click', stop); _hapL.addEventListener('click', stop);
+      document.body.append(i, _hapL);
+    }
+    _hapL.click();
+  } catch (e) { }
+}
+// Kurzes Tippen bei den wichtigen Knöpfen (Reiter, Kästen, Plus, Haken, Auswahl)
+const HAP_SEL = '.tabs button, .sqb, #tadd, .pluc, .kringw, .smacs, .cb, .tcb, .nwopts button, .seg button, .rcat, .rtile, .wktile, .qb, .tpl, .dyt, .act, .wbtn, .sladdb, .stog, .tcfil button';
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest(HAP_SEL); if (t && !t.closest('#hapsw')) haptic(); }, true);
 // Lang drücken (Jakob, Dez. 2026): kurzes Menü mit den häufigsten Aktionen. Ein danach folgender Tipp wird geschluckt.
 function onLong(el, fn) {
   let t = 0, x0 = 0, y0 = 0, fired = false;
-  const go = (x, y) => { fired = false; x0 = x; y0 = y; clearTimeout(t); t = setTimeout(() => { fired = true; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } fn(); }, 450); };
+  const go = (x, y) => { fired = false; x0 = x; y0 = y; clearTimeout(t); t = setTimeout(() => { fired = true; haptic(); fn(); }, 450); };
   const mv = (x, y) => { if (Math.abs(x - x0) > 8 || Math.abs(y - y0) > 8) clearTimeout(t); };
   el.addEventListener('touchstart', e => go(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
   el.addEventListener('touchmove', e => mv(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  el.addEventListener('touchend', e => { clearTimeout(t); if (fired) { e.preventDefault(); } }, { passive: false });
+  el.addEventListener('touchend', e => { clearTimeout(t); if (fired) { e.preventDefault(); setTimeout(() => { fired = false; }, 350); } }, { passive: false });
   el.addEventListener('touchcancel', () => clearTimeout(t));
   el.addEventListener('contextmenu', e => { e.preventDefault(); if (!fired) { fired = true; fn(); } });
   el.addEventListener('click', e => { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -1193,7 +1212,7 @@ function makeSwipe(wrap, row, onTap, onDelete, onLongPress) {
     wrap.classList.toggle('far', dx > wrap.offsetWidth * 0.6);
   };
   wrap._set = set;
-  const start = (x, y, target) => { if (target.closest('.cb,.note-line,input')) return false; sx = x; sy = y; t0 = Date.now(); mode = 0; base = dx; lp = false; clearTimeout(lpT); if (onLongPress) lpT = setTimeout(() => { if (mode === 0 && !dx) { lp = true; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } onLongPress(); } }, 450); return true; };
+  const start = (x, y, target) => { if (target.closest('.cb,.note-line,input')) return false; sx = x; sy = y; t0 = Date.now(); mode = 0; base = dx; lp = false; clearTimeout(lpT); if (onLongPress) lpT = setTimeout(() => { if (mode === 0 && !dx) { lp = true; haptic(); onLongPress(); } }, 450); return true; };
   const move = (x, y, ev) => {
     const mx = sx - x, my = y - sy;
     if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(lpT);

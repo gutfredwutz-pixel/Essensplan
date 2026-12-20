@@ -794,12 +794,17 @@ function openDiary(name, ds, back) {
   const gTxt = f => f.gr ? `${fmtInt(f.gr)} g` : (f.amt || '');
   const drawList = () => {
     listBox.className = e.foods.length ? 'dyfoods' : 'hidden';
-    listBox.replaceChildren(...(e.foods.length ? [h('div', { class: 'dyhd', text: 'Gegessen' })] : []), ...e.foods.map(f =>
-      h('div', { class: 'dyt' + (f.unknown ? ' unk' : '') + (f.q ? ' ask' : ''), onclick: () => openFood(f) },
+    listBox.replaceChildren(...(e.foods.length ? [h('div', { class: 'dyhd', text: 'Gegessen' })] : []), ...e.foods.map(f => {
+      // Lang drücken (Jakob, 20. Dez. 2026): Kachel zeigt rechts „Löschen“; Antippen woanders bricht ab
+      const tile = h('div', { class: 'dyt' + (f.unknown ? ' unk' : '') + (f.q ? ' ask' : ''), onclick: () => tile.classList.contains('del') ? drawList() : openFood(f) },
         h('span', { class: 'dytn', text: f.name }), f.my ? h('span', { class: 'dytc' }, svgEl(CROWN_SVG)) : null,
         h('span', { class: 'dyta', text: f.unknown ? 'Nicht gefunden' : gTxt(f) }),
         f.unknown ? null : h('span', { class: 'dytk', text: f.v && f.gr ? fmtInt(kcalOf(f)) + ' kcal' : '' }),
-        h('span', { class: 'chev', text: '›' }))));
+        h('span', { class: 'chev', text: '›' }),
+        h('button', { class: 'dytdel', 'aria-label': f.name + ' löschen', onclick: ev => { ev.stopPropagation(); haptic(); const i = e.foods.indexOf(f); if (i >= 0) e.foods.splice(i, 1); drawList(); changed(); toast(f.name + ' gelöscht'); } }, 'Löschen'));
+      onLong(tile, () => { listBox.querySelectorAll('.dyt.del').forEach(x => x.classList.remove('del')); tile.classList.add('del'); });
+      return tile;
+    }));
   };
   // ---- Ein Lebensmittel im Detail: Menge, Nährwerte (Stift = selbst ändern), Krone = Standard-Produkt, Packung, Alternativen ----
   const NUT_MAIN = [[0, 'Kalorien', 'kcal'], [1, 'Eiweiß', 'g'], [2, 'Fett', 'g'], [6, 'davon gesättigt', 'g'], [3, 'Kohlenhydrate', 'g'], [5, 'davon Zucker', 'g'], [4, 'Ballaststoffe', 'g'], [7, 'Salz', 'g']];

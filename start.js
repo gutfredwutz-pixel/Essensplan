@@ -143,7 +143,7 @@ function dragRow(row, onMenu, onOrder) {
   let t = 0, x0 = 0, y0 = 0, held = false, moved = false, rows = [], from = 0, to = 0, hgt = 0;
   const sibs = () => [...row.parentElement.children].filter(c => c.dataset.tid && c.classList.contains('done') === row.classList.contains('done'));
   const start = () => {
-    held = true; moved = false; try { navigator.vibrate && navigator.vibrate(8); } catch (e) { }
+    held = true; moved = false; haptic();
     rows = sibs(); from = to = rows.indexOf(row); hgt = row.getBoundingClientRect().height;
     row.classList.add('lift'); rows.forEach(r => { if (r !== row) r.classList.add('shift'); });
   };
@@ -467,9 +467,12 @@ function kcalRing() {
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac' }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
   // Jakob (3. Dez. 2026, spät): im Kreis nur noch die Kalorien, eintragen geht über das Plus oben. Kreis = Essen eintragen, Makros = Nährwerte des Tages
-  return [h('div', { class: 'skcal sqb otl' },
-    h('div', { class: 'kringw', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'krl krm' }, h('b', { text: de(k) }), h('span', { text: 'kcal' })))),
-    h('div', { class: 'smacs', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', 'lg'), mac(2, 'Fett', 'lg'), mac(3, 'Carbs', 'lg')))];
+  // Jakob (20. Dez. 2026): Eintragen muss man sehen = weißer Plus-Kreis am Ring; Nährwerte rechts mit › öffnen die Tagesübersicht
+  return [h('div', { class: 'skcal sqb otl nopress' },
+    h('div', { class: 'kringw', role: 'button', 'aria-label': 'Essen eintragen', onclick: () => openDiary(me(), t, render) }, svg, h('div', { class: 'kringc' }, h('div', { class: 'krl krm' }, h('b', { text: de(k) }), h('span', { text: 'kcal' }))),
+      h('span', { class: 'pluc kplus' }, svgEl(PLUS_SVG))),
+    h('div', { class: 'smacs', role: 'button', 'aria-label': 'Nährwerte von heute', onclick: () => openDayNut(0) }, mac(1, 'Eiweiß', 'lg'), mac(2, 'Fett', 'lg'), mac(3, 'Carbs', 'lg')),
+    h('span', { class: 'chev kchev', text: '›' }))];
 }
 // Überschrift mit weißem Kreis und schwarzem Plus rechts = eintragen (Jakob, Dez. 2026)
 const PLUS_SVG = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';

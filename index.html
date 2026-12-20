@@ -2836,6 +2836,42 @@ html .sqb.otl.nopress:active{transform:none;background:linear-gradient(180deg,#2
 .rcat2 .rci{width:26px;height:26px;fill:none;stroke:#ff8db6;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .rcat2 .rcn{font-size:16px;font-weight:600;line-height:1.2;margin-top:auto}
 .rcat2 .rcc{position:absolute;top:14px;right:14px;color:#8E8E93;font-size:14px;font-weight:500}
+
+/* ===== Clean mit Verlauf und Haptik (Jakob, 20. Dez. 2026: „das Grau sieht billig aus“) =====
+   Flächen statt flachem #1C1C1E: leichter Verlauf von oben nach unten, feine helle Kante oben, weicher Schatten,
+   keine weißen Umrandungen mehr. Antippen: minimal kleiner und heller, dazu kurzes Tippen der Taptic Engine (haptic() in app.js). */
+html,html.dark{--sf:linear-gradient(180deg,#252528 0%,#1A1A1C 60%,#161618 100%);--sf2:linear-gradient(180deg,#333337 0%,#28282B 100%);
+ --sfe:inset 0 1px 0 rgba(255,255,255,.075),inset 0 0 0 .5px rgba(255,255,255,.04),0 10px 26px rgba(0,0,0,.45)}
+html body :is(.sqb,.sqb.otl,.gbox,#sheet .gbox,#sheet .fsec,#sheet .dy .dyt,#sheet .nbox,#sheet .qbox,#sheet .rview .rsec,#sheet .sl .slgrp,#sheet .dy .dygrp:not(.dyadd),#sheet .dy .dysum,#sheet label.nwsec,#sheet .nwsec.nwfold,#sheet .nwsec.nwrow,#sheet .greytxt,#sheet .dy .dybigwrap,.cday,.wkbar,.rtile,.qb,.dy .tpl,#sheet .links button,#sheet .btn:not(.danger):not(.p),.rcat:not(.on),.wktile:not(.on),.tcfil button:not(.on),.nwopts button:not(.on),.nwopts .nwdate:not(.on)){
+ background:var(--sf)!important;border:0!important;box-shadow:var(--sfe)!important;background-clip:border-box!important}
+/* Knöpfe in Kästen eine Stufe heller */
+html body :is(.gbox,.sqb,#sheet .gbox,#sheet label.nwsec,#sheet .nwsec.nwfold,#sheet .nwsec.nwrow) :is(.nwopts button:not(.on),.nwopts .nwdate:not(.on),.stog,.gbtn){background:var(--sf2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}
+/* Innen liegende Listen bleiben durchsichtig */
+html body #sheet .gbox>.ln,html body .gbox .ln{background:none!important;box-shadow:none!important}
+/* Leiste unten im selben Stil */
+html body .tabs,html body.dark .tabs{background:linear-gradient(180deg,#26262A 0%,#18181A 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.8),0 0 0 1px #000!important}
+/* Antippen: kurz kleiner und heller, federnd */
+html body :is(.sqb,.cday,.wkbar,.rtile,.qb,.dy .tpl,.rcat,.wktile,.tcfil button,.nwopts button,#sheet .dy .dyt,#sheet .links button,#sheet .btn,.kringw,.smacs){transition:transform .18s cubic-bezier(.3,.7,.4,1.4),filter .15s!important}
+html body :is(.sqb,.cday,.wkbar,.rtile,.qb,.dy .tpl,.rcat,.wktile,.tcfil button,.nwopts button,#sheet .dy .dyt,#sheet .links button,#sheet .btn):active{transform:scale(.975)!important;filter:brightness(1.18)}
+html body .sqb.nopress:active{transform:none!important;filter:none}
+/* Start: Kalorien-Kasten. Ring = eintragen (Plus-Kreis unten rechts am Ring), Nährwerte = Tagesübersicht (› rechts) */
+html body .startc .skcal.sqb.otl{position:relative;padding-right:36px!important}
+html body .startc .kringw .kplus{position:absolute;right:2px;bottom:2px;width:32px;height:32px;box-shadow:0 0 0 4px #1A1A1C,0 4px 10px rgba(0,0,0,.5)}
+html body .startc .kringw .kplus svg{width:17px;height:17px}
+html body .startc .kringw:active{transform:scale(.95)!important;opacity:1;filter:brightness(1.15)}
+html body .startc .smacs{flex:1;min-width:0;cursor:pointer;border-radius:12px}
+html body .startc .smacs:active{transform:scale(.98)!important;opacity:1;filter:brightness(1.2)}
+html body .startc .kchev{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;color:#8E8E93;pointer-events:none}
+/* Gegessen: lang drücken zeigt „Löschen“ */
+html #sheet .dy .dytdel{display:none;border:0;border-radius:10px;background:#FF453A;color:#fff;font:inherit;font-size:15px;font-weight:650;padding:8px 14px;margin:-4px 0 -4px 4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html #sheet .dy .dyt.del .dytdel{display:block;animation:dytin .18s ease-out}
+html #sheet .dy .dyt.del .chev,html #sheet .dy .dyt.del .dytk{display:none}
+html #sheet .dy .dyt.del{box-shadow:var(--sfe),inset 0 0 0 1px rgba(255,69,58,.55)!important}
+@keyframes dytin{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+/* Lebensmittel-Suche: Suchfeld bleibt oben stehen */
+html body #sheet.srch .gbox:has(.scannum){position:sticky;top:22px;z-index:5}
+html body #sheet.srch .gbox:has(.scannum)::before{content:'';position:absolute;left:-20px;right:-20px;bottom:100%;height:10px;background:#000}
+html body #sheet.srch .gbox:has(.scannum)::after{content:'';position:absolute;left:-20px;right:-20px;top:100%;height:10px;background:linear-gradient(#000,rgba(0,0,0,0))}
 </style>
 </head>
 <body data-tab="start">

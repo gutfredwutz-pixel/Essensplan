@@ -233,7 +233,7 @@ function searchFlow(onUse0, q0) {
     } catch (e) { toast('KI gerade nicht erreichbar'); }
   } }, h('span', { class: 'tx', text: `„${q.value.trim()}“ von der KI bestimmen lassen` }), h('span', { class: 'chev', text: '›' }));
   const run = () => { const r = foodSearch(q.value), ok = q.value.trim().length >= 2, ai = ok && typeof aiCall === 'function' && aiState !== false;
-    const rows = r.map(row); if (ai) rows.splice(Math.min(6, rows.length), 0, aiRow()); res.replaceChildren(...rows, ...(!r.length && ok && !ai ? [lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Probier die Markensuche oder leg es selbst an.' }))] : [])); };
+    const rows = r.map(row); if (ai) rows.splice(Math.min(6, rows.length), 0, aiRow()); res.replaceChildren(...rows, ...(!r.length && ok && !ai ? [lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Probier die Markensuche oder leg es selbst an.' }))] : [])); const sh = $('#sheet'); if (sh && sh.classList.contains('srch')) sh.scrollTop = 0; };
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 180); });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { q.blur(); run(); } });
   // Supermarkt-Produkte (Open Food Facts, Millionen Packungen) kommen von selbst dazu, sobald eine Sekunde nichts getippt wird
@@ -251,6 +251,8 @@ function searchFlow(onUse0, q0) {
       lrow({ class: 'lr tap', onclick: () => scanFlow(onUse) }, h('span', { class: 'tx', text: 'Strichcode scannen' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => photoFlow(onUse) }, h('span', { class: 'tx', text: 'Nährwerte fotografieren' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => openProductSheet({ name: cap(q.value.trim()), src: 'Eigen' }, onUse, { edit: true }) }, h('span', { class: 'tx', text: 'Selbst anlegen' }), h('span', { class: 'chev', text: '›' })))]);
+  // Suchfeld bleibt oben stehen (Jakob, 20. Dez. 2026): feste Fensterhöhe, damit das Fenster beim Laden der Treffer nicht wächst und das Feld wegschiebt
+  $('#sheet').classList.add('fixh', 'srch');
   if (q0) { q.value = q0; run(); loadBls().then(run, () => { }); offT = setTimeout(loadOff, 300); } else setTimeout(() => q.focus(), 60);
 }
 // Ganzer Ablauf: scannen → nachschlagen → Produktfenster
