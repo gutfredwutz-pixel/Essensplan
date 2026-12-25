@@ -246,9 +246,10 @@ async function offSearch(q) {
   const k = norm(q); if (offMem.has(k)) return offMem.get(k);
   const get = async u => { const r = await fetch(u); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('OFF ' + r.status); return r.json(); };
   const F = 'code,product_name,product_name_de,brands,nutriments,serving_quantity', e = encodeURIComponent(q); let ps;
-  try { ps = (await get(`https://search.openfoodfacts.org/search?page_size=30&langs=de&fields=${F}&q=${e}`)).hits; }
+  try { ps = (await get(`https://search.openfoodfacts.org/search?page_size=50&langs=de&fields=${F}&q=${e}`)).hits; }
   catch (err) { ps = (await get(`https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=20&lc=de&cc=de&fields=${F}&search_terms=${e}`)).products; }
-  const br = b => String(Array.isArray(b) ? b[0] || '' : b || '').split(',')[0].trim(), seen = new Set();
+  // Die Suche liefert Marken als ['xx:tillman-s', 'xx:tillmanns']: Kürzel weg, lesbare Schreibweise bevorzugen
+  const br = b => { const l = (Array.isArray(b) ? b : String(b || '').split(',')).map(x => String(x).replace(/^[a-z]{2}:/, '').trim()).filter(Boolean), t = l.find(x => !x.includes('-')) || (l[0] || '').replace(/-s$/, '’s').replace(/-/g, ' '); return t === t.toLowerCase() ? t.replace(/(^|\s)\S/g, c => c.toUpperCase()) : t; }, seen = new Set();
   const r = (ps || []).filter(p => p.nutriments && +p.nutriments['energy-kcal_100g'] > 0 && (p.product_name_de || p.product_name)).map(p => ({ name: p.product_name_de || p.product_name, brand: br(p.brands), code: p.code, v: offVec(p.nutriments), portion: Math.round(+p.serving_quantity) || null, src: 'OFF' }))
     .filter(p => { const id = norm(p.brand + p.name) + Math.round(p.v[0]); if (seen.has(id)) return false; seen.add(id); return true; });
   offMem.set(k, r); return r;
