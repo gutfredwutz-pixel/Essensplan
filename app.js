@@ -37,15 +37,20 @@ function h(tag, props, ...kids) {
   for (const c of kids.flat()) { if (c == null || c === false) continue; el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); }
   return el;
 }
-// Mikrofon einmal anfragen und für die Sitzung wiederverwenden: iOS fragt bei Web-Apps sonst bei jeder Aufnahme neu.
-// Nach 3 Minuten ohne Aufnahme wird es freigegeben (sonst bleibt der Mikrofon-Punkt oben an).
-let MIC = null, micT = 0;
+// Mikrofon (Jakob, 24. Dez. 2026): direkt nach der Aufnahme ganz loslassen. Vorher blieb es 3 Minuten stummgeschaltet offen,
+// die Dynamic Island zeigte so lange „Aufnahme“ und man musste sie von Hand beenden.
+// Geht die App in den Hintergrund, endet eine laufende Aufnahme von selbst (Gesprochenes wird noch aufgeschrieben).
+let MIC = null; const micHide = new Set();
 async function getMic() {
-  clearTimeout(micT);
-  if (MIC && MIC.getAudioTracks().some(t => t.readyState === 'live')) { MIC.getAudioTracks().forEach(t => t.enabled = true); return MIC; }
-  MIC = await navigator.mediaDevices.getUserMedia({ audio: true }); return MIC;
+  if (MIC && MIC.getAudioTracks().some(t => t.readyState === 'live')) return MIC;
+  MIC = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (document.hidden) { releaseMic(); throw new Error('App im Hintergrund'); }
+  return MIC;
 }
-function releaseMic() { clearTimeout(micT); if (MIC) MIC.getAudioTracks().forEach(t => t.enabled = false); micT = setTimeout(() => { if (MIC) MIC.getTracks().forEach(t => t.stop()); MIC = null; }, 180000); }
+function releaseMic() { if (MIC) MIC.getTracks().forEach(t => t.stop()); MIC = null; }
+const micAway = () => { [...micHide].forEach(f => { try { f(); } catch (e) { } }); releaseMic(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) micAway(); });
+addEventListener('pagehide', micAway);
 // Haptik (Jakob, 20. Dez. 2026): iOS-Safari kennt navigator.vibrate nicht. Ab iOS 18 gibt das Antippen eines
 // Schalters (<input type=checkbox switch>) über sein Label ein kurzes Tippen der Taptic Engine; das nutzen wir unsichtbar.
 let _hapL = null;

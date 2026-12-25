@@ -65,7 +65,7 @@ function widgetScript(key) {
   const cfg = JSON.stringify({ url: CFG.url, anon: CFG.key, key });
   return `// Essensplan-Widget (Kalorien und To-dos von heute). Aus der App kopiert, nicht weitergeben.
 const CFG = ${cfg};
-const PINK = new Color('#ff7aa8'), GREY = new Color('#8E8E93'), DARK = new Color('#3A3A3C'), WHITE = Color.white();
+const PINK = new Color('#2CD3B0'), GREY = new Color('#8E8E93'), DARK = new Color('#3A3A3C'), WHITE = Color.white();
 const CAT = { privat: '#30D158', uni: '#FF9F0A', arbeit: '#BF5AF2' };
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());

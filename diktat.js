@@ -76,7 +76,7 @@ async function rtStart({ onText, onLevel }) {
    Bei jeder kurzen Sprechpause (spätestens nach gut 5 s) wird der Abschnitt abgeschnitten, sofort aufgeschrieben
    (ElevenLabs, sonst Whisper) und im Feld angezeigt, während die Aufnahme weiterläuft. So wächst der Text beim Sprechen.
    Ergebnis: { stop(): Promise<ganzer Text>, cancel() }. onText(text, wartet) bei jedem neuen Stück, onLevel(0..1) für die Anzeige. */
-async function dictStart({ onText, onLevel }) {
+async function dictStart({ onText, onLevel, onHide }) {
   if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('Aufnahme wird hier nicht unterstützt');
   const stream = await getMic();
   const AC = window.AudioContext || window.webkitAudioContext; let ac = null, an = null, buf = null;
@@ -130,9 +130,29 @@ async function dictStart({ onText, onLevel }) {
     if (seg.speech && ((quietT >= 500 && dur >= 1200) || (dur >= 5500 && quietT >= 120) || dur >= 12000)) cut(false);
     else if (!seg.speech && dur >= 8000) cut(false); // nur Stille: verwerfen und neu anfangen
   }, 60);
-  const finish = () => { closed = true; clearInterval(timer); try { ac && ac.close(); } catch (e) { } releaseMic(); if (onLevel) onLevel(0); };
+  if (onHide) micHide.add(onHide);
+  const finish = () => { closed = true; if (onHide) micHide.delete(onHide); clearInterval(timer); try { ac && ac.close(); } catch (e) { } releaseMic(); if (onLevel) onLevel(0); };
   return {
     stop: async () => { if (closed) return text(); if (seg && !seg.speech && Date.now() - seg.t0 > 400) seg.speech = true; cut(true); finish(); while (waits.size) await Promise.all([...waits]); return text(); },
     cancel: () => { dead = true; if (closed) return; finish(); for (const s of [seg]) if (s) { s.speech = false; try { s.r.stop(); } catch (e) { } } seg = null; parts.length = 0; },
   };
+}
+
+/* Notizfeld mit Mikrofon in einer Leiste (Wellbeing, 25. Dez. 2026): tippen = sprechen, nochmal tippen = fertig; Text erscheint beim Sprechen. */
+function dictBar(ta, onDone) {
+  let c = null, base = '', busy = false;
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; };
+  ta.addEventListener('input', grow); requestAnimationFrame(grow);
+  const b = h('button', { class: 'dbmic', type: 'button', 'aria-label': 'Einsprechen' }, ic('microphone'));
+  const bar = h('div', { class: 'dbar' }, ta, b);
+  const stop = async () => { const x = c; if (!x || busy) return; busy = true; b.classList.remove('rec'); b.classList.add('wait'); try { const t = x.stop ? await x.stop() : ''; if (t) { ta.value = [base, t].filter(Boolean).join(' '); grow(); } } finally { c = null; busy = false; b.classList.remove('wait'); b.style.removeProperty('--lv'); } onDone(); };
+  // Vor dem Antippen des Mikrofons das Feld nicht verlassen lassen, sonst speichert es und zeichnet das Fenster neu
+  b.addEventListener('pointerdown', e => e.preventDefault());
+  b.addEventListener('click', async () => {
+    if (busy) return; if (c) return stop();
+    base = ta.value.trim(); c = {}; b.classList.add('rec');
+    try { const x = await dictStart({ onText: t => { if (t) { ta.value = [base, t].filter(Boolean).join(' '); grow(); } }, onLevel: v => { if (!bar.isConnected) { const y = c; c = null; if (y && y.cancel) y.cancel(); return; } b.style.setProperty('--lv', v.toFixed(3)); }, onHide: () => stop() }); if (!c || !bar.isConnected) { x.cancel(); c = null; return; } c = x; }
+    catch (e) { c = null; b.classList.remove('rec'); toast('Kein Zugriff aufs Mikrofon'); }
+  });
+  return bar;
 }

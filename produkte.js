@@ -178,7 +178,36 @@ function foodFromProduct(p, g) {
 }
 
 /* ---- Lebensmittel selbst suchen ---- */
+// Andere Namen für dasselbe (Datenbank ist deutsch): Suche nimmt beide
+const FOOD_SYN = [[/spare ?-?ribs?|schalrippe\w*|baby ?back ?ribs?/, 'rippchen'], [/pulled pork/, 'schwein schulter'], [/pulled beef/, 'rind schulter'], [/chicken/, 'hahnchen'], [/\bbeef\b/, 'rind'], [/\bpork\b/, 'schwein'], [/\bturkey\b/, 'pute'], [/salmon/, 'lachs'], [/shrimps?|prawns?/, 'garnele'], [/\bfries\b/, 'pommes'], [/peanut ?butter/, 'erdnussbutter'], [/sweet ?potato(es)?/, 'susskartoffel'], [/cottage cheese/, 'huttenkase']];
+// Eine Suche für alles (Suchfenster und Details fanden früher Verschiedenes): genau, dann andere Namen, dann ohne Wortendungen
 function foodSearch(q) {
+  const out = foodSearch0(q); if (q.__tail || out.length >= 12) return out;
+  const n = norm(String(q)), more = [];
+  for (const [re, to] of FOOD_SYN) if (re.test(n)) more.push(n.replace(re, to));
+  if (out.length < 5) { const st = n.split(' ').filter(w => w.length >= 3).map(w => w.length > 4 ? w.replace(/(en|e|n|s)$/, '') : w).join(' '); if (st && st !== n) more.push(st); }
+  const seen = new Set(out.map(x => norm(x.bls || x.name)));
+  for (const m of more) for (const x of foodSearch0(m)) { const k = norm(x.bls || x.name); if (!seen.has(k)) { seen.add(k); out.push(x); } }
+  return out.slice(0, 40);
+}
+const macTxt = v => `${nf(v[2] || 0)} g Fett, ${nf(v[1] || 0)} g Eiweiß`;
+// Eine Zeile je Treffer, überall gleich: Name, genaue Beschreibung, Fett und Eiweiß, rechts Kalorien je 100 g
+function foodRow(x, onclick) {
+  const ds = [x.brand, x.bls && norm(x.bls) !== norm(x.name) ? x.bls : ''].filter(Boolean).join(', ');
+  return lrow({ class: 'lr tap frow2', onclick }, h('span', { class: 'tx' }, h('span', { text: x.name }), ds ? h('span', { class: 'desc', text: ds }) : null, h('span', { class: 'desc mac', text: macTxt(x.v) })),
+    h('span', { class: 'n' }, h('b', { text: fmtInt(x.v[0]) }), ' kcal'));
+}
+// Typische Sorten aus dem Supermarkt von der KI (Haiku, unter 0,1 Cent), wenn die Datenbank wenig hergibt. Ergebnis im Gerät gemerkt.
+const varCache = new Map();
+async function foodVariants(q) {
+  const k = norm(q); if (k.length < 3 || typeof aiCall !== 'function' || aiState === false) return [];
+  if (varCache.has(k)) return varCache.get(k);
+  const p = (async () => { await loadBls().catch(() => { }); const d = await aiCall('varianten', { text: q });
+    return ((d && d.foods) || []).filter(x => x && x.name && +x.kcal > 0 && +x.kcal < 950).slice(0, 6).map(x => ({ name: cap(x.name), v: aiFood({ ...x, eigeneWerte: true }, 100)[0].v, portion: Math.round(+x.grams) || 100, src: 'KI' })); })();
+  varCache.set(k, p); p.then(r => { if (!r.length) varCache.delete(k); }, () => varCache.delete(k));
+  return p;
+}
+function foodSearch0(q) {
   const words = norm(q).split(' ').filter(w => w.length >= 2); if (!words.length) return [];
   const has = t => { const k = norm(t); return words.every(w => k.includes(w)); };
   // Rangfolge (Jakob: „Lachs“ zeigte Fisch, Schweinelachs, Lachs im Blätterteig): Treffer im Namen vor Treffern nur in der Beschreibung,
@@ -206,47 +235,47 @@ function foodSearch(q) {
   cand.sort((a, b) => a[1] - b[1]).forEach(([x]) => push(x));
   // Nichts oder wenig gefunden bei einem zusammengesetzten Wort: hinteren Teil suchen (Brombeermarmelade → Marmelade)
   if (out.length < 3 && words.length === 1 && words[0].length >= 7 && !q.__tail) for (let k = 1; k <= words[0].length - 4; k++) {
-    const t = new String(words[0].slice(k)); t.__tail = 1; const r = foodSearch(t); if (r.length) { r.forEach(push); break; }
+    const t = new String(words[0].slice(k)); t.__tail = 1; const r = foodSearch0(t); if (r.length) { r.forEach(push); break; }
   }
   return out.slice(0, 40);
 }
+// Supermarkt-Produkte. Die alte Suchadresse von Open Food Facts gibt es seit Dez. 2026 nur noch mit Konto,
+// deshalb zuerst deren neuer Suchdienst, sonst die alte. Antwortet beides nicht: leere Liste, nie ein Fehler.
+const offMem = new Map();
 async function offSearch(q) {
-  const u = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=20&lc=de&cc=de&fields=code,product_name,product_name_de,brands,nutriments,serving_quantity&search_terms=' + encodeURIComponent(q);
-  const j = await (await fetch(u)).json();
-  return (j.products || []).filter(p => p.nutriments && p.nutriments['energy-kcal_100g'] != null).map(p => ({ name: p.product_name_de || p.product_name || 'Produkt', brand: (p.brands || '').split(',')[0].trim(), code: p.code, v: offVec(p.nutriments), portion: Math.round(+p.serving_quantity) || null, src: 'OFF' }));
+  const k = norm(q); if (offMem.has(k)) return offMem.get(k);
+  const get = async u => { const r = await fetch(u); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('OFF ' + r.status); return r.json(); };
+  const F = 'code,product_name,product_name_de,brands,nutriments,serving_quantity', e = encodeURIComponent(q); let ps;
+  try { ps = (await get(`https://search.openfoodfacts.org/search?page_size=30&langs=de&fields=${F}&q=${e}`)).hits; }
+  catch (err) { ps = (await get(`https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=20&lc=de&cc=de&fields=${F}&search_terms=${e}`)).products; }
+  const br = b => String(Array.isArray(b) ? b[0] || '' : b || '').split(',')[0].trim(), seen = new Set();
+  const r = (ps || []).filter(p => p.nutriments && +p.nutriments['energy-kcal_100g'] > 0 && (p.product_name_de || p.product_name)).map(p => ({ name: p.product_name_de || p.product_name, brand: br(p.brands), code: p.code, v: offVec(p.nutriments), portion: Math.round(+p.serving_quantity) || null, src: 'OFF' }))
+    .filter(p => { const id = norm(p.brand + p.name) + Math.round(p.v[0]); if (seen.has(id)) return false; seen.add(id); return true; });
+  offMem.set(k, r); return r;
 }
 function searchFlow(onUse0, q0) {
   loadBls().catch(() => { });
   let backS = null; const onUse = onUse0 ? f => { if (backS) backS(); onUse0(f); } : null;
   const q = h('input', { class: 'scannum', placeholder: 'Lebensmittel oder Produkt', enterkeyhint: 'search', autocomplete: 'off' });
-  const res = h('div', { class: 'ln sep' }), more = h('div', { class: 'offmore' });
-  const row = x => lrow({ class: 'lr tap', onclick: () => openProductSheet({ ...x }, onUse, { autoSave: !!(x.src === 'OFF') }) },
-    h('span', { class: 'tx' }, h('span', { text: x.name }), x.bls && norm(x.bls) !== norm(x.name) ? h('span', { class: 'desc', text: x.bls }) : null), h('span', { class: 'n', text: x.mine ? (x.brand || 'Meins') : x.brand || `${fmtInt(x.v[0])} kcal` }), h('span', { class: 'chev', text: '›' }));
+  const res = h('div', { class: 'ln sep' }), vars = h('div'), more = h('div', { class: 'offmore' });
+  const row = x => foodRow(x, () => openProductSheet({ ...x }, onUse, { autoSave: !!(x.src === 'OFF') }));
   let t = 0;
-  // KI schätzen: wie beim Diktieren, ähnlichster Datenbank-Eintrag mit angepassten Werten
-  const aiRow = () => lrow({ class: 'lr tap', onclick: async () => {
-    const word = q.value.trim(); if (word.length < 2) return;
-    toast('Frage die KI …');
-    try { await loadBls(); const d = await aiCall('diary', { text: '100 g ' + word, context: '' }); const x = d && (d.foods || [])[0]; if (!x) return toast('Die KI kennt das leider nicht');
-      const f = aiFood(x, 100)[0]; if (!f || !f.v) return toast('Die KI kennt das leider nicht');
-      openProductSheet({ name: cap(word), v: f.v, portion: Math.round(+x.grams) || 100, src: 'KI', bls: f.src }, onUse);
-    } catch (e) { toast('KI gerade nicht erreichbar'); }
-  } }, h('span', { class: 'tx', text: `„${q.value.trim()}“ von der KI bestimmen lassen` }), h('span', { class: 'chev', text: '›' }));
-  const run = () => { const r = foodSearch(q.value), ok = q.value.trim().length >= 2, ai = ok && typeof aiCall === 'function' && aiState !== false;
-    const rows = r.map(row); if (ai) rows.splice(Math.min(6, rows.length), 0, aiRow()); res.replaceChildren(...rows, ...(!r.length && ok && !ai ? [lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Probier die Markensuche oder leg es selbst an.' }))] : [])); const sh = $('#sheet'); if (sh && sh.classList.contains('srch')) sh.scrollTop = 0; };
+  const run = () => { const r = foodSearch(q.value); res.replaceChildren(...r.map(row)); const sh = $('#sheet'); if (sh && sh.classList.contains('srch')) sh.scrollTop = 0; };
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 180); });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { q.blur(); run(); } });
-  // Supermarkt-Produkte (Open Food Facts, Millionen Packungen) kommen von selbst dazu, sobald eine Sekunde nichts getippt wird
-  const offCache = new Map(); let offT = 0, offQ = '';
-  const loadOff = async () => {
+  // Typische Sorten (KI) und Packungen (Open Food Facts) kommen dazu, sobald kurz nichts getippt wird
+  let offT = 0, offQ = '';
+  const block = (title, r) => r.length ? [h('div', { class: 'sh' }, h('span', { class: 'st', text: title })), h('div', { class: 'ln sep' }, ...r.map(row))] : [];
+  const loadOff = () => {
     const w = q.value.trim(); if (w.length < 3 || w === offQ) return; offQ = w;
-    if (!offCache.has(w)) more.replaceChildren(h('div', { class: 'ln' }, lrow({}, h('span', { class: 'tx dim', text: 'Suche im Supermarkt …' }))));
-    try { const r = offCache.get(w) || await offSearch(w); offCache.set(w, r); if (q.value.trim() !== w) return;
-      more.replaceChildren(...(r.length ? [h('div', { class: 'sh' }, h('span', { class: 'st', text: 'Aus dem Supermarkt' })), h('div', { class: 'ln sep' }, ...r.map(row))] : [])); }
-    catch (e) { offQ = ''; more.replaceChildren(); }
+    const still = () => q.value.trim() === w; let wait = 2; vars.replaceChildren(h('div', { class: 'ln' }, lrow({}, h('span', { class: 'tx dim', text: 'Suche weitere Sorten …' })))); more.replaceChildren();
+    const done = (el, kids) => { wait--; if (!still()) return; if (el !== vars && !wait && vars.querySelector('.dim')) vars.replaceChildren(); el.replaceChildren(...kids);
+      if (!wait && !res.children.length && !vars.children.length && !more.children.length) vars.replaceChildren(h('div', { class: 'ln' }, lrow({}, h('span', { class: 'tx dim', text: 'Nichts gefunden. Leg es unten selbst an.' })))); };
+    foodVariants(w).then(r => done(vars, block('Typische Sorten, geschätzt', r)), () => done(vars, []));
+    offSearch(w).then(r => done(more, block('Aus dem Supermarkt', r.slice(0, 15))), () => done(more, []));
   };
-  q.addEventListener('input', () => { clearTimeout(offT); offT = setTimeout(loadOff, 1000); });
-  backS = subSheet('Lebensmittel suchen', [h('div', { class: 'ln' }, lrow({ class: 'lr' }, q)), res, more,
+  q.addEventListener('input', () => { clearTimeout(offT); if (!q.value.trim()) { offQ = ''; vars.replaceChildren(); more.replaceChildren(); } offT = setTimeout(loadOff, 800); });
+  backS = subSheet('Lebensmittel suchen', [h('div', { class: 'ln' }, lrow({ class: 'lr' }, q)), res, vars, more,
     h('div', { class: 'ln srchmore' },
       lrow({ class: 'lr tap', onclick: () => scanFlow(onUse) }, h('span', { class: 'tx', text: 'Strichcode scannen' }), h('span', { class: 'chev', text: '›' })),
       lrow({ class: 'lr tap', onclick: () => photoFlow(onUse) }, h('span', { class: 'tx', text: 'Nährwerte fotografieren' }), h('span', { class: 'chev', text: '›' })),

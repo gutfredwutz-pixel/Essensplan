@@ -16,10 +16,14 @@ async function saveJournal(ds, part, who) {
   if (part.notiz && cur.notiz && !cur.notiz.includes(part.notiz)) next.notiz = cur.notiz + '\n' + part.notiz;
   await ref.set(next); return next;
 }
-const SCALE = [['stimmung', 'Stimmung', 'schlecht', 'super'], ['energie', 'Energie', 'müde', 'fit'], ['haut', 'Haut', 'schlecht', 'super'], ['wasser', 'Wassereinlagerungen', 'keine', 'stark']];
+// Fragen neu (Jakob, 25. Dez. 2026): Stress und Schlafqualität dazu, weil sie am meisten über Energie, Laune und Infekte sagen.
+// Wassereinlagerung ist kein Tageswert von 1 bis 5 mehr, sondern ein Symptom zum Antippen; alte Werte bleiben in der Auswertung.
+const SCALE = [['stimmung', 'Stimmung', 'schlecht', 'super'], ['energie', 'Energie', 'müde', 'fit'], ['stress', 'Stress', 'keiner', 'sehr viel'], ['schlafq', 'Schlafqualität', 'schlecht', 'super'], ['haut', 'Haut', 'schlecht', 'super']];
+const SCALE_ALL = [...SCALE, ['wasser', 'Wassereinlagerungen', 'keine', 'stark']];
+const SYMS = ['Kopfschmerzen', 'Halsweh', 'Schnupfen', 'Husten', 'Bauchweh', 'Blähbauch', 'Pickel', 'Muskelkater', 'Wasser eingelagert'];
 function befindenTxt(j) {
   if (!j) return '';
-  const p = []; for (const [k, l] of SCALE) if (j[k]) p.push(`${l} ${j[k]}`);
+  const p = []; for (const [k, l] of SCALE_ALL) if (j[k]) p.push(`${l} ${j[k]}`);
   if (j.krank) p.push('krank'); return p.join(', ');
 }
 async function addSkinPhoto(ds, b64) {
@@ -39,23 +43,27 @@ function openBefinden(ds0) {
     // Skala: Name links, „1 schlecht / 5 super“ rechts, darunter fünf gleich breite Knöpfe über die ganze Breite
     const scale = ([k, l, lo, hi]) => h('div', { class: 'nwsec' }, h('div', { class: 'bfhd' }, h('span', { class: 'nwlbl', text: l }), h('span', { class: 'bfe', text: `1 ${lo} / 5 ${hi}` })),
       h('div', { class: 'bfsc' }, h('div', { class: 'nwopts' }, ...[1, 2, 3, 4, 5].map(n => h('button', { class: j[k] === n ? 'on' : '', onclick: () => up({ [k]: j[k] === n ? 0 : n }) }, String(n))))));
-    const sym = h('input', { class: 'nwtime bfin', value: (j.symptome || []).join(', '), placeholder: 'z. B. Pickel Kinn, Kopfschmerzen', onchange: e => up({ symptome: e.target.value.split(',').map(x => x.trim()).filter(Boolean) }) });
-    const note = h('textarea', { class: 'nwtime bfin', rows: '2', placeholder: 'Was war heute? Stress, Alkohol, Periode …', onchange: e => saveJournal(ds, { notiz: '' }).then(() => up({ notiz: e.target.value.trim() })) }); note.value = j.notiz || '';
+    const have = j.symptome || [], setSym = l => up({ symptome: l });
+    const sym = h('input', { class: 'nwtime bfin', value: have.filter(x => !SYMS.includes(x)).join(', '), placeholder: 'Anderes', onchange: e => setSym([...have.filter(x => SYMS.includes(x)), ...e.target.value.split(',').map(x => x.trim()).filter(Boolean)]) });
+    // Notiz unten, immer erreichbar: tippen oder diktieren („Stress wegen Arbeit“). Wird Stress genannt und ist noch nichts gewählt, steht er danach auf 4.
+    const note = h('textarea', { class: 'bfnote', rows: '1', placeholder: 'z. B. Stress wegen Arbeit' }); note.value = j.notiz || '';
+    const saveNote = () => { const v = note.value.trim(); if (v === (j.notiz || '')) return; const part = { notiz: v }; if (v && !j.stress && /(viel|gro(ß|ss)er|mega|total|echt)?\s*(stress|gestresst)/i.test(v) && !/(kein|ohne|wenig|kaum|nicht)\s+(viel\s+)?(stress|gestresst)/i.test(v)) part.stress = 4; const at = ds; saveJournal(at, { notiz: '' }).then(() => saveJournal(at, part)).then(() => render()); Object.assign(j, part); if (part.stress) draw(); };
+    note.addEventListener('change', saveNote);
     const pics = h('div', { class: 'bfpics' });
     for (const id of j.fotos || []) { const im = h('img', { alt: '' }); skinPic(id).then(d => { if (d) im.src = 'data:image/jpeg;base64,' + d; }); pics.appendChild(onLong(h('button', { class: 'bfpic', onclick: () => im.src && openPic(im.src) }, im), () => actionSheet('Foto', [['Löschen', () => { db.collection('skinpics').doc(id).delete(); up({ fotos: (j.fotos || []).filter(x => x !== id) }); }, 'red']]))); }
     pics.appendChild(h('button', { class: 'bfpic add', onclick: async () => { const f = await pickImage(); if (!f) return; toast('Foto wird gespeichert'); await addSkinPhoto(ds, await toJpeg64(f, 1024)); draw(); } }, '+'));
-    const dl = ds === today() ? 'Heute' : ds === ymd(addDays(new Date(), -1)) ? 'Gestern' : shortDate(ds);
-    openSheet('Befinden', [h('div', { class: 'nw bf' },
-      h('div', { class: 'pnav' }, h('button', { class: 'ib', 'aria-label': 'Tag davor', onclick: () => { ds = ymd(addDays(parseYmd(ds), -1)); draw(); } }, ic('chevron-left')), h('div', { text: dl }), h('button', { class: 'ib', 'aria-label': 'Tag danach', onclick: () => { if (ds < today()) { ds = ymd(addDays(parseYmd(ds), 1)); draw(); } } }, ic('chevron-right'))),
+    openSheet('Wellbeing', [h('div', { class: 'nw bf dom-well' },
+      dayStrip(ds, d => { ds = d; draw(); }, d => { const x = journalOf(d); return !!x && !!(befindenTxt(x) || (x.symptome || []).length || x.notiz); }),
       h('div', { class: 'nwbody' },
         ...SCALE.map(scale),
-        h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Krank' }), h('div', { class: 'nwopts' }, h('button', { class: j.krank ? 'on' : '', onclick: () => up({ krank: true }) }, 'Ja'), h('button', { class: j.krank ? '' : 'on', onclick: () => up({ krank: false }) }, 'Nein'))),
-        h('label', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Symptome' }), sym),
-        h('label', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Notiz' }), note),
-        (pf.supps || []).length ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Supplemente genommen' }),
-          h('div', { class: 'nwopts' }, ...pf.supps.map(s => h('button', { class: skip.includes(s.label) ? '' : 'on', onclick: () => { setSuppSkip(ds, s.label, !skip.includes(s.label)); setTimeout(draw, 60); } }, s.label)))) : null,
+        h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Krank' }), h('div', { class: 'nwopts two' }, h('button', { class: j.krank === false ? 'on' : '', onclick: () => up({ krank: false }) }, 'Nein'), h('button', { class: j.krank ? 'on' : '', onclick: () => up({ krank: true }) }, 'Ja'))),
+        h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Symptome' }), h('div', { class: 'bfchips' }, ...SYMS.map(x => h('button', { class: have.includes(x) ? 'on' : '', onclick: () => setSym(have.includes(x) ? have.filter(y => y !== x) : [...have, x]) }, x))), sym),
+        // Nur das Vergessene zählt: sonst müsste man jeden Tag alles bestätigen (Jakob, 25. Dez. 2026)
+        (pf.supps || []).length ? h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Supplemente nicht genommen' }),
+          h('div', { class: 'bfchips' }, ...pf.supps.map(s => h('button', { class: skip.includes(s.label) ? 'on' : '', onclick: () => { setSuppSkip(ds, s.label, !skip.includes(s.label)); const sc = $('#sheet').scrollTop; draw(); $('#sheet').scrollTop = sc; } }, s.label)))) : null,
         h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Fotos, z. B. Haut' }), pics),
-        h('button', { class: 'bflink', onclick: () => { closeSheet(); openAssistant('Gibt es Muster zwischen meinem Essen, Schlaf und Befinden, vor allem bei der Haut? Sei ehrlich, wie sicher das ist.'); } }, 'Muster finden ›')))]);
+        h('button', { class: 'bflink', onclick: () => { closeSheet(); openAssistant('Gibt es Muster zwischen meinem Essen, Schlaf, Stress und Befinden? Sei ehrlich, wie sicher das ist.'); } }, 'Muster finden ›')),
+      dictBar(note, saveNote))]);
   };
   draw();
 }
@@ -100,6 +108,8 @@ function aiContext(days = 28) {
   const rep = mine(todos).filter(x => x.repeat); if (rep.length) L.push('Wiederkehrend: ' + rep.map(x => `${x.text} (${x.repeat}${x.time ? ' ' + x.time : ''})`).join('; '));
   L.push('Mitteilungen auf diesem Gerät: ' + (typeof pushDoc === 'function' && pushDoc() ? 'an' : 'aus (einschalten unter Einstellungen > Mitteilungen)'));
   const shop = items.filter(i => !i.checked); if (shop.length) L.push('Einkaufsliste: ' + shop.map(i => i.name + (i.qty ? ' ' + i.qty : '')).join(', '));
+  if (typeof hintContext === 'function') { const hc = hintContext(); if (hc) L.push(hc); }
+  L.push('Bei der Aktion befinden gibt es zusätzlich die Felder stress (1 keiner bis 5 sehr viel) und schlafq (Schlafqualität, 1 schlecht bis 5 super). Setze sie, wenn die Person davon spricht, den Grund für Stress in notiz.');
   if (pantry.length) L.push('Vorrat: ' + pantry.map(p => `${p.name}${p.qty ? ' ' + p.qty : ''}${(t => t ? ', ' + t : '')(typeof leftTxt === 'function' ? leftTxt(pantryLeft(p)) : null)} (seit ${Math.max(0, Math.round((Date.now() - (p.added || Date.now())) / 864e5))} Tagen)`).join(', '));
   if (recipes.length) L.push('Eigene Rezepte: ' + recipes.map(r => r.title).slice(0, 250).join(', '));
   const next = plan.filter(p => p.date >= t && p.date <= ymd(addDays(now, 7))).sort((a, b) => a.date < b.date ? -1 : 1); if (next.length) L.push('Geplant: ' + next.map(p => `${p.date} ${p.title}`).join('; '));
@@ -114,7 +124,7 @@ const hmOf = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.
 function analysisTable(days = 90, name = me()) {
   const cell = v => v == null || v === '' ? '' : String(v).replace(/[;\n\r]+/g, ', ');
   const num = (v, k = 0) => v == null || !isFinite(v) ? '' : String(Math.round(v * 10 ** k) / 10 ** k);
-  const head = ['datum', 'wochentag', 'essen_eingetragen', 'kcal', 'eiweiss_g', 'fett_g', 'ges_fett_g', 'kh_g', 'zucker_g', 'ballaststoffe_g', 'salz_g', 'milchprodukte_g', 'suesses_g', 'alkohol_ml', 'letztes_essen_uhr', 'bett', 'aufgewacht', 'schlaf_h', 'training_min', 'training_art', 'gewicht_kg', 'stimmung', 'energie', 'haut', 'wassereinlagerung', 'krank', 'symptome', 'notiz', 'supplemente_vergessen', 'lebensmittel'];
+  const head = ['datum', 'wochentag', 'essen_eingetragen', 'kcal', 'eiweiss_g', 'fett_g', 'ges_fett_g', 'kh_g', 'zucker_g', 'ballaststoffe_g', 'salz_g', 'milchprodukte_g', 'suesses_g', 'alkohol_ml', 'letztes_essen_uhr', 'bett', 'aufgewacht', 'schlaf_h', 'training_min', 'training_art', 'gewicht_kg', 'stimmung', 'energie', 'stress', 'schlafqualitaet', 'haut', 'wassereinlagerung', 'krank', 'symptome', 'notiz', 'supplemente_vergessen', 'lebensmittel'];
   const rows = [head.join(';')], now = new Date();
   for (let i = days - 1; i >= 0; i--) {
     const ds = ymd(addDays(now, -i)), e = diary[name + '_' + ds], d = dayIntake(name, ds), r = {};
@@ -128,7 +138,7 @@ function analysisTable(days = 90, name = me()) {
     const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) Object.assign(r, { bett: sl.bed, aufgewacht: sl.wake, schlaf_h: num(m / 60, 2) });
     const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) Object.assign(r, { training_min: tr.reduce((a, x) => a + (+x.min || 0), 0), training_art: tr.map(x => typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind).join(', ') });
     const wg = weights.find(x => x.who === name && x.date === ds); if (wg) r.gewicht_kg = num(+wg.kg, 1);
-    const j = journalOf(ds, name); if (j) { for (const [k] of SCALE) if (j[k]) r[k === 'wasser' ? 'wassereinlagerung' : k] = j[k]; if (typeof j.krank === 'boolean') r.krank = j.krank ? 1 : 0; r.symptome = (j.symptome || []).join(', '); r.notiz = j.notiz || ''; }
+    const j = journalOf(ds, name); if (j) { for (const [k] of SCALE_ALL) if (j[k]) r[k === 'wasser' ? 'wassereinlagerung' : k === 'schlafq' ? 'schlafqualitaet' : k] = j[k]; if (typeof j.krank === 'boolean') r.krank = j.krank ? 1 : 0; r.symptome = (j.symptome || []).join(', '); r.notiz = j.notiz || ''; }
     const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) r.supplemente_vergessen = sk.join(', ');
     rows.push(head.map(k => cell(r[k])).join(';'));
   }
@@ -144,20 +154,21 @@ const remOf = v => v === undefined || v === null || v === '' ? null : /^(aus|off
 const remTxt = r => r === 'off' ? ', ohne Erinnerung' : r === 0 ? ', Erinnerung zur Uhrzeit' : r >= 1440 && r % 1440 === 0 ? `, Erinnerung ${r / 1440} Tag(e) vorher` : r ? `, Erinnerung ${r >= 60 && r % 60 === 0 ? r / 60 + ' Std.' : r + ' Min.'} vorher` : '';
 function openPlanDay(ds) { planSub = 'cal'; calSel = ds; calMonth = null; if (typeof calWeek !== 'undefined') { calWeek = monday(parseYmd(ds)); calMode = 'week'; } if (typeof closeSheet === 'function') closeSheet(); goTab('todo', 1); if (tab === 'todo') { renderHead(); render(); } }
 const hhmm = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m ? `${pad(+m[1])}:${m[2]}` : ''; };
-async function runAction(a, notes) {
+async function runAction(a, notes, orig) {
   const ds = validDs(a.datum), dl = ds === today() ? 'heute' : ds === ymd(addDays(new Date(), -1)) ? 'gestern' : shortDate(ds);
   try {
     if (a.typ === 'essen' && a.text) {
       notes.push({ text: `Trage Essen für ${dl} ein …`, busy: true });
-      const r = await logFoodText(me(), ds, a.text); notes.pop();
-      const kc = r.foods.reduce((s, f) => s + (f.v && f.gr ? f.v[0] * f.gr / 100 : 0), 0), qs = r.foods.filter(f => f.q).length;
-      notes.push({ text: `Essen ${dl}: ${r.foods.map(f => f.name).join(', ')} (${Math.round(kc)} kcal)${qs ? `, ${qs} Rückfrage${qs > 1 ? 'n' : ''} offen` : ''}`, open: () => openDiary(me(), ds, () => openAssistant()) });
+      const r = await logFoodText(me(), ds, a.text, orig); notes.pop();
+      const kc = r.foods.reduce((s, f) => s + (f.v && f.gr ? f.v[0] * f.gr / 100 : 0), 0), qs = r.foods.filter(f => f.unknown).length;
+      notes.push({ text: `Essen ${dl}: ${r.foods.map(f => f.name).join(', ')} (${Math.round(kc)} kcal)${qs ? `, ${qs} nicht gefunden` : ''}`, title: `Eingetragen, ${dl}`, sum: Math.round(kc),
+        items: r.foods.map(f => ({ n: f.name, g: Math.round(f.gr || 0), k: f.v && f.gr ? Math.round(f.v[0] * f.gr / 100) : null, p: f.v && f.gr ? Math.round(f.v[1] * f.gr / 100) : 0, f: f.v && f.gr ? Math.round(f.v[2] * f.gr / 100) : 0 })), open: () => openDiary(me(), ds, () => openAssistant()) });
     } else if (a.typ === 'schlaf') {
       const b = hhmm(a.bett), w = hhmm(a.aufwachen); if (!b || !w) return;
       await db.collection('sleep').doc(`${slug(me())}_${ds}`).set({ who: me(), date: ds, bed: b, wake: w });
       notes.push({ text: `Schlaf ${dl}: ${b} bis ${w}`, open: () => openSleep(ds) });
     } else if (a.typ === 'befinden') {
-      const part = {}; for (const [k] of SCALE) if (a[k] >= 1 && a[k] <= 5) part[k] = Math.round(a[k]);
+      const part = {}; for (const [k] of SCALE_ALL) if (a[k] >= 1 && a[k] <= 5) part[k] = Math.round(a[k]);
       if (typeof a.krank === 'boolean') part.krank = a.krank; if ((a.symptome || []).length) part.symptome = a.symptome.map(String); if (a.notiz) part.notiz = String(a.notiz);
       const j = await saveJournal(ds, part); notes.push({ text: `Befinden ${dl}: ${[befindenTxt(j), (j.symptome || []).join(', ')].filter(Boolean).join(', ') || 'gespeichert'}`, open: () => openBefinden(ds) });
     } else if (a.typ === 'supplemente') {
@@ -307,6 +318,20 @@ const IDEAS = [
   'Ich habe die nächsten 3 Tage keine Zeit zum Kochen, plan mir Meal Prep',
   'Gibt es Muster zwischen meinem Essen und meiner Haut?'];
 let chatBusy = false;
+// Zeichen des Assistenten: Logo in Klein, steht links neben jeder Antwort
+const AI_SVG = '<svg viewBox="0 0 100 100"><circle cx="66" cy="31" r="9" fill="currentColor"/><line x1="25" y1="54" x2="75" y2="54" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><line x1="37" y1="71" x2="63" y2="71" stroke="currentColor" stroke-width="10" stroke-linecap="round"/></svg>';
+const chAva = () => h('span', { class: 'chava' }, svgEl(AI_SVG));
+// Uhrzeit nur, wenn seit der letzten Nachricht mehr als 15 Minuten vergangen sind (wie in Nachrichten-Apps)
+function stampOf(m, prev) {
+  if (!m.t || (prev && prev.t && m.t - prev.t < 15 * 60e3)) return null;
+  const d = new Date(m.t), day = ymd(d) === today() ? 'Heute' : ymd(d) === ymd(addDays(new Date(), -1)) ? 'Gestern' : shortDate(ymd(d));
+  return h('div', { class: 'chstamp', text: `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}` });
+}
+// Eingetragenes Essen als kleine Karte im Chat: je Lebensmittel Menge, Fett, Eiweiß, Kalorien
+function foodCard(n, open) {
+  return h('button', { class: 'chfood', type: 'button', onclick: open }, h('span', { class: 'chfh' }, h('span', { text: n.title || 'Eingetragen' }), h('b', { text: `${fmtInt(n.sum || 0)} kcal` })),
+    ...n.items.map(x => h('span', { class: 'chfr' }, h('span', { class: 'tx' }, x.n, h('small', { text: x.k == null ? 'nicht gefunden' : `${fmtInt(x.g)} g, ${x.f} g Fett, ${x.p} g Eiweiß` })), h('span', { class: 'n', text: x.k == null ? '' : fmtInt(x.k) }))));
+}
 let busyTxt = 'Einen Moment …';
 function openAssistant(prefill) {
   if (!me()) return showWho && showWho();
@@ -315,7 +340,7 @@ function openAssistant(prefill) {
   if (msgs.length && Date.now() - lastT > 6 * 3600e3) { LS.del(CHAT_KEY()); msgs = []; }
   let photo = null;
   const list = h('div', { class: 'chat' });
-  const inp = h('textarea', { class: 'chin', rows: '1', placeholder: 'Schreib los', enterkeyhint: 'send' });
+  const inp = h('textarea', { class: 'chin', rows: '1', placeholder: 'Nachricht', enterkeyhint: 'send' });
   const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; };
   const mic = h('button', { class: 'chmic', type: 'button', 'aria-label': 'Sprechen' }, ic('microphone'));
   const pic = h('button', { class: 'chpic', type: 'button', 'aria-label': 'Foto' }, ic('image'));
@@ -325,14 +350,15 @@ function openAssistant(prefill) {
   const open_ = new Set(); let clr = null;
   const draw = (keep) => {
     if (clr) clr.classList.toggle('hidden', !msgs.length);
-    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'cm a' }, h('div', { class: 'cmt', text: `Hi ${me()}! Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.` }))]), // Begrüßung als Nachricht (Jakob, 3. Dez. 2026)
-      ...msgs.map(m => h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
+    list.replaceChildren(...(msgs.length ? [] : [h('div', { class: 'cm a' }, chAva(), h('div', { class: 'cmt', text: `Hi ${me()}! Erzähl mir einfach, wie dein Tag war, was du gegessen hast oder was du brauchst.` }))]), // Begrüßung als Nachricht (Jakob, 3. Dez. 2026)
+      ...msgs.flatMap((m, i) => [stampOf(m, msgs[i - 1]), h('div', { class: 'cm ' + (m.role === 'user' ? 'u' : 'a') },
+        m.role === 'user' ? null : chAva(),
         m.img ? h('div', { class: 'cmimg', text: 'Foto' }) : null,
         m.box ? boxView(m.box) : null,
         m.text && m.role === 'user' && m.text.length > 260 && !open_.has(m) ? [h('div', { class: 'cmt clamp' }, h('span', { text: m.text })), h('button', { class: 'cmmore', type: 'button', onclick: () => { open_.add(m); draw(true); } }, 'Mehr anzeigen')] : m.text ? h('div', { class: 'cmt', text: m.text }) : null,
         ...((m.sugg || []).length ? [h('div', { class: 'cmsug' }, h('div', { class: 'nbl', text: 'Für die Einkaufsliste' }), ...m.sugg.map(x => h('div', { class: 'lr' }, h('span', { class: 'tx' }, x.name, x.grund ? h('span', { class: 'why', text: x.grund }) : null), slAddBtn(x.name))))] : []),
-        ...(m.notes || []).map(n => h('button', { class: 'cmn' + (n.open || n.ds ? ' tap' : ''), onclick: () => noteOpen(n) }, n.text + (n.open || n.ds ? ' ›' : ''))))),
-      ...(chatBusy ? [h('div', { class: 'cm a' }, h('div', { class: 'cmt dim', text: busyTxt }))] : []));
+        ...(m.notes || []).map(n => n.items && n.items.length ? foodCard(n, () => noteOpen(n)) : h('button', { class: 'cmn' + (n.open || n.ds ? ' tap' : ''), onclick: () => noteOpen(n) }, n.text + (n.open || n.ds ? ' ›' : ''))))]).filter(Boolean),
+      ...(chatBusy ? [h('div', { class: 'cm a' }, chAva(), h('div', { class: 'cmt typing', 'aria-label': busyTxt }, h('i'), h('i'), h('i'), busyTxt === 'Einen Moment …' ? null : h('span', { text: busyTxt })))] : []));
     if (!keep) scroll();
   };
   // Hinweise nach dem Neuladen wieder antippbar machen (Funktionen gehen beim Speichern verloren)
@@ -353,7 +379,7 @@ function openAssistant(prefill) {
     const acts = (d.aktionen || []).slice().sort((a, b) => (a.typ === 'essen') - (b.typ === 'essen'));
     const am = { role: 'assistant', text: d.text || 'Erledigt.', notes, t: Date.now() }; msgs.push(am); chatBusy = acts.length > 0; draw();
     const nutActs = acts.filter(a => a.typ === 'essen' || a.typ === 'supplemente'), snap0 = nutActs.length ? weekSnap() : null;
-    for (const a of acts) { const before = notes.length; await runAction(a, notes); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', todo_aendern: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal', loeschen: a.bereich === 'essen' ? 'essen' : null, essen_verschieben: 'essen' }[a.typ]; if (a.typ === 'essen_verschieben' && a.nach) n.ds = validDs(a.nach); } draw(); }
+    for (const a of acts) { const before = notes.length; await runAction(a, notes, text); const n = notes[notes.length - 1]; if (notes.length > before && n) { n.ds = validDs(a.datum); n.kind = { essen: 'essen', befinden: 'befinden', supplemente: 'befinden', schlaf: 'schlaf', todo: 'todo', todo_verschieben: 'todo', todo_aendern: 'todo', einkauf: 'list', rezept: 'rec', planen: 'cal', loeschen: a.bereich === 'essen' ? 'essen' : null, essen_verschieben: 'essen' }[a.typ]; if (a.typ === 'essen_verschieben' && a.nach) n.ds = validDs(a.nach); } draw(); }
     // Nach Essen oder Supplementen: Tabelle vorher/nachher, dann Einordnung und Vorschläge der KI
     if (snap0) {
       chatBusy = true; draw(); await new Promise(r => setTimeout(r, 700));
@@ -369,7 +395,7 @@ function openAssistant(prefill) {
         bm.text = f && f.text ? f.text : ''; bm.sugg = chatBuy();
       }
     }
-    chatBusy = false; chatSave(msgs.map(m => Object.assign({}, m, { notes: (m.notes || []).filter(n => !n.busy).map(n => ({ text: n.text, kind: n.kind, ds: n.ds })) }))); draw(); render();
+    chatBusy = false; chatSave(msgs.map(m => Object.assign({}, m, { notes: (m.notes || []).filter(n => !n.busy).map(n => ({ text: n.text, kind: n.kind, ds: n.ds, items: n.items, title: n.title, sum: n.sum })) }))); draw(); render();
   };
   send.addEventListener('click', go);
   inp.addEventListener('input', grow);
@@ -390,22 +416,22 @@ function openAssistant(prefill) {
   const stopDict = async () => {
     const c = dict; if (!c) return; dict = null; setMode('wait');
     if (c.stop) { const t = await c.stop(); showDict(t, false); }
-    inp.placeholder = 'Schreib los'; setMode('idle');
+    inp.placeholder = 'Nachricht'; setMode('idle');
   };
   mic.addEventListener('click', async () => {
     if (box.classList.contains('wait')) return;
     if (dict) return stopDict();
     dbase = inp.value.trim(); dict = {}; setMode('dict'); inp.placeholder = 'Ich höre zu …';
-    try { const c = await dictStart({ onText: showDict, onLevel }); if (!dict) { c.cancel(); return; } dict = c; }
-    catch (e) { dict = null; setMode('idle'); inp.placeholder = 'Schreib los'; toast('Kein Zugriff aufs Mikrofon'); }
+    try { const c = await dictStart({ onText: showDict, onLevel, onHide: () => stopDict() }); if (!dict) { c.cancel(); return; } dict = c; }
+    catch (e) { dict = null; setMode('idle'); inp.placeholder = 'Nachricht'; toast('Kein Zugriff aufs Mikrofon'); }
   });
   stopB.addEventListener('click', stopDict);
-  x.addEventListener('click', () => { const c = dict; dict = null; if (c && c.cancel) c.cancel(); inp.value = dbase; grow(); inp.placeholder = 'Schreib los'; setMode('idle'); });
+  x.addEventListener('click', () => { const c = dict; dict = null; if (c && c.cancel) c.cancel(); inp.value = dbase; grow(); inp.placeholder = 'Nachricht'; setMode('idle'); });
   box.append(picLbl, inp, h('div', { class: 'chtools' }, pic, x, wave, h('span', { class: 'chsp' }), mic, stopB, send));
   openSheet('Assistent', [h('div', { class: 'chwrap' }, list), h('div', { class: 'chbar' }, box)]);
   $('#sheet').classList.add('fixh', 'chsheet');
   clr = h('button', { class: 'chclear' + (msgs.length ? '' : ' hidden'), onclick: () => { LS.del(CHAT_KEY()); openAssistant(); } }, 'Neuer Chat');
-  $('#sheet').querySelector('.shead').appendChild(clr);
+  const sh = $('#sheet').querySelector('.shead'); sh.prepend(chAva()); sh.appendChild(clr);
   draw();
   if (prefill) { inp.value = prefill; grow(); go(); }
 }
@@ -414,7 +440,7 @@ function openAssistant(prefill) {
 function mountBubble() {
   if ($('#aib')) return;
   const b = h('button', { id: 'aib', 'aria-label': 'Assistent', onclick: () => openAssistant() },
-    svgEl('<svg viewBox="0 0 100 100"><circle cx="62" cy="33" r="8" fill="#ff7aa8"/><line x1="27" y1="54" x2="73" y2="54" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="69" x2="62" y2="69" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>'));
+    svgEl('<svg viewBox="0 0 100 100"><circle cx="62" cy="33" r="8" fill="currentColor"/><line x1="27" y1="54" x2="73" y2="54" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="69" x2="62" y2="69" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>'));
   document.body.appendChild(b);
   // Blase immer mittig zwischen Wellbeing und der Leiste unten, egal wie viele To-dos gerade dastehen (Jakob, 6. Dez. 2026)
   let q = 0; const place = () => { cancelAnimationFrame(q); q = requestAnimationFrame(placeAib); };

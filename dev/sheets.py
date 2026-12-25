@@ -5,6 +5,7 @@ Braucht: pip install playwright && playwright install chromium (oder CHROME=/pfa
 import asyncio, os, subprocess, time, pathlib
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PORT = os.environ.get('PORT', '8777')
 OUT = ROOT / 'dev' / 'out' / 'sheets'; OUT.mkdir(parents=True, exist_ok=True)
 async def swipe(cdp, x0, y0, x1, y1, steps=10):
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
@@ -32,7 +33,7 @@ SHEETS = [
   ('supplemente', "openSuppCheck()"),
   ('eintragen', "openDiary(me(), today(), render)"),
   ('eintragen_laden', "openDiary(me(), today(), render);setTimeout(()=>{const s=document.querySelector('.dystat');s.classList.remove('hidden');s.classList.add('busy');s.querySelector('.dyst').textContent='Denke nach …';const o=dotSphere(30);s.querySelector('.orb').replaceWith(o.el);o.start();},200)"),
-  ('essen_detail', "openDiary(me(), today(), render);setTimeout(()=>document.querySelector('.dyt').click(),400);await new Promise(r=>setTimeout(r,4000))"),
+  ('essen_detail', "openDiary(me(), today(), render);setTimeout(()=>document.querySelector('.dyt').click(),400)"),
   ('essen_detail_stift', "openDiary(me(), today(), render);setTimeout(()=>{document.querySelector('.dyt').click();setTimeout(()=>document.querySelector('.fdpen').click(),300)},400)"),
   ('assistent', "openAssistant()"),
   ('assistent_diktat', "openAssistant();setTimeout(()=>{const b=document.querySelector('.chbox');b.classList.add('dict');b.style.setProperty('--lv','.6');document.querySelectorAll('.chwave i').forEach((x,i)=>x.style.height=Math.max(4,Math.round(Math.abs(Math.sin(i*.7))*34))+'px');document.querySelector('.chin').value='Heute Mittag hatte ich'},200)"),
@@ -68,7 +69,7 @@ SHEETS = [
 ]
 
 async def main():
-    srv = subprocess.Popen(['python3', '-m', 'http.server', '8777', '-d', str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '-d', str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     try:
         async with async_playwright() as p:
             kw = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else ({'executable_path': '/opt/pw-browsers/chromium'} if os.path.exists('/opt/pw-browsers/chromium') else {})
@@ -76,7 +77,7 @@ async def main():
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
             await ctx.route('**/lib/supabase.js', lambda r: r.fulfill(path=str(ROOT / 'dev' / 'sbmock.js'), content_type='application/javascript'))
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto('http://localhost:8777/'); await pg.wait_for_timeout(500)
+            await pg.goto('http://localhost:' + PORT + '/'); await pg.wait_for_timeout(500)
             await pg.fill('input[placeholder="Supabase Project URL"]', 'https://abc.supabase.co'); await pg.fill('input[placeholder^="Supabase anon"]', 'sb_publishable_xxxxxxxxxxxxxxxxxxxxxxxx'); await pg.click('text=Weiter'); await pg.wait_for_timeout(700)
             await pg.click('text=Neuen Haushalt anlegen'); await pg.wait_for_timeout(300); await pg.click('.whob >> nth=0'); await pg.wait_for_timeout(500)
             await pg.evaluate("""(async()=>{
@@ -135,8 +136,38 @@ async def main():
                   const tb=analysisTable(90).split('\\n'); out.tblHead=tb[0]; out.tblLast=tb[tb.length-1]; out.tblRows=tb.length; out.deep=DEEP_Q.test('Warum ist meine Haut so schlecht?'); out.notDeep=DEEP_Q.test('Trag 2 Äpfel ein');
                   return out;})()""")
                 print(json.dumps(r, ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
+            if sys.argv[1:2]==['--flow3']: # Hinweise, Wellbeing, Tagesleiste, Spare Ribs
+                r = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms)); const N=me(), D=n=>ymd(addDays(new Date(),-n));
+                  const sl=(n,b,k)=>db.collection('sleep').doc(slug(N)+'_'+D(n)).set({who:N,date:D(n),bed:b,wake:k}), j=(n,o)=>db.collection('journal').doc(jKey(N,D(n))).set({who:N,date:D(n),...o});
+                  sleeps.length=0; journal.length=0; for(let i=0;i<36;i++){ await sl(i,'23:00','06:45'); await j(i,{stress:2,stimmung:4,energie:4}); } await w(300);
+                  out.ruhig=hintNow(); 
+                  for(const i of [0,1,2]) await sl(i,'00:30','05:50'); await w(300); out.schlaf=hintNow()&&[hintNow().title,hintNow().text];
+                  for(const i of [0,1,2]) await sl(i,'23:00','06:45');
+                  const es=(n,p,z,b)=>{const v=Array(49).fill(0);v[0]=2400;v[1]=p;v[2]=80;v[3]=250;v[4]=b;v[5]=z;v[6]=25;return db.collection('diary').doc(N+'_'+D(n)).set({who:N,date:D(n),foods:[{name:'Tag',gr:100,v}]});};
+                  for(let i=1;i<20;i++) await es(i,i<3?70:140,i<3?130:60,i<3?12:30); await w(300); out.essen=hintNow()&&[hintNow().title,hintNow().text]; for(let i=1;i<20;i++) await es(i,140,60,30);
+                  for(const i of [4,5,6]) await sl(i,'00:30','05:50'); for(const i of [0,1,2]){ await sl(i,'23:00','06:45'); await j(i,{stress:5,energie:2,notiz:i==1?'Stress wegen Arbeit':''}); } await w(300); out.stress=hintNow()&&[hintNow().title,hintNow().text,hintNow().df.map(x=>x.t+' '+x.now+' '+x.n)];
+                  await j(0,{krank:true,stress:4}); await w(300); out.krank=hintNow()&&[hintNow().title,hintNow().text,hintNow().df.map(x=>[x.t,x.now,x.base,x.n])]; goTab('start'); render(); await w(300); return out;})()""")
+                print(json.dumps(r, ensure_ascii=False, indent=1)); await pg.wait_for_timeout(400); await pg.screenshot(path=str(OUT/'f3_start.png'))
+                await pg.evaluate("document.querySelector('.hint').click()"); await pg.wait_for_timeout(600); await pg.screenshot(path=str(OUT/'f3_hinweis.png'))
+                await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(400); await pg.evaluate("openBefinden()"); await pg.wait_for_timeout(600); await pg.screenshot(path=str(OUT/'f3_well.png'))
+                r = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms)); const N=me(), D=n=>ymd(addDays(new Date(),-n));
+                  const b=[...document.querySelectorAll('.dstrip button')]; b[b.length-2].click(); await w(400); out.tag=document.querySelector('.dslab').textContent; out.mitte=document.querySelector('.dstrip').scrollLeft;
+                  document.querySelector('#sheet').scrollTop=9999; await w(200); return out;})()""")
+                await pg.screenshot(path=str(OUT/'f3_well_unten.png'))
+                r2 = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms)); const N=me(), D=n=>ymd(addDays(new Date(),-n));
+                  await db.collection('journal').doc(jKey(N,D(3))).set({who:N,date:D(3)}); await w(200); closeSheet(); await w(400); openBefinden(D(3)); await w(300);
+                  const t=document.querySelector('.bfnote'); t.value='Viel Stress wegen Arbeit'; t.dispatchEvent(new Event('change')); await w(600); out.notiz=journalOf(D(3));
+                  document.querySelectorAll('.bfchips')[1].querySelector('button').click(); await w(400); out.skip=suppSkips.find(x=>x.date===D(3)); closeSheet(); await w(400);
+                  await logFoodText(N,D(0),'300 g Spare Ribs, höchstens 20 g Fett und 18 g Eiweiß auf 100 g'); await logFoodText(N,D(1),'250 g Spare Ribs'); await w(500);
+                  const f=d=>(diary[N+'_'+d].foods||[]).filter(x=>/Spare/.test(x.name)).map(x=>({n:x.name,g:x.gr,v:x.v.slice(0,4).map(y=>Math.round(y*10)/10),q:!!x.q,unk:x.unknown,opts:(x.opts||[]).map(o=>o.label+' F'+o.v[2])})); out.genannt=f(D(0)); out.ohne=f(D(1));
+                  openSleep(); await w(300); const s=[...document.querySelectorAll('#sheet .dstrip button')]; s[s.length-3].click(); await w(300); const ti=document.querySelector('#sheet input[type=time]'); ti.value='22:15'; ti.dispatchEvent(new Event('input')); ti.dispatchEvent(new Event('change')); document.querySelector('#sheet .xclose').click(); await w(700); out.schlaf=sleepOf(D(2)); closeSheet(); await w(400);
+                  let hits=null; searchFlow(()=>{},'Spare Ribs'); await w(2500); out.suche=[...document.querySelectorAll('#sheet .lr')].map(x=>x.innerText.replace(/\\n/g,' | ')).slice(0,12); return out;})()""")
+                await pg.screenshot(path=str(OUT/'f3_suche.png'))
+                print(json.dumps([r,r2], ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
             want = sys.argv[1:]
-            for name, js in SHEETS:
+            # Aufteilen: SHARD=0/4 PORT=8801 nimmt nur jedes vierte Fenster (dev/alle.sh startet alle Teile gleichzeitig)
+            sh = os.environ.get('SHARD'); part = SHEETS[int(sh.split('/')[0])::int(sh.split('/')[1])] if sh and not want else SHEETS
+            for name, js in part:
                 if want and name not in want: continue
                 try:
                     await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(350)
