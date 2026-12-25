@@ -460,7 +460,7 @@ function kcalRing() {
   const k = d.tot[0], kr = refs[0][0], p = Math.min(1, k / kr), R = 44, C = 2 * Math.PI * R;
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'kring');
-  svg.innerHTML = `<defs><linearGradient id="krg" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12A493"/><stop offset="1" stop-color="#5CEBC4"/></linearGradient></defs><circle cx="50" cy="50" r="${R}" fill="none" stroke="#21322F" stroke-width="8"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFB454' : 'url(#krg)'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
+  svg.innerHTML = `<defs><linearGradient id="krg" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1290B4"/><stop offset="1" stop-color="#52DEEC"/></linearGradient></defs><circle cx="50" cy="50" r="${R}" fill="none" stroke="#1F2D34" stroke-width="8"/>` + (p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${k / kr > 1.1 ? '#FFB454' : 'url(#krg)'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
   const pp = d.tot[1] / refs[1][0] * 100;
   const mac = (i, lbl, st) => { const r = refs[i], v = d.tot[i], q = v / r[0] * 100;
     return h('div', { class: 'smac m' + i }, h('div', { class: 'smr' }, h('span', { text: lbl }), h('span', { class: 'n', text: `${nf(v)} / ${nf(r[0])} g` })), h('span', { class: 'mb wide ' + st }, h('i', { style: `width:${Math.min(100, q)}%` }))); };
@@ -651,14 +651,9 @@ function planTodos() {
   }
   return h('div', { class: 'pg plan' }, ...out);
 }
-// Kalender (Jakob, Dez. 2026): Standard ist die Woche als Raster, je zwei Tage nebeneinander, Sonntag allein darunter. Wischen = andere Woche,
+// Kalender (Jakob, Dez. 2026): Standard ist die Woche als Raster, je zwei Tage nebeneinander, Sonntag allein darunter. andere Woche über die Knöpfe unten,
 // „Monate“ zeigt alle Monate untereinander zum Scrollen, Antippen eines Tages führt in dessen Woche.
 let calMode = 'week', calWeek = null;
-function calSwipe(el, fn) {
-  let x0 = 0, y0 = 0, on = false;
-  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; on = true; }, { passive: true });
-  el.addEventListener('touchend', e => { if (!on) return; on = false; const p = e.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) fn(dx < 0 ? 1 : -1); }, { passive: true });
-}
 function calLine(x, ds) {
   const done = isDone(x, ds), c = catColor(x.cat);
   return h('div', { class: 'cline' + (done ? ' done' : ''), style: c ? `--cc:${c}` : '', onclick: e => { e.stopPropagation(); openTodo(x); } },
@@ -678,7 +673,6 @@ function planCal() {
       h('div', { class: 'cdl' }, h('span', { text: WDL[d.getDay()] }), h('b', { text: d.getDate() })),
       h('div', { class: 'cdr' }, ...l.map(x => calLine(x, ds))));
   }));
-  calSwipe(list, shift);
   return h('div', { class: 'pg plan' },
     h('div', { class: 'calhd' }, h('span', { class: 'ttl', text: title }),
       thisWeek ? null : h('button', { class: 'calbt', onclick: () => { calWeek = monday(new Date()); render(); } }, 'Heute'),
@@ -938,11 +932,11 @@ function fatQuality(d, refs) {
 // Gruppen-Kreis (Jakob, 3. Dez. 2026): von unten gefüllt wie ein Glas, Füllung = Anteil am Bedarf, in Logo-Rosa, keine Prozentzahl
 let fcN = 0;
 // Jede Nährstoff-Gruppe hat ihre eigene Farbe (Verlauf dunkel → hell), damit man sie auf einen Blick unterscheidet
-const GCOL = { makro: ['#12A493', '#5CEBC4'], vit: ['#E08A2E', '#FFC876'], min: ['#3E7BE0', '#8CC4FF'], bal: ['#6FA83A', '#BCE27A'] };
+const GCOL = { makro: ['#1290B4', '#52DEEC'], vit: ['#E08A2E', '#FFC876'], min: ['#3E7BE0', '#8CC4FF'], bal: ['#6FA83A', '#BCE27A'] };
 function fillCircle(pct, gid) {
   const [c1, c2] = GCOL[gid] || GCOL.makro;
   const f = Math.max(0, Math.min(1, pct / 100)), y = (60 * (1 - f)).toFixed(1), id = 'fc' + (++fcN);
-  return svgEl(`<svg class="fcirc" viewBox="0 0 60 60"><defs><clipPath id="${id}"><circle cx="30" cy="30" r="30"/></clipPath></defs><circle cx="30" cy="30" r="30" fill="#1C2C2A"/>${f > 0 ? `<linearGradient id="${id}g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><rect x="0" y="${y}" width="60" height="60" fill="url(#${id}g)" clip-path="url(#${id})"/>` : ''}</svg>`);
+  return svgEl(`<svg class="fcirc" viewBox="0 0 60 60"><defs><clipPath id="${id}"><circle cx="30" cy="30" r="30"/></clipPath></defs><circle cx="30" cy="30" r="30" fill="#1B2930"/>${f > 0 ? `<linearGradient id="${id}g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><rect x="0" y="${y}" width="60" height="60" fill="url(#${id}g)" clip-path="url(#${id})"/>` : ''}</svg>`);
 }
 // Grauer Kasten wie auf Start, Überschrift innen
 const sbx = (cls, ...kids) => h('div', { class: 'sbx sqb' + (cls ? ' ' + cls : '') }, ...kids);
@@ -970,7 +964,8 @@ function nutStats(days, home, opts) {
   opts = opts || {};
   const name = me(), pf = profiles[name], after = opts.afterNut || [];
   const tog = () => opts.toggle ? h('button', { class: 'stog', onclick: e => { e.stopPropagation(); statNutDay = !statNutDay; statNutOff = 0; render(); } }, statNutDay ? statDayLbl() : opts.toggle) : null;
-  const swipeWrap = els => { if (!opts.swipe) return els; const w = h('div', { class: 'stswipe' }, ...els); daySwipe(w, w, opts.swipe, opts.swipeFwd); return [w]; };
+  // Einzelner Tag in der Statistik: Tagesleiste wie überall, seitliches Wischen gehört den Reitern
+  const swipeWrap = els => !opts.days ? els : [h('div', { class: 'stday' }, dayStrip(days[0], d => { statNutOff = Math.round((parseYmd(today()) - parseYmd(d)) / 864e5); render(); }, d => dayIntake(name, d).logged), ...els)];
   if (!pf) return [sbx('', sbh('Essen'), lrow({ class: 'lr tap', onclick: () => openProfileEdit(name, render) }, h('span', { class: 'tx', text: 'Angaben machen, damit dein Bedarf berechnet wird' }), h('span', { class: 'chev', text: '›' }))), ...after];
   const d = rangeData(name, days), refs = allRefs(needsOf(pf)), one = days.length === 1, isToday = one && days[0] === today();
   const guess = opts.guess ? guessBanner(pf, name) : null;
@@ -1157,34 +1152,10 @@ function openKcalInfo(days) {
 let statNutDay = false, statNutOff = 0;
 const statDayLbl = () => statNutOff === 0 ? 'Heute' : statNutOff === 1 ? 'Gestern' : shortDate(ymd(addDays(new Date(), -statNutOff)));
 // Seitlich wischen: nach rechts = Tag davor (dir 1), nach links = Tag danach (dir -1)
-function daySwipe(wrap, body, go, canFwd) {
-  let x0 = 0, y0 = 0, dx = 0, mode = null;
-  wrap.addEventListener('touchstart', e => { if (e.touches.length > 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = 'maybe'; }, { passive: true });
-  wrap.addEventListener('touchmove', e => {
-    if (!mode) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
-    if (mode === 'maybe') { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) mode = 'h'; else if (Math.abs(dy) > 8) { mode = null; return; } else return; }
-    e.preventDefault(); e.stopPropagation();
-    const d = dx < 0 && !canFwd() ? dx / 4 : dx;
-    body.style.transition = 'none'; body.style.transform = `translate3d(${d}px,0,0)`; body.style.opacity = String(Math.max(0.35, 1 - Math.abs(d) / 450));
-  }, { passive: false });
-  wrap.addEventListener('touchend', () => {
-    const m = mode; mode = null; if (m !== 'h') return;
-    const back = () => { body.style.transition = 'transform .25s, opacity .25s'; body.style.transform = ''; body.style.opacity = ''; };
-    const dir = dx > 60 ? 1 : dx < -60 && canFwd() ? -1 : 0; if (!dir) return back();
-    body.style.transition = 'transform .16s ease-in, opacity .16s'; body.style.transform = `translate3d(${dir * 60}px,0,0)`; body.style.opacity = '0';
-    setTimeout(() => go(dir), 150);
-  }, { passive: true });
-}
-function statSwipe(dir) {
-  statNutOff = Math.max(0, statNutOff + dir); render();
-  const w = document.querySelector('#main .stswipe'); if (!w) return;
-  w.style.transform = `translate3d(${-dir * 60}px,0,0)`; w.style.opacity = '0';
-  requestAnimationFrame(() => requestAnimationFrame(() => { w.style.transition = 'transform .2s ease-out, opacity .2s'; w.style.transform = ''; w.style.opacity = ''; }));
-}
 PAGES.stat = function () {
   if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { });
   const days = statDays(), wg = weightChart(days), gl = goalStats(days);
   return h('div', { class: 'pg statc' }, h('div', { class: 'sttiles' }, sleepTile(days), trainTile(days)),
-    ...nutStats(statNutDay ? [ymd(addDays(new Date(), -statNutOff))] : days, null, { guess: true, afterNut: [sbx('swg dom-gew', ...wg)], swipe: statNutDay ? statSwipe : null, swipeFwd: () => statNutOff > 0, toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }),
+    ...nutStats(statNutDay ? [ymd(addDays(new Date(), -statNutOff))] : days, null, { guess: true, afterNut: [sbx('swg dom-gew', ...wg)], days: statNutDay, toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }),
     gl.length ? sbx('sgoal', ...gl) : null);
 };

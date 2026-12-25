@@ -68,7 +68,7 @@ async def main():
             await pg.evaluate("closeSheet();setSub='Mitteilungen';openTop('set')"); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'mitteilungen_aus.png'))
             await pg.evaluate("(async()=>{LS.set('ep_push','dtest'); await db.collection('push').doc('dtest').set({who:'Jakob',sub:{endpoint:'https://web.push.apple.com/x'},nudge:true}); closeSheet(); setSub='Mitteilungen'; openTop('set');})()"); await pg.wait_for_timeout(800); await pg.screenshot(path=str(OUT / 'mitteilungen_an.png'))
             await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(400)
-            await pg.click('.tabs button >> nth=0'); await pg.wait_for_timeout(700); await pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / 'start_unten.png'))
+            await pg.click('.tabs button >> nth=0'); await pg.wait_for_timeout(700); await pg.evaluate("pageTo(99999)"); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / 'start_unten.png'))
             await pg.evaluate("openSuppCheck()"); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'supplemente.png'), full_page=False)
             await pg.click('.lr.ask >> text=Ja'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / 'supplemente2.png'))
             print('Jod mit Jodsalz heute:', await pg.evaluate("Math.round(dayIntake('Jakob', ymd(new Date())).tot[22])"))

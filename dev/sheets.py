@@ -164,6 +164,30 @@ async def main():
                   let hits=null; searchFlow(()=>{},'Spare Ribs'); await w(2500); out.suche=[...document.querySelectorAll('#sheet .lr')].map(x=>x.innerText.replace(/\\n/g,' | ')).slice(0,12); return out;})()""")
                 await pg.screenshot(path=str(OUT/'f3_suche.png'))
                 print(json.dumps([r,r2], ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
+            if sys.argv[1:2]==['--wisch']: # Wischen zwischen den Reitern mit echten Berührungen, feste Leiste
+                cdp = await ctx.new_cdp_session(pg)
+                async def touch(t, x=0, y=0): await cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': y}]})
+                async def drag(x0, y0, x1, y1, n=10, ms=12, end=True, hold=0):
+                    await touch('touchStart', x0, y0)
+                    if hold: await pg.wait_for_timeout(hold)
+                    for i in range(1, n + 1): await touch('touchMove', x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); await pg.wait_for_timeout(ms)
+                    if end: await touch('touchEnd')
+                st = lambda: pg.evaluate("({tab, on:[...document.querySelectorAll('#tabs button.on')].map(b=>b.innerText).join(), title:document.querySelector('#title').textContent, clips:document.querySelectorAll('#clipw').length, tr:document.querySelector('#clipw').style.transform, y:pageY(), win:scrollY, bar:Math.round(document.querySelector('#tabs').getBoundingClientRect().top)})")
+                await pg.evaluate("closeSheet();goTab('start')"); await pg.wait_for_timeout(500); print('start', await st())
+                for i in range(5): await drag(330, 400, 60, 410); await pg.wait_for_timeout(450); print('links', i + 1, await st())
+                for i in range(5): await drag(60, 400, 330, 410); await pg.wait_for_timeout(450); print('rechts', i + 1, await st())
+                await drag(330, 400, 270, 400, 12, 20); await pg.wait_for_timeout(120); await pg.wait_for_timeout(400); print('kurz gezogen', await st())
+                await drag(330, 400, 150, 400, 8, 12); await touch('touchCancel') if False else None; await pg.wait_for_timeout(40); await drag(330, 400, 60, 400, 5, 8); await pg.wait_for_timeout(450); print('zweimal schnell', await st())
+                await pg.evaluate("goTab('stat')"); await pg.wait_for_timeout(300); await drag(200, 650, 205, 250, 12, 12); await pg.wait_for_timeout(500); print('gescrollt', await st())
+                await drag(330, 400, 230, 400, 14, 25, end=False); await pg.wait_for_timeout(150); await pg.screenshot(path=str(OUT / 'w_mitte.png')); await touch('touchEnd'); await pg.wait_for_timeout(500); print('abgebrochen, Stelle bleibt', await st())
+                await pg.evaluate("statNutDay=true;statNutOff=1;render();pageTo(0)"); await pg.wait_for_timeout(400); await pg.screenshot(path=str(OUT / 'w_stattag.png')); await pg.evaluate("statNutDay=false;statNutOff=0;render()")
+                await pg.evaluate("goTab('start')"); await pg.wait_for_timeout(300); bx = await pg.evaluate("(()=>{const r=document.querySelector('.tdcard').getBoundingClientRect();return [r.left+120,r.top+r.height/2]})()")
+                await drag(bx[0], bx[1], bx[0] + 60, bx[1] + 60, 10, 15, hold=550); await pg.wait_for_timeout(500); print('To-do gezogen', await st())
+                await pg.evaluate("closeSheet();openBefinden()"); await pg.wait_for_timeout(500); await drag(330, 500, 60, 500); await pg.wait_for_timeout(400); print('Fenster offen', await st()); await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(400)
+                await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+                for t in ['start', 'stat', 'cal', 'rec', 'rec', 'rec', 'pan', 'todo', 'news']:
+                    print('Aufbau bei 4x gebremst', t, await pg.evaluate("(t=>{goTab(t==='start'?'todo':'start');const a=performance.now();goTab(t);document.body.offsetHeight;return Math.round(performance.now()-a)+' ms'})('%s')" % t))
+                print('Fehler:', errs or 'keine'); await b.close(); return
             want = sys.argv[1:]
             # Aufteilen: SHARD=0/4 PORT=8801 nimmt nur jedes vierte Fenster (dev/alle.sh startet alle Teile gleichzeitig)
             sh = os.environ.get('SHARD'); part = SHEETS[int(sh.split('/')[0])::int(sh.split('/')[1])] if sh and not want else SHEETS

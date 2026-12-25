@@ -371,16 +371,17 @@ function isDark() { return true; } // neues Design: vorerst nur dunkel
 function barColor(off) { const m = document.querySelector('meta[name=theme-color]'); if (!m) return; const d = isDark(), dim = !off && $('#ov') && $('#ov').classList.contains('on'); const col = d ? (dim ? '#000000' : '#000000') : (dim ? '#C4CFE4' : '#E8F0FF'); m.content = col; document.documentElement.style.backgroundColor = col; }
 function applyTheme() { const d = isDark(); document.documentElement.classList.toggle('dark', d); barColor(); }
 // Hintergrund festhalten, solange ein Blatt offen ist
-let lockY = null;
+// Nur der Inhalt (#clipw) scrollt, nie die ganze Seite (Jakob, 25. Dez. 2026: Leiste unten wanderte beim Scrollen mit). Dadurch steht alles fest Positionierte wirklich fest.
+const pager = () => document.getElementById('clipw');
+const pageY = () => pager().scrollTop, pageTo = y => { pager().scrollTop = y; };
+// iOS schiebt die Seite hoch, wenn die Tastatur aufgeht, und lässt sie manchmal verschoben stehen: danach zurücksetzen
+const unshift = () => { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); };
+document.addEventListener('focusout', () => setTimeout(unshift, 60)); document.addEventListener('visibilitychange', () => setTimeout(unshift, 60));
 // Ganze App ließ sich verschieben (Jakob, 6. Dez. 2026): Ursache Zoomen (zwei Finger oder automatisch beim Tippen in kleine Felder).
 // Zoom ist aus (viewport), iOS-Gesten zusätzlich abfangen; falls doch gezoomt wurde, beim nächsten Antippen zurücksetzen.
 ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-function lockBody(on) {
-  const b = document.body;
-  if (on && lockY == null) { lockY = window.scrollY; Object.assign(b.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0', overflow: 'hidden' }); }
-  else if (!on && lockY != null) { Object.assign(b.style, { position: '', top: '', left: '', right: '', overflow: '' }); window.scrollTo(0, lockY); lockY = null; }
-}
+function lockBody(on) { pager().classList.toggle('held', !!on); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
 function weekAnchor() { const t = dayOnly(new Date()); return LS.get('ep_weekstart') === 'mo' ? addDays(t, -((t.getDay() + 6) % 7)) : t; }
 applyTheme();
@@ -635,7 +636,7 @@ const TAB_DEF = [
 function renderFoodSeg() {
   let f = $('#fseg'); if (!f) { f = h('div', { id: 'fseg', class: 'useg' }); $('header').append(f); }
   f.classList.toggle('hidden', (!FOOD.includes(tab) && tab !== 'stat' && tab !== 'todo') || tab === 'list');
-  if (tab === 'todo') { f.replaceChildren(...[['todo', 'To-dos'], ['cal', 'Kalender']].map(([k, l]) => h('button', { class: k === planSub ? 'on' : '', onclick: () => { if (k === planSub) { if (k === 'cal' && calMode !== 'week') { calMode = 'week'; render(); window.scrollTo(0, 0); } return; } planSub = k; if (k === 'cal') { calMode = 'week'; calWeek = null; } renderHead(); render(); window.scrollTo(0, 0); } }, l))); return; }
+  if (tab === 'todo') { f.replaceChildren(...[['todo', 'To-dos'], ['cal', 'Kalender']].map(([k, l]) => h('button', { class: k === planSub ? 'on' : '', onclick: () => { if (k === planSub) { if (k === 'cal' && calMode !== 'week') { calMode = 'week'; render(); pageTo(0); } return; } planSub = k; if (k === 'cal') { calMode = 'week'; calWeek = null; } renderHead(); render(); pageTo(0); } }, l))); return; }
   if (tab === 'stat') { f.replaceChildren(...[['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, l]) => h('button', { class: k === statRange ? 'on' : '', onclick: () => { statRange = k; statDay = 0; renderHead(); render(); } }, l))); return; }
   if (!FOOD.includes(tab)) return;
   f.replaceChildren(...[['cal', 'Wochenplan'], ['rec', 'Rezepte'], ['pan', 'Vorrat']].map(([id, l]) => h('button', { class: id === tab ? 'on' : '', onclick: () => { if (id !== tab) switchNow(id); } }, l)));
@@ -648,140 +649,68 @@ function openTop(id) {
 }
 function refreshSet() { if (topSheet === 'set' && $('#ov').classList.contains('on')) openTop('set'); else render(); }
 /* Seitenwechsel: Kopfleiste und Inhalt bilden zusammen eine Bühne (#stage), die als Ganzes gleitet */
-const pageCache = {}; let nutriTarget = null;
-function peekLayer() { let l = document.getElementById('peeklayer'); if (!l) { l = h('div', { id: 'peeklayer' }); document.body.appendChild(l); } return l; }
+let nutriTarget = null;
 const stage = () => $('#stage');
-function moveBg(x, tr) { return; const b = document.querySelector('.blobs'); if (!b) return; b.style.transition = tr || 'none'; b.style.transform = x == null ? '' : `translate3d(${x}px,0,0)`; }
-function stageClone(id, node) {
-  const st = stage(); const r = st.getBoundingClientRect();
-  const c = st.cloneNode(true); c.removeAttribute('id'); c.classList.add('stageclone');
-  c.querySelectorAll('[id]').forEach(x => { x.dataset.cid = x.id; x.removeAttribute('id'); });
-  // Die Kopie soll genau wie das Original aussehen; alte CSS-Regeln greifen bei ihr sonst anders (Größe, Rahmen, Abstand oben)
-  const SAME = ['font-size', 'line-height', 'font-weight', 'letter-spacing', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'box-shadow', 'background-image', 'background-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-radius', 'color'];
-  st.querySelectorAll('[id]').forEach(o => {
-    const k = c.querySelector(`[data-cid="${o.id}"]`); if (!k) return; const a = getComputedStyle(o);
-    const props = o.tagName === 'BUTTON' ? SAME.concat(['width', 'height']) : SAME;
-    props.forEach(p => k.style.setProperty(p, a.getPropertyValue(p), 'important'));
-  });
-  if (id) {
-    const t = c.querySelector('[data-cid=title]'); if (t) t.textContent = TITLES[id];
-    const art = c.querySelector('[data-cid=art]'); if (art) art.replaceChildren(svgEl(ART[id]));
-    const mm = c.querySelector('[data-cid=main]'); if (mm && node) mm.replaceChildren(node);
-  }
-  if (!id) { // nur das Sichtbare mitnehmen, damit das Wischen auch auf vollen Seiten flüssig bleibt
-    const H = window.innerHeight + 60, orig = [...st.querySelectorAll('#main > * > *, #main > *')], cl = [...c.querySelectorAll('[data-cid=main] > * > *, [data-cid=main] > *')];
-    orig.forEach((o, i) => { const b = o.getBoundingClientRect(); if ((b.top > H || b.bottom < -60) && cl[i]) cl[i].style.visibility = 'hidden'; });
-    orig.forEach((o, i) => { const b = o.getBoundingClientRect(); if (b.top > H && cl[i] && cl[i].parentNode) cl[i].remove(); });
-  }
-  Object.assign(c.style, { position: 'fixed', left: '0', top: (id ? 0 : r.top) + 'px', width: r.width + 'px', margin: '0', pointerEvents: 'none', willChange: 'transform', transition: 'none' });
-  // Der Kopf steht beim Scrollen fest; in der Kopie an dieselbe Stelle setzen
-  c.querySelectorAll('header').forEach(hd => { hd.style.setProperty('position', 'relative', 'important'); if (!id && r.top < 0) { hd.style.setProperty('top', -r.top + 'px', 'important'); hd.style.setProperty('z-index', '6', 'important'); hd.style.setProperty('background', '#000', 'important'); } });
-  peekLayer().appendChild(c); return c;
-}
-// erst raus, dann die neue Seite von der anderen Seite rein
-function slideSwap(id, dir, fromX, outDur) {
-  const st = stage(), W = window.innerWidth; const E = 'cubic-bezier(.22,.8,.24,1)';
-  const swap = () => { if (tab === 'nutri' && window.resetNutriState) resetNutriState(); tab = id; listUI = null; recUI = null; nutriFn = null; renderTabs(); render(); window.scrollTo(0, 0); };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); st.style.transform = ''; return Promise.resolve(); }
-  const od = outDur || 0.15, id2 = 0.26;
-  document.documentElement.style.setProperty('--tdur', (od + id2) + 's');
-  document.body.dataset.tab = id;
-  document.body.classList.add('moving');
-  return new Promise(res => {
-    st.style.transition = 'none'; st.style.transform = `translate3d(${fromX || 0}px,0,0)`; void st.offsetWidth;
-    st.style.transition = `transform ${od}s cubic-bezier(.4,0,.8,.6)`; st.style.transform = `translate3d(${-dir * W}px,0,0)`; moveBg(-dir * W, `transform ${od}s cubic-bezier(.4,0,.8,.6)`);
-    setTimeout(() => {
-      st.style.transition = 'none'; swap(); st.style.transform = `translate3d(${dir * W}px,0,0)`; moveBg(dir * W); void st.offsetWidth;
-      st.style.transition = `transform ${id2}s ${E}`; st.style.transform = 'translate3d(0,0,0)'; moveBg(0, `transform ${id2}s ${E}`);
-      setTimeout(() => { st.style.transition = ''; st.style.transform = ''; moveBg(null); document.body.classList.remove('moving'); res(); }, id2 * 1000 + 20);
-    }, od * 1000);
-  });
-}
 // Umschalter angetippt: Seite direkt tauschen, ohne dass der ganze Bildschirm wegschiebt
-function switchNow(id) { if (id === 'list') return openShopList(); if (id === tab) return; if (tab === 'nutri' && window.resetNutriState) resetNutriState(); tab = id; document.body.dataset.tab = id; listUI = null; recUI = null; nutriFn = null; renderTabs(); render(); window.scrollTo(0, 0); }
+function switchNow(id) { if (id === 'list') return openShopList(); if (id === tab) return; if (tab === 'nutri' && window.resetNutriState) resetNutriState(); tab = id; document.body.dataset.tab = id; listUI = null; recUI = null; nutriFn = null; renderTabs(); render(); pageTo(0); }
 // Seitenwechsel ohne Gleiten: Jakob will feste Seiten (Dez. 2026). Die Einkaufsliste ist ein Fenster.
 function goTab(id, dir) { if (id === 'list') return openShopList(); if (id === tab) return; switchNow(id); }
 function openShopList() { listUI = null; openSheet('Einkaufsliste', [renderList()]); $('#sheet').classList.add('shop', 'fixh'); }
-function cachePage() { const m = $('#main'); if (m && m.firstChild) { const d = h('div'); d.append(...[...m.childNodes].map(n => n.cloneNode(true))); pageCache[tab] = d; } }
-function peekNode(id) {
-  try {
-    if (id === 'nutri') {
-      if (pageCache.nutri) return pageCache.nutri.cloneNode(true);
-      const d = h('div'); const f = nutriFn, w = nutriWho; nutriTarget = d; try { nutriHome(); } finally { nutriTarget = null; nutriFn = f; nutriWho = w; } return d;
-    }
-    const sl = listUI, sr = recUI; let n = null;
-    if (PAGES[id]) n = PAGES[id](); else if (id === 'cal') n = renderCal(); else if (id === 'set') n = renderSettings(); else if (id === 'list') n = renderList(); else if (id === 'rec') n = renderRec();
-    listUI = sl; recUI = sr; return n || (pageCache[id] && pageCache[id].cloneNode(true));
-  } catch (err) { console.warn(err); return pageCache[id] ? pageCache[id].cloneNode(true) : null; }
-}
+/* Wischen zwischen den Reitern (Jakob, 25. Dez. 2026: mit dem Daumen kommt man nicht an jeden Reiter).
+   Die Nachbarseite wird beim Losziehen als zweiter Rahmen fertig aufgebaut und liegt direkt neben der alten; beide folgen dem Finger.
+   Der neue Rahmen steht im Dokument VOR dem alten, dadurch treffen #main, #title … schon die neue Seite. Der alte bleibt bis zum Ende stehen
+   (iOS bricht die Berührung ab, wenn das berührte Element verschwindet). Abgebrochen = neuer Rahmen weg, alte Seite ist noch da, wie sie war. */
 (() => {
-  let sx = 0, sy = 0, mode = 0, dx = 0, raf = 0, peeks = {}, vx = 0, lt = 0, lxp = 0, busy = false;
-  const EASE = 'cubic-bezier(.22,.8,.24,1)';
-  const clearPeeks = () => { Object.values(peeks).forEach(p => p && p.remove()); peeks = {}; };
-  const resetStage = () => { document.body.classList.remove('moving'); const st = stage(); st.style.transition = ''; st.style.transform = ''; st.style.visibility = ''; moveBg(null); };
-  const mkPeek = id => { if (!id) return null; const node = peekNode(id); return node ? stageClone(id, node) : null; };
-  const place = x => {
-    const W = window.innerWidth;
-    if (peeks.cur) { if (mode === 1) moveBg(x); peeks.cur.style.transform = `translate3d(${x}px,0,0)`; } else stage().style.transform = `translate3d(${x}px,0,0)`;
-    if (peeks.r) peeks.r.style.transform = `translate3d(${W + x}px,0,0)`;
-    if (peeks.l) peeks.l.style.transform = `translate3d(${-W + x}px,0,0)`;
+  const NO = 'input,textarea,select,.dstrip,.tabs,[data-no-tab-swipe]', EASE = 'cubic-bezier(.22,.8,.24,1)';
+  let sx = 0, sy = 0, dx = 0, vx = 0, lt = 0, lx = 0, mode = -1, raf = 0, sw = null;
+  const W = () => window.innerWidth;
+  const place = x => { sw.old.style.transform = `translate3d(${x}px,0,0)`; if (sw.neu) sw.neu.style.transform = `translate3d(${x + sw.dir * W()}px,0,0)`; };
+  const mark = id => document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === (FOOD.includes(id) ? 'food' : id))); // unten erst beim Loslassen umschalten
+  const begin = dir => {
+    const L = TABS(), id = L[L.indexOf(tab) + dir], old = pager(); sw = { dir, old, from: tab, to: id, recUI, listUI, neu: null };
+    old.style.transition = 'none'; document.body.classList.add('moving');
+    if (!id) return;
+    const neu = old.cloneNode(false), st = document.createElement('div'); st.id = 'stage'; st.append(old.querySelector('header').cloneNode(true), h('main', { id: 'main' }));
+    neu.append(st); neu.style.transition = 'none'; neu.style.transform = `translate3d(${dir * W()}px,0,0)`; old.before(neu); sw.neu = neu;
+    tab = id; document.body.dataset.tab = id; listUI = null; recUI = null; nutriFn = null; renderTabs(); render(); pageTo(0); mark(sw.from);
+  };
+  // Aufräumen: ok = neue Seite bleibt, sonst zurück zur alten
+  const finish = () => {
+    if (!sw) return; const s = sw; sw = null; clearTimeout(s.t); document.body.classList.remove('moving');
+    const keep = s.ok ? s.neu : s.old, drop = s.ok ? s.old : s.neu; if (drop) drop.remove(); keep.style.transition = ''; keep.style.transform = '';
+    if (s.neu && !s.ok && s.dirty) render();
+  };
+  const settle = ok => {
+    const s = sw, end = ok ? -s.dir * W() : 0, rest = Math.abs(end - s.x), ms = Math.max(140, Math.min(320, rest / Math.max(Math.abs(vx), 1.1)));
+    s.ok = ok; if (ok) mark(s.to); if (!ok && s.neu) { s.old.after(s.neu); void s.neu.offsetWidth; tab = s.from; document.body.dataset.tab = tab; recUI = s.recUI; listUI = s.listUI; renderTabs(); s.dirty = true; }
+    [s.old, s.neu].forEach(e => { if (e) { e.style.transition = `transform ${ms}ms ${EASE}`; } }); place(end); s.t = setTimeout(finish, ms + 20);
   };
   document.addEventListener('touchstart', e => {
-    mode = -1; return; // Wischen zwischen den Seiten abgeschaltet (Jakob, Dez. 2026)
-    mode = 0; if (busy || TABS().indexOf(tab) < 0 || $('#ov').classList.contains('on') || document.querySelector('.cook') || e.touches.length > 1) { mode = -1; return; }
-    const t = e.target; if (t.closest('.swipe,input,textarea,select,[data-no-tab-swipe],.tabs,.month')) { mode = -1; return; }
-    if (Object.keys(peeks).length) { clearPeeks(); resetStage(); }
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; vx = 0; lt = performance.now(); lxp = sx;
+    if (sw && sw.t) finish(); // schnell hintereinander wischen: laufende Bewegung sofort abschließen
+    mode = -1; if (sw || e.touches.length > 1 || TABS().indexOf(tab) < 0 || $('#ov').classList.contains('on') || document.querySelector('.cook')) return;
+    if (!e.target.closest || !e.target.closest('#clipw') || e.target.closest(NO)) return;
+    mode = 0; sx = lx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; vx = 0; lt = performance.now();
   }, { passive: true });
   document.addEventListener('touchmove', e => {
-    if (mode === -1) return; const cx = e.touches[0].clientX; dx = cx - sx; const dy = e.touches[0].clientY - sy;
+    if (mode < 0) return; const p = e.touches[0]; dx = p.clientX - sx; const dy = p.clientY - sy;
     if (mode === 0) {
-      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        mode = 1; document.body.classList.add('swiping', 'moving'); sx += dx > 0 ? 8 : -8; dx = cx - sx; stage().style.transition = 'none';
-        peeks.cur = stageClone(null); peeks.cur.style.transform = 'translate3d(0,0,0)'; stage().style.visibility = 'hidden';
-      } else if (Math.abs(dy) > 10) { mode = -1; return; } else return;
+      if (e.defaultPrevented || Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { mode = -1; return; } // To-do ziehen, Balken ablesen, senkrecht scrollen
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      mode = 1; if (e.cancelable) e.preventDefault(); begin(dx < 0 ? 1 : -1); sx = lx = p.clientX; dx = 0; sw.x = 0; lt = performance.now(); return;
     }
     if (e.cancelable) e.preventDefault();
-    const now = performance.now(); if (now > lt) { vx = 0.7 * vx + 0.3 * ((cx - lxp) / (now - lt)); lt = now; lxp = cx; }
-    const idx = TABS().indexOf(tab); const edge = (dx > 0 && idx === 0) || (dx < 0 && idx === TABS().length - 1);
-    const x = edge ? Math.sign(dx) * Math.pow(Math.abs(dx), 0.75) : dx;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { place(x); tabInd(idx, edge ? 0 : -x / (window.innerWidth * 0.55), false); });
+    const now = performance.now(); if (now > lt) { vx = 0.6 * vx + 0.4 * ((p.clientX - lx) / (now - lt)); lt = now; lx = p.clientX; }
+    // Rückwärts nur bis zum Ausgangspunkt; am Rand (vor Start, nach News) gibt die Seite nur wenig nach
+    let x = sw.dir > 0 ? Math.min(0, dx) : Math.max(0, dx); if (!sw.neu) x = Math.sign(x) * Math.pow(Math.abs(x), 0.7);
+    sw.x = x; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (sw && !sw.t) place(x); });
   }, { passive: false });
-  const endSwipe = () => {
-    document.body.classList.remove('swiping');
-    if (mode !== 1) return; mode = 0; cancelAnimationFrame(raf);
-    const st = stage(), W = window.innerWidth; const idx = TABS().indexOf(tab);
-    const dir = (Math.abs(vx) > 0.2 ? -Math.sign(vx) : -Math.sign(dx)) || 1;
-    const id = TABS()[idx + dir];
-    const go = id && (Math.abs(dx) > W * 0.12 || (Math.abs(vx) > 0.2 && Math.sign(vx) === -dir));
-    const cur = peeks.cur;
-    if (go && cur) {
-      busy = true; cachePage(); document.body.dataset.tab = id;
-      const rest = W - Math.abs(dx); const od = Math.max(0.09, Math.min(0.15, rest / Math.max(Math.abs(vx) * 1000, 2600))), id2 = 0.26;
-      document.documentElement.style.setProperty('--tdur', (od + id2) + 's');
-      cur.style.transition = `transform ${od}s cubic-bezier(.3,.3,.6,1)`; cur.style.transform = `translate3d(${-dir * W}px,0,0)`; moveBg(-dir * W, `transform ${od}s cubic-bezier(.3,.3,.6,1)`);
-      setTimeout(() => {
-        st.style.transition = 'none';
-        if (tab === 'nutri' && window.resetNutriState) resetNutriState(); tab = id; listUI = null; recUI = null; nutriFn = null;
-        const pre = pageCache[id]; let late = false;
-        if (pre) { $('#main').replaceChildren(...[...pre.childNodes].map(n => n.cloneNode(true))); renderHead(); late = true; } else render();
-        renderTabs(); window.scrollTo(0, 0);
-        st.style.transform = `translate3d(${dir * W}px,0,0)`; moveBg(dir * W); st.style.visibility = ''; clearPeeks(); void st.offsetWidth;
-        st.style.transition = `transform ${id2}s ${EASE}`; st.style.transform = 'translate3d(0,0,0)'; moveBg(0, `transform ${id2}s ${EASE}`);
-        setTimeout(() => { resetStage(); if (late) { listUI = null; recUI = null; render(); } busy = false; }, id2 * 1000 + 20);
-      }, od * 1000);
-    } else {
-      const tr = 'transform .3s cubic-bezier(.2,.9,.3,1.08)';
-      Object.values(peeks).forEach(p => p && (p.style.transition = tr)); moveBg(0, tr);
-      place(0); tabInd(idx, 0, true);
-      setTimeout(() => { clearPeeks(); resetStage(); }, 320);
-    }
+  const end = cancel => {
+    if (mode !== 1) { mode = -1; return; } mode = -1; if (!sw) return; cancelAnimationFrame(raf); if (performance.now() - lt > 90) vx = 0;
+    const toward = -vx * sw.dir; settle(!cancel && !!sw.neu && (toward > 0.25 || (toward > -0.25 && Math.abs(sw.x) > W() * 0.35)));
   };
-  document.addEventListener('touchend', endSwipe, { passive: true });
-  document.addEventListener('touchcancel', () => { if (mode === 1) { dx = 0; vx = 0; } endSwipe(); }, { passive: true });
-  const hardReset = () => { if (busy) return; mode = 0; document.body.classList.remove('swiping'); clearPeeks(); resetStage(); };
-  document.addEventListener('visibilitychange', hardReset);
-  window.addEventListener('pageshow', hardReset);
+  document.addEventListener('touchend', () => end(false), { passive: true });
+  document.addEventListener('touchcancel', () => end(true), { passive: true });
+  document.addEventListener('visibilitychange', () => { if (sw) { if (!sw.t) settle(false); finish(); } mode = -1; });
 })();
 // Viele Änderungen kurz hintereinander (z. B. beim Start kommen ~20 Sammlungen) = nur einmal neu zeichnen
 let _rsT = 0;
@@ -789,16 +718,16 @@ function renderSoon() { if (_rsT) return; _rsT = setTimeout(() => { _rsT = 0; re
 function render() {
   if (_rsT) { clearTimeout(_rsT); _rsT = 0; }
   if (typeof widgetSnapSoon === 'function') widgetSnapSoon(); // Stand fürs Home-Bildschirm-Widget (widget.js)
-  const m = $('#main'); const scroll = window.scrollY;
+  const m = $('#main'); const scroll = pageY();
   if (listUI && $('#sheet').contains(listUI.wrap) && $('#ov').classList.contains('on')) drawListBody();
   if (tab === 'list') tab = foodSub === 'list' ? 'cal' : foodSub;
   if (tab === 'rec' && recUI && m.contains(recUI.wrap)) { recUI.draw(); return; }
-  if (tab === 'nutri') { (nutriFn || nutriHome)(); window.scrollTo(0, scroll); return; }
-  if (tab === 'set') { m.replaceChildren(renderSettings()); window.scrollTo(0, scroll); return; }
-  if (PAGES[tab]) { const pg = PAGES[tab](); if (tab !== 'start' && typeof boxify === 'function') boxify(pg); m.replaceChildren(pg); window.scrollTo(0, scroll); return; }
+  if (tab === 'nutri') { (nutriFn || nutriHome)(); pageTo(scroll); return; }
+  if (tab === 'set') { m.replaceChildren(renderSettings()); pageTo(scroll); return; }
+  if (PAGES[tab]) { const pg = PAGES[tab](); if (tab !== 'start' && typeof boxify === 'function') boxify(pg); m.replaceChildren(pg); pageTo(scroll); return; }
   if (tab !== 'cal' && tab !== 'list' && tab !== 'rec') return;
   m.replaceChildren(tab === 'cal' ? renderCal() : tab === 'list' ? renderList() : renderRec());
-  window.scrollTo(0, scroll);
+  pageTo(scroll);
 }
 
 /* ============ Essenswoche ============ */
@@ -820,10 +749,9 @@ function renderCal() {
     isToday ? null : h('button', { class: 'calbt', onclick: () => { anchor = weekAnchor(); monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); render(); } }, 'Heute')));
   const body = isWeek ? renderWeek() : renderMonth();
   addGestures(body, shift);
-  if (typeof calSwipe === 'function') calSwipe(body, shift);
   wrap.append(body);
   const prev = isWeek ? plan.filter(p => p.date >= ymd(addDays(anchor, -7)) && p.date < ymd(anchor)) : [];
-  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => shift(isToday ? 1 : -1) }, isToday ? (isWeek ? 'Nächste Woche' : 'Nächster Monat') : (isWeek ? 'Vorige Woche' : 'Voriger Monat'), h('span', { class: 'chev', text: '›' })),
+  wrap.append(h('div', { class: 'links callinks' }, h('button', { onclick: () => shift(-1) }, isWeek ? 'Vorige Woche' : 'Voriger Monat'), h('button', { onclick: () => shift(1) }, isWeek ? 'Nächste Woche' : 'Nächster Monat'),
     h('button', { onclick: () => setView(isWeek ? 'month' : 'week') }, isWeek ? 'Monat ansehen' : 'Woche ansehen', h('span', { class: 'chev', text: '›' })),
     prev.length ? h('button', { onclick: () => repeatWeek(prev) }, 'Vorwoche übernehmen', h('span', { class: 'chev', text: '›' })) : null));
   return wrap;
@@ -1295,23 +1223,26 @@ const REC_ICON = {
 };
 function recCatOrder() { const pf = profiles[me()] || {}, saved = (pf.recCats || []).filter(c => REC_CATS.includes(c)); return [...saved, ...REC_CATS.filter(c => !saved.includes(c))]; }
 function saveRecCats(order) { const name = me(); profiles[name] = Object.assign({}, profiles[name], { recCats: order }); db.collection('profiles').doc(name).update({ recCats: order }); }
-const recFreq = r => plan.filter(p => p.recipeId === r.id && p.date <= ymd(new Date())).length;
+// Ergebnisse je Rezept nur für den laufenden Aufbau merken (sonst je Kategorie und Vergleich neu gerechnet, Wechsel auf „Rezepte“ hakte)
+function perDraw(fn) { let m = null; return r => { if (!m) { m = new Map(); setTimeout(() => { m = null; }, 0); } if (!m.has(r)) m.set(r, fn(r)); return m.get(r); }; }
+const recNut = perDraw(r => recipeNutrition(r)), recTags = perDraw(r => tagsOf(r));
+const recFreq = perDraw(r => { const t = ymd(new Date()); return plan.filter(p => p.recipeId === r.id && p.date <= t).length; });
 function recInCat(c) {
   const lim = ymd(addDays(new Date(), -21)), t0 = ymd(new Date());
   if (c === 'Favoriten') return recipes.filter(r => r.fav);
   if (c === 'Lange nicht gekocht') return recipes.filter(r => recFreq(r) && (lastCooked(r) || '0') <= lim && !plan.some(p => p.recipeId === r.id && p.date > t0));
-  if (c === 'Schnell') return recipes.filter(r => tagsOf(r).includes('Schnell') || (r.min && r.min <= 20));
-  if (c === 'Proteinreich') return recipes.filter(r => { if (tagsOf(r).includes(c)) return true; const n = recipeNutrition(r); return n.ok && n.per[1] >= 40; });
-  return recipes.filter(r => tagsOf(r).includes(c));
+  if (c === 'Schnell') return recipes.filter(r => recTags(r).includes('Schnell') || (r.min && r.min <= 20));
+  if (c === 'Proteinreich') return recipes.filter(r => { if (recTags(r).includes(c)) return true; const n = recNut(r); return n.ok && n.per[1] >= 40; });
+  return recipes.filter(r => recTags(r).includes(c));
 }
 function recMatch(r) {
-  const tg = tagsOf(r);
+  const tg = recTags(r);
   if (recF.cat && !recInCat(recF.cat).includes(r)) return false;
   if (recF.k.length && !recF.k.some(k => tg.includes(k))) return false;
   if (recF.d.length && !recF.d.some(k => tg.includes(k))) return false;
   if (recF.t && !(r.min && r.min <= +recF.t)) return false;
   if (recF.z.length) { const ing = (r.ingredients || []).map(g => norm(g.name || '') + ' ' + canon(g.name || '')).join(' | '); if (!recF.z.every(z => ing.includes(norm(z)) || ing.includes(canon(z)))) return false; }
-  if (recF.n.length) { const n = recipeNutrition(r); if (!n.ok) return false;
+  if (recF.n.length) { const n = recNut(r); if (!n.ok) return false;
     if (recF.n.includes('p30') && n.per[1] < 30) return false;
     if (recF.n.includes('k600') && n.per[0] >= 600) return false;
     if (recF.n.includes('fib') && n.per[4] < 8) return false; }
@@ -1319,10 +1250,10 @@ function recMatch(r) {
   return true;
 }
 // Reihenfolge: oft gekocht, Favoriten, zuletzt gekocht, dann viel Eiweiß pro Portion (nicht ABC)
-const recProt = r => { const n = recipeNutrition(r); return n.ok ? n.per[1] : 0; };
+const recProt = r => { const n = recNut(r); return n.ok ? n.per[1] : 0; };
 const recSort = list => list.sort((a, b) => recFreq(b) - recFreq(a) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (lastCooked(b) || '').localeCompare(lastCooked(a) || '') || recProt(b) - recProt(a));
 function recTile(r) {
-  const n = recipeNutrition(r);
+  const n = recNut(r);
   return h('button', { class: 'rtile', onclick: () => openRecipeView(r) }, h('b', { text: r.title }),
     h('span', { class: 'rtn' }, h('span', { text: r.min ? `${r.min} min` : '' }), n.ok ? h('span', {}, h('i', { text: `${fmtInt(n.per[1])} g` }), ` / ${fmtInt(n.per[0])} kcal`) : null));
 }
@@ -1384,7 +1315,7 @@ function renderRec() {
     const out = [];
     if (often.length) out.push(h('div', { class: 'sh' }, h('span', { class: 'st', text: oftenT })), listOf(often, recView === 'tiles'));
     // Kategorien als Kacheln mit Symbol (Jakob, 6. Dez. 2026: die aufklappbare Liste war unübersichtlich)
-    out.push(h('div', { class: 'rcwrap nobox' }, h('div', { class: 'rcath2', text: 'Kategorien' }), h('div', { class: 'rcats2' }, ...cats.map(([c, l]) => h('button', { type: 'button', class: 'rcat2', onclick: () => { recF.cat = c; draw(); window.scrollTo(0, 0); } },
+    out.push(h('div', { class: 'rcwrap nobox' }, h('div', { class: 'rcath2', text: 'Kategorien' }), h('div', { class: 'rcats2' }, ...cats.map(([c, l]) => h('button', { type: 'button', class: 'rcat2', onclick: () => { recF.cat = c; draw(); pageTo(0); } },
       svgEl(`<svg viewBox="0 0 24 24" class="rci">${REC_ICON[c] || REC_ICON._}</svg>`), h('span', { class: 'rcn', text: TAG_LABEL(c) }), h('span', { class: 'rcc', text: String(l.length) }))))));
     // Kein Plus oben im Essen-Bereich (Jakob, 3. Dez. 2026, spät): Neues Rezept als letzte Zeile
     out.push(h('div', { class: 'gbox recnew' }, h('div', { class: 'ln' }, lrow({ class: 'lr tap', onclick: openRecPlus }, h('span', { class: 'tx', text: 'Neues Rezept oder Meal Prep' }), h('span', { class: 'chev', text: '›' })))));
@@ -2114,7 +2045,7 @@ function openNutrient(r, d, start, opt) {
   content.unshift(h('button', { class: 'backlink', onclick: backFn }, ic('chevron-left'), h('span', { text: 'Übersicht' })));
   nutriOut(r.name, [h('div', { class: 'nutpage ' + st }, ...content.filter(Boolean))], () => openNutrient(r, d, start, opt));
   sheetBack = backFn;
-  window.scrollTo(0, 0);
+  pageTo(0);
 }
 const GOOD_SRC = {
   32: [['Grünkohl', 'sehr viel'], ['Brokkoli', ''], ['Rosenkohl', ''], ['Spinat', ''], ['Rucola', ''], ['Rapsöl', '']],

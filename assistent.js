@@ -445,7 +445,7 @@ function mountBubble() {
   // Blase immer mittig zwischen Wellbeing und der Leiste unten, egal wie viele To-dos gerade dastehen (Jakob, 6. Dez. 2026)
   let q = 0; const place = () => { cancelAnimationFrame(q); q = requestAnimationFrame(placeAib); };
   new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
-  addEventListener('resize', place); addEventListener('scroll', place, { passive: true }); place();
+  addEventListener('resize', place); addEventListener('scroll', place, { passive: true, capture: true }); place();
 }
 function placeAib() {
   const b = $('#aib'), w = document.querySelector('.startc .stile.well'), t = $('#tabs'); if (!b) return;
