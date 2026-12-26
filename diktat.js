@@ -139,7 +139,8 @@ async function dictStart({ onText, onLevel, onHide }) {
 }
 
 /* Notizfeld mit Mikrofon in einer Leiste (Wellbeing, 25. Dez. 2026): tippen = sprechen, nochmal tippen = fertig; Text erscheint beim Sprechen. */
-function dictBar(ta, onDone) {
+// keep: Wird das Fenster beim Sprechen geschlossen, das Gesagte fertig aufschreiben und speichern statt verwerfen.
+function dictBar(ta, onDone, keep) {
   let c = null, base = '', busy = false;
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; };
   ta.addEventListener('input', grow); requestAnimationFrame(grow);
@@ -151,8 +152,9 @@ function dictBar(ta, onDone) {
   b.addEventListener('click', async () => {
     if (busy) return; if (c) return stop();
     base = ta.value.trim(); c = {}; b.classList.add('rec');
-    try { const x = await dictStart({ onText: t => { if (t) { ta.value = [base, t].filter(Boolean).join(' '); grow(); } }, onLevel: v => { if (!bar.isConnected) { const y = c; c = null; if (y && y.cancel) y.cancel(); return; } b.style.setProperty('--lv', v.toFixed(3)); }, onHide: () => stop() }); if (!c || !bar.isConnected) { x.cancel(); c = null; return; } c = x; }
+    try { const x = await dictStart({ onText: t => { if (t) { ta.value = [base, t].filter(Boolean).join(' '); grow(); } }, onLevel: v => { if (busy) return; if (keep && (!bar.isConnected || !$('#ov').classList.contains('on'))) return void stop(); if (!bar.isConnected) { const y = c; c = null; if (y && y.cancel) y.cancel(); return; } b.style.setProperty('--lv', v.toFixed(3)); }, onHide: () => stop() }); if (!c || !bar.isConnected) { x.cancel(); c = null; b.classList.remove('rec'); return; } c = x; }
     catch (e) { c = null; b.classList.remove('rec'); toast('Kein Zugriff aufs Mikrofon'); }
   });
+  bar.finish = () => { if (c && c.stop) stop(); else onDone(); };
   return bar;
 }

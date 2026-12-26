@@ -2763,8 +2763,8 @@ html #sheet .dy .dymicw .dybig.rec+.dybiglbl{color:#EEF4F6}
 html #sheet .dy .dyfield{display:flex;border-bottom:1px solid rgba(255,255,255,.16)}
 html #sheet .dy .dystat{display:flex;align-items:center;gap:12px;margin-top:14px;min-height:30px}
 html #sheet .dy .dystat.hidden{display:none}
-html #sheet .dy .dystat .orb{display:none;flex:none}
-html #sheet .dy .dystat.busy .orb{display:block}
+html #sheet .dy .dystat .think{display:none}
+html #sheet .dy .dystat.busy .think{display:block}
 html #sheet .dy .dystat.busy .dyst{color:#EEF4F6}
 html #sheet .dy .dyfoods{margin:0 0 26px}
 html #sheet .dy .dyhd{font-size:20px;font-weight:700;color:#EEF4F6;margin:0 2px 12px}
@@ -2926,8 +2926,7 @@ html body #main .startc .lr.more{padding:4px 6px 2px!important}
 #sheet.chsheet .cm.a .cmt{background:var(--s2);font-size:15px;line-height:1.45;padding:10px 14px;border-radius:6px 18px 18px 18px}
 #sheet.chsheet .cm.u .cmt{background:var(--sel);color:var(--onsel);font-size:15px;line-height:1.4;padding:10px 14px;border-radius:18px 18px 6px 18px;font-weight:500}
 .chstamp{text-align:center;font-size:12px;color:var(--ink3);margin:6px 0 0}
-#sheet.chsheet .cmt.typing{display:flex;align-items:center;gap:5px;min-height:22px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--ink3);animation:typ 1.2s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}.typing span{margin-left:6px;color:var(--ink3)}
-@keyframes typ{0%,60%,100%{opacity:.3}30%{opacity:1}}
+#sheet.chsheet .cmt.typing{display:flex;align-items:center;gap:5px;min-height:22px}
 #sheet.chsheet .cmn{background:none;border:1px solid var(--s3);font-size:14px;padding:8px 12px;text-align:left}
 .chfood{display:block;width:100%;text-align:left;border:1px solid var(--s3);background:none;border-radius:16px;padding:12px 14px;color:var(--ink);font:inherit;margin-top:8px;cursor:pointer}
 .chfh{display:flex;justify-content:space-between;font-size:14px;color:var(--pk);font-weight:600;padding-bottom:4px}.chfr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0 0;font-size:15px}.chfr small{display:block;font-size:13px;color:var(--ink3);margin-top:1px}.chfr .n{font-family:var(--num);font-weight:600}
@@ -2975,9 +2974,33 @@ html body #sheet .seg.wide.sm>button:not(.on){background:var(--s3)!important}
 .dbar{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:10px;background:var(--s2);border-radius:20px;padding:8px 8px 8px 16px;margin-top:18px;box-shadow:0 0 0 8px #000,0 -14px 18px 8px #000}
 .dbar textarea{flex:1;min-width:0;border:0;background:none;color:var(--ink);font-size:16px;line-height:1.35;padding:6px 0;resize:none;outline:0;max-height:120px}.dbar textarea::placeholder{color:var(--ink3)}
 .dbmic{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:var(--sel);color:var(--onsel);display:grid;place-items:center;cursor:pointer}.dbmic svg{width:21px;height:21px}.dbmic.rec{box-shadow:0 0 0 calc(3px + var(--lv,0) * 14px) rgba(40,198,220,.3)}.dbmic.wait{opacity:.5}
+/* Denken: Logo mit atmenden Strichen, Lichtstreifen über dem Text (26. Dez. 2026) */
+.think{flex:none;width:26px;height:26px;overflow:visible}.think line{stroke:var(--ink);stroke-width:8;stroke-linecap:round}.think circle{fill:var(--pk)}
+.think *{transform-box:view-box;transform-origin:50px 60px;animation:1.5s cubic-bezier(.45,0,.55,1) infinite}
+.think .t1{animation-name:tk1}.think .t2{animation-name:tk2}.think .t0{animation-name:tk0}
+@keyframes tk1{50%{transform:scaleX(.5)}}@keyframes tk2{50%{transform:scaleX(1.75)}}
+@keyframes tk0{0%,100%{transform:none}25%{transform:translate(-12px,-9px)}50%{transform:translate(-24px,0)}75%{transform:translate(-12px,-9px)}}
+html #sheet .shim{color:transparent!important;background:linear-gradient(100deg,var(--ink3) 40%,#fff 50%,var(--ink3) 60%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;animation:shim 1.7s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+#sheet.chsheet .cmt.typing{gap:10px}
+/* App öffnen: Logo zeichnet sich, Punkt springt an seinen Platz, dann gibt es die Startseite frei. Läuft nur beim echten Öffnen, blockiert nichts. */
+#intro{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;pointer-events:none;animation:inout .3s .95s ease-in forwards}
+#intro svg{width:150px;height:150px;overflow:visible;animation:inzoom .3s .95s ease-in forwards}
+#intro line{stroke:#f2f2f4;stroke-width:8;stroke-linecap:round;transform-box:view-box;transform-origin:50px 60px;animation:inline .42s cubic-bezier(.2,.8,.2,1) both}#intro line+line{animation-delay:.12s}
+#intro circle{fill:#28C6DC;animation:indot .5s .3s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes inline{from{transform:scaleX(0);opacity:0}}@keyframes indot{from{transform:translateY(-46px);opacity:0}}
+@keyframes inout{to{opacity:0;visibility:hidden}}@keyframes inzoom{to{transform:scale(1.35)}}
+@media (prefers-reduced-motion:reduce){#intro{display:none}html #sheet .shim{color:var(--ink2)!important;background:none}}
+/* Form */
+.dbar.inl{position:static;box-shadow:none;margin-top:0}.bflink.fmall{margin:0!important;padding:0!important;font-size:15px}
+.fmtags{margin-bottom:16px}.fmr{align-items:center!important}.fmtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left}.fmtx b{font-size:16.5px;font-weight:550;line-height:1.35;white-space:pre-line}.fmtx b.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fmtx span{font-size:14px;color:var(--ink3)}
+.startc .stile.well .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-left:14px}.startc .stile.well .chev{margin-left:auto}.startc .stile.well .n+.chev{margin-left:0}.startc .stile.well .wtx{flex:none}
+.chava .think{width:16px;height:16px}.chava .think line{stroke:var(--onsel)}.chava .think circle{fill:var(--onsel)}
 </style>
 </head>
 <body data-tab="start">
+<div id="intro" aria-hidden="true"><svg viewBox="0 0 100 100"><line x1="28" y1="53" x2="72" y2="53"/><line x1="38" y1="67" x2="62" y2="67"/><circle cx="62" cy="33" r="7"/></svg></div>
+<script>(function(){var i=document.getElementById('intro'),q=0;try{q=sessionStorage.getItem('ep_nointro');sessionStorage.removeItem('ep_nointro')}catch(e){}if(q)return i.remove();i.addEventListener('animationend',function(e){if(e.target===i)i.remove()});setTimeout(function(){i.remove()},4000)})()</script>
 <div class="blobs"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
 <div id="clipw">
 <div id="stage">

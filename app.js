@@ -2495,15 +2495,17 @@ async function transcribeLocal(file, onProg) {
 };
 
 let appUpdated = false;
+// Von selbst neu laden (neue Fassung) ohne die Öffnungs-Animation noch einmal zu zeigen
+const quietReload = () => { try { sessionStorage.setItem('ep_nointro', '1'); } catch (e) { } location.reload(); };
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => { });
   // Neue Fassung liegt bereit: beim nächsten Wechsel weg von der App still neu laden (nicht mitten in einem offenen Fenster)
   // Dez. 2026: Jakob sah Neues nicht, weil die Home-Bildschirm-App meist nur fortgesetzt statt neu geöffnet wird.
   // Daher auch beim Zurückkommen nachsehen; liegt Neues bereit und ist kein Fenster offen, gleich neu laden.
   const busy = () => $('#ov').classList.contains('on') || topSheet || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
-  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') { appUpdated = true; if (document.visibilityState === 'visible' && !busy()) location.reload(); } });
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'updated') { appUpdated = true; if (document.visibilityState === 'visible' && !busy()) quietReload(); } });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (appUpdated && !$('#ov').classList.contains('on')) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (appUpdated && !$('#ov').classList.contains('on')) quietReload(); return; }
     navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ type: 'check' })).catch(() => { });
   });
   navigator.serviceWorker.addEventListener('message', e => { const q = e.data && e.data.type === 'open' && new URL(e.data.url).searchParams, u = q && q.get('tab'); if (u && PAGES[u]) { if (topSheet || $('#ov').classList.contains('on')) closeSheet(); goTab(u, 1); if (q.get('review')) setTimeout(() => openReview(), 300); } });

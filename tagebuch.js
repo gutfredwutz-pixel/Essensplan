@@ -728,23 +728,10 @@ function newTpl(name, text, v, after) {
   if (after) sheetBack = () => { clearTimeout(tmr); save(); after(); };
   setTimeout(() => { grow(); if (!v) ni.focus(); }, 60);
 }
-// Ladeanzeige: Kugel aus Punkten, die sich um zwei Achsen dreht (vorne groß und hell, hinten klein und blass).
-// Läuft nur, solange die App nachdenkt; danach steht nichts still im Bild herum.
-function dotSphere(size) {
-  const dpr = Math.min(3, window.devicePixelRatio || 1), c = h('canvas', { class: 'orb', width: String(size * dpr), height: String(size * dpr) });
-  c.style.width = c.style.height = size + 'px';
-  const ctx = c.getContext('2d'), N = 64, pts = [], ga = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = ga * i; pts.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
-  let raf = 0, t0 = 0;
-  const frame = now => {
-    if (!t0) t0 = now; const t = (now - t0) / 1000, a = t * 1.4, b = t * 0.9, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
-    const W = size * dpr, R = W * 0.38; ctx.clearRect(0, 0, W, W);
-    const ps = pts.map(([x, y, z]) => { const x1 = x * ca + z * sa, z1 = -x * sa + z * ca, y1 = y * cb - z1 * sb, z2 = y * sb + z1 * cb; return [x1, y1, z2]; }).sort((p, q) => p[2] - q[2]);
-    for (const [x, y, z] of ps) { const d = (z + 1) / 2; ctx.fillStyle = `rgba(${Math.round(30 + 170 * d)},${Math.round(180 + 70 * d)},${Math.round(155 + 80 * d)},${(0.25 + 0.75 * d).toFixed(2)})`; ctx.beginPath(); ctx.arc(W / 2 + x * R, W / 2 + y * R, (0.7 + 1.5 * d) * dpr, 0, 6.283); ctx.fill(); }
-    raf = requestAnimationFrame(frame);
-  };
-  return { el: c, start() { if (!raf) { t0 = 0; raf = requestAnimationFrame(frame); } }, stop() { cancelAnimationFrame(raf); raf = 0; } };
-}
+// Denk-Anzeige (Jakob, 26. Dez. 2026: keine drehende Kugel, sondern wie bei Claude, Grok, Gemini): Das eigene Logo denkt.
+// Die zwei Striche atmen gegeneinander, der Punkt hüpft; über den Text daneben läuft ein Lichtstreifen (.shim).
+// Reines CSS (nur transform/opacity). Bewegt sich nur, solange die App wirklich arbeitet.
+function thinker() { return svgEl('<svg class="think" viewBox="22 20 56 56" aria-hidden="true"><circle class="t0" cx="62" cy="34" r="7.5"/><line class="t1" x1="28" y1="54" x2="72" y2="54"/><line class="t2" x1="38" y1="69" x2="62" y2="69"/></svg>'); }
 function openDiary(name, ds, back) {
   const id = name + '_' + ds; const old = diary[id];
   const e = old ? JSON.parse(JSON.stringify(old)) : { person: name, date: ds, text: '', foods: [], plans: {} };
@@ -789,10 +776,8 @@ function openDiary(name, ds, back) {
   const txt = h('textarea', { class: 'dyin', rows: '1', placeholder: 'Was hast du gegessen?', enterkeyhint: 'done' }); txt.value = '';
   const grow = () => { txt.style.height = 'auto'; txt.style.height = txt.scrollHeight + 'px'; };
   const stTxt = h('span', { class: 'dyst' }); const stBtn = h('button', { class: 'dygo hidden', type: 'button' });
-  // Ladeanzeige: Kugel aus Punkten, die sich dreht, solange die App nachdenkt (Jakob, Dez. 2026)
-  const orb = dotSphere(40);
-  const status = h('div', { class: 'dystat hidden' }, orb.el, stTxt, stBtn);
-  const setStatus = (t, btn, fn, busy) => { status.classList.toggle('hidden', !t && !btn); status.classList.toggle('busy', !!busy); busy ? orb.start() : orb.stop(); stTxt.textContent = t || ''; stBtn.classList.toggle('hidden', !btn); stBtn.textContent = btn || ''; stBtn.onclick = fn || null; };
+  const status = h('div', { class: 'dystat hidden' }, thinker(), stTxt, stBtn);
+  const setStatus = (t, btn, fn, busy) => { status.classList.toggle('hidden', !t && !btn); status.classList.toggle('busy', !!busy); stTxt.classList.toggle('shim', !!busy); stTxt.textContent = t || ''; stBtn.classList.toggle('hidden', !btn); stBtn.textContent = btn || ''; stBtn.onclick = fn || null; };
   const listBox = h('div'), planBox = h('div'), sumBox = h('div', { class: 'dysum tap', role: 'button', 'aria-label': 'Nährstoffe an diesem Tag', onclick: () => { flush(); openDayNut(Math.max(0, Math.round((parseYmd(today) - parseYmd(ds)) / 864e5)), () => openDiary(name, ds, back)); } });
   const kcalOf = f => f.v && f.gr ? f.v[0] * f.gr / 100 : 0;
   // Eine Zeile Summe mit Balken über der Liste; Antippen öffnet alle Nährwerte des Tages (vorher zwei eigene Kästen ganz unten)

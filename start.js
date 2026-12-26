@@ -498,7 +498,7 @@ function dayLines() {
     tile('train', 'Training', tm ? short(tm) : '0 h', bar(tm / 60 * 100), () => openTraining()),
     wTile),
     h('div', { class: 'stile sqb otl wide well dom-well', onclick: () => openBefinden(t) }, dic('well'),
-      h('div', { class: 'wtx' }, h('span', { class: 'sv', text: 'Wellbeing' })), bt ? h('span', { class: 'n', text: bt.split(', ').slice(0, 2).join(', ') }) : null, h('span', { class: 'chev', text: '›' }))];
+      h('div', { class: 'wtx' }, h('span', { class: 'sv', text: 'Wellbeing' })), bt || (j && j.form) ? h('span', { class: 'n', text: bt ? bt.split(', ').slice(0, 2).join(', ') : j.form }) : null, h('span', { class: 'chev', text: '›' }))];
 }
 // Persönliches: Menü mit Gewicht, Befinden; Unterseiten führen per Wischen zurück hierher
 function openPersonal() {
@@ -1152,10 +1152,15 @@ function openKcalInfo(days) {
 let statNutDay = false, statNutOff = 0;
 const statDayLbl = () => statNutOff === 0 ? 'Heute' : statNutOff === 1 ? 'Gestern' : shortDate(ymd(addDays(new Date(), -statNutOff)));
 // Seitlich wischen: nach rechts = Tag davor (dir 1), nach links = Tag danach (dir -1)
+// Form: letzter Eintrag, Antippen öffnet den Verlauf
+function formBlock() {
+  const f = formsOf()[0]; if (!f) return null;
+  return sbx('', secHead('Form'), h('div', { class: 'ln' }, h('div', { class: 'lr tap fmr', onclick: () => openForms() }, h('div', { class: 'fmtx' }, h('span', { class: 'fmd', text: f.date === today() ? 'Heute' : shortDate(f.date) }), h('b', { class: 'cut', text: f.form })), h('span', { class: 'chev', text: '›' }))));
+}
 PAGES.stat = function () {
   if (statRange === 'day') statRange = 'week'; if (!BLSNAME) loadBls().then(() => { if (tab === 'stat') render(); }).catch(() => { });
   const days = statDays(), wg = weightChart(days), gl = goalStats(days);
   return h('div', { class: 'pg statc' }, h('div', { class: 'sttiles' }, sleepTile(days), trainTile(days)),
-    ...nutStats(statNutDay ? [ymd(addDays(new Date(), -statNutOff))] : days, null, { guess: true, afterNut: [sbx('swg dom-gew', ...wg)], days: statNutDay, toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }),
+    ...nutStats(statNutDay ? [ymd(addDays(new Date(), -statNutOff))] : days, null, { guess: true, afterNut: [sbx('swg dom-gew', ...wg), formBlock()], days: statNutDay, toggle: statRange === 'month' ? 'Monatsschnitt' : statRange === 'year' ? 'Jahresschnitt' : 'Wochenschnitt' }),
     gl.length ? sbx('sgoal', ...gl) : null);
 };

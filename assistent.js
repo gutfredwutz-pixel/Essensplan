@@ -10,7 +10,9 @@ const jKey = (who, ds) => `${slug(who)}_${ds}`;
 function journalOf(ds, who) { who = who || me(); return journal.find(x => x.who === who && x.date === ds); }
 async function saveJournal(ds, part, who) {
   who = who || me(); const ref = db.collection('journal').doc(jKey(who, ds));
-  const cur = journalOf(ds, who) || (await ref.get().catch(() => null) || { data: () => null }).data() || {};
+  let cur = journalOf(ds, who);
+  // Nach dem Nachsehen auf dem Server noch einmal prüfen: inzwischen kann schon etwas gespeichert sein (z. B. Form + Stimmung kurz nacheinander)
+  if (!cur) { const srv = (await ref.get().catch(() => null) || { data: () => null }).data(); cur = journalOf(ds, who) || srv || {}; }
   const next = Object.assign({ who, date: ds }, cur, part);
   if (part.symptome && cur.symptome) next.symptome = [...new Set([...cur.symptome, ...part.symptome])];
   if (part.notiz && cur.notiz && !cur.notiz.includes(part.notiz)) next.notiz = cur.notiz + '\n' + part.notiz;
@@ -35,10 +37,45 @@ const picCache = new Map();
 async function skinPic(id) { if (picCache.has(id)) return picCache.get(id); const r = await db.collection('skinpics').doc(id).get().catch(() => null); const d = r && r.data() ? r.data().data : null; if (d) picCache.set(id, d); return d; }
 function pickImage() { return new Promise(res => { const i = h('input', { type: 'file', accept: 'image/*' }); i.onchange = () => res(i.files[0] || null); i.click(); }); }
 
-function openBefinden(ds0) {
+/* ---------- Form (Jakob, 26. Dez. 2026) ----------
+   Wie der Körper gerade aussieht, frei eingesprochen („verwässert, aber prall“). Feld `form` im Tageseintrag (journal).
+   Der Verlauf zeigt alle Tage untereinander mit Gewicht und dem, was am Vortag Wasser und Fülle am meisten beeinflusst (Kohlenhydrate, Salz). */
+const FORM_WORDS = [['verwässert', /verwässert|wassrig|wässrig|wasser gezogen|viel wasser/], ['trocken', /trocken/], ['prall', /prall|aufgepumpt/], ['voll', /\bvoll(er|e|es)?\b/], ['flach', /flach/], ['hart', /\bhart|\bhärter/], ['weich', /weich/], ['definiert', /definiert|definition|\bsixpack|bauchmuskeln/], ['Adern', /adern|vaskul/], ['aufgebläht', /aufgebläht|blähbauch/], ['schlank', /schlank|schmal/]];
+// „nicht so prall“ zählt nicht als prall
+function formTags(t) { t = (t || '').toLowerCase(); return FORM_WORDS.filter(([, re]) => { for (const m of t.matchAll(new RegExp(re.source, 'g'))) if (!/(nicht|kein\w*|kaum|wenig(er)?|ohne)\s+(\S+\s+)?$/.test(t.slice(0, m.index))) return true; return false; }).map(x => x[0]); }
+const formsOf = who => journal.filter(x => x.who === (who || me()) && (x.form || '').trim()).sort((a, b) => a.date < b.date ? 1 : -1);
+function formFacts(ds, who) {
+  who = who || me(); const wg = weights.find(x => x.who === who && x.date === ds), d = dayIntake(who, ymd(addDays(parseYmd(ds), -1)));
+  return [wg ? kgTxt(wg.kg) : '', d.logged ? `Vortag ${fmtInt(d.tot[3])} g Carbs, ${de(d.tot[7], 1)} g Salz` : ''].filter(Boolean).join(', ');
+}
+function openForms(back, only) {
+  const all = formsOf(), cnt = new Map(); all.forEach(x => formTags(x.form).forEach(t => cnt.set(t, (cnt.get(t) || 0) + 1)));
+  const tags = [...cnt].sort((a, b) => b[1] - a[1]).map(x => x[0]), list = only ? all.filter(x => formTags(x.form).includes(only)) : all, y = String(new Date().getFullYear());
+  openSheet('Form', [h('div', { class: 'nw dom-well' },
+    tags.length ? h('div', { class: 'bfchips fmtags' }, ...tags.map(t => h('button', { class: t === only ? 'on' : '', onclick: () => openForms(back, t === only ? null : t) }, t))) : null,
+    list.length ? h('div', { class: 'ln sep' }, ...list.map(x => { const f = formFacts(x.date), d = parseYmd(x.date);
+      return h('div', { class: 'lr tap fmr', onclick: () => openBefinden(x.date, () => openForms(back, only)) }, h('div', { class: 'fmtx' }, h('span', { class: 'fmd', text: x.date === today() ? 'Heute' : `${WD[(d.getDay() + 6) % 7]}, ${d.getDate()}. ${MON[d.getMonth()]}${x.date.startsWith(y) ? '' : ' ' + d.getFullYear()}` }), h('b', { text: x.form }), f ? h('span', { text: f }) : null), h('span', { class: 'chev', text: '›' })); }))
+      : h('p', { class: 'slinfo', text: 'Noch nichts eingetragen.' }))]);
+  if (back) sheetBack = back;
+}
+
+function openBefinden(ds0, back) {
   let ds = ds0 || today();
+  // Noch nicht gespeicherte Tage merken, damit eine Auswahl sofort sichtbar ist
+  const mem = {};
+  // Das Form-Feld bleibt beim Neuzeichnen dasselbe, sonst bricht ein laufendes Diktat ab, wenn man nebenbei etwas antippt
+  let fb = null;
+  const formBar = () => {
+    if (fb && fb.ds === ds) return fb.bar;
+    if (fb) fb.bar.finish();
+    const at = ds, ta = h('textarea', { rows: '1', placeholder: 'z. B. verwässert, aber prall' }); ta.value = (journalOf(at) || {}).form || '';
+    let tmr = 0, last = ta.value.trim();
+    const save = () => { clearTimeout(tmr); const v = ta.value.trim(); if (v === last) return; last = v; saveJournal(at, { form: v }).then(() => render()).catch(() => { last = null; toast('Nicht gespeichert, keine Verbindung'); }); };
+    ta.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(save, 700); }); ta.addEventListener('change', save);
+    fb = { ds: at, bar: dictBar(ta, save, true) }; fb.bar.classList.add('inl'); return fb.bar;
+  };
   const draw = () => {
-    const j = journalOf(ds) || {}, pf = profiles[me()] || {}, skip = (suppSkips.find(x => x.who === me() && x.date === ds) || {}).skip || [];
+    const j = journalOf(ds) || mem[ds] || (mem[ds] = {}), pf = profiles[me()] || {}, skip = (suppSkips.find(x => x.who === me() && x.date === ds) || {}).skip || [];
     const up = part => { Object.assign(j, part); const sc = $('#sheet').scrollTop; draw(); $('#sheet').scrollTop = sc; saveJournal(ds, part).then(() => render()); };
     // Skala: Name links, „1 schlecht / 5 super“ rechts, darunter fünf gleich breite Knöpfe über die ganze Breite
     const scale = ([k, l, lo, hi]) => h('div', { class: 'nwsec' }, h('div', { class: 'bfhd' }, h('span', { class: 'nwlbl', text: l }), h('span', { class: 'bfe', text: `1 ${lo} / 5 ${hi}` })),
@@ -53,8 +90,9 @@ function openBefinden(ds0) {
     for (const id of j.fotos || []) { const im = h('img', { alt: '' }); skinPic(id).then(d => { if (d) im.src = 'data:image/jpeg;base64,' + d; }); pics.appendChild(onLong(h('button', { class: 'bfpic', onclick: () => im.src && openPic(im.src) }, im), () => actionSheet('Foto', [['Löschen', () => { db.collection('skinpics').doc(id).delete(); up({ fotos: (j.fotos || []).filter(x => x !== id) }); }, 'red']]))); }
     pics.appendChild(h('button', { class: 'bfpic add', onclick: async () => { const f = await pickImage(); if (!f) return; toast('Foto wird gespeichert'); await addSkinPhoto(ds, await toJpeg64(f, 1024)); draw(); } }, '+'));
     openSheet('Wellbeing', [h('div', { class: 'nw bf dom-well' },
-      dayStrip(ds, d => { ds = d; draw(); }, d => { const x = journalOf(d); return !!x && !!(befindenTxt(x) || (x.symptome || []).length || x.notiz); }),
+      dayStrip(ds, d => { ds = d; draw(); }, d => { const x = journalOf(d); return !!x && !!(befindenTxt(x) || (x.symptome || []).length || x.notiz || x.form); }),
       h('div', { class: 'nwbody' },
+        h('div', { class: 'nwsec' }, h('div', { class: 'bfhd' }, h('span', { class: 'nwlbl', text: 'Form' }), formsOf().length ? h('button', { class: 'bflink fmall', onclick: () => { const d = ds; openForms(() => openBefinden(d, back)); } }, 'Verlauf ›') : null), formBar()),
         ...SCALE.map(scale),
         h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Krank' }), h('div', { class: 'nwopts two' }, h('button', { class: j.krank === false ? 'on' : '', onclick: () => up({ krank: false }) }, 'Nein'), h('button', { class: j.krank ? 'on' : '', onclick: () => up({ krank: true }) }, 'Ja'))),
         h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Symptome' }), h('div', { class: 'bfchips' }, ...SYMS.map(x => h('button', { class: have.includes(x) ? 'on' : '', onclick: () => setSym(have.includes(x) ? have.filter(y => y !== x) : [...have, x]) }, x))), sym),
@@ -64,6 +102,7 @@ function openBefinden(ds0) {
         h('div', { class: 'nwsec' }, h('div', { class: 'nwlbl', text: 'Fotos, z. B. Haut' }), pics),
         h('button', { class: 'bflink', onclick: () => { closeSheet(); openAssistant('Gibt es Muster zwischen meinem Essen, Schlaf, Stress und Befinden? Sei ehrlich, wie sicher das ist.'); } }, 'Muster finden ›')),
       dictBar(note, saveNote))]);
+    if (back) sheetBack = back;
   };
   draw();
 }
@@ -92,7 +131,7 @@ function dayFacts(name, ds, times) {
   const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) out.push(`Schlaf ${hm(m)} (${sl.bed} bis ${sl.wake})`);
   const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) out.push('Training ' + tr.map(x => `${x.min} min ${typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind}`).join(', '));
   const wg = weights.find(x => x.who === name && x.date === ds); if (wg) out.push(`Gewicht ${String(wg.kg).replace('.', ',')} kg`);
-  const j = journalOf(ds, name); if (j) { const b = befindenTxt(j); if (b) out.push(b); if ((j.symptome || []).length) out.push('Symptome: ' + j.symptome.join(', ')); if (j.notiz) out.push('Notiz: ' + j.notiz.replace(/\n/g, ' / ')); if ((j.fotos || []).length) out.push(`${j.fotos.length} Foto(s)`); }
+  const j = journalOf(ds, name); if (j) { const b = befindenTxt(j); if (b) out.push(b); if ((j.symptome || []).length) out.push('Symptome: ' + j.symptome.join(', ')); if (j.form) out.push('Form: ' + j.form.replace(/\n/g, ' / ')); if (j.notiz) out.push('Notiz: ' + j.notiz.replace(/\n/g, ' / ')); if ((j.fotos || []).length) out.push(`${j.fotos.length} Foto(s)`); }
   const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) out.push('Supplemente vergessen: ' + sk.join(', '));
   return out;
 }
@@ -124,7 +163,7 @@ const hmOf = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.
 function analysisTable(days = 90, name = me()) {
   const cell = v => v == null || v === '' ? '' : String(v).replace(/[;\n\r]+/g, ', ');
   const num = (v, k = 0) => v == null || !isFinite(v) ? '' : String(Math.round(v * 10 ** k) / 10 ** k);
-  const head = ['datum', 'wochentag', 'essen_eingetragen', 'kcal', 'eiweiss_g', 'fett_g', 'ges_fett_g', 'kh_g', 'zucker_g', 'ballaststoffe_g', 'salz_g', 'milchprodukte_g', 'suesses_g', 'alkohol_ml', 'letztes_essen_uhr', 'bett', 'aufgewacht', 'schlaf_h', 'training_min', 'training_art', 'gewicht_kg', 'stimmung', 'energie', 'stress', 'schlafqualitaet', 'haut', 'wassereinlagerung', 'krank', 'symptome', 'notiz', 'supplemente_vergessen', 'lebensmittel'];
+  const head = ['datum', 'wochentag', 'essen_eingetragen', 'kcal', 'eiweiss_g', 'fett_g', 'ges_fett_g', 'kh_g', 'zucker_g', 'ballaststoffe_g', 'salz_g', 'milchprodukte_g', 'suesses_g', 'alkohol_ml', 'letztes_essen_uhr', 'bett', 'aufgewacht', 'schlaf_h', 'training_min', 'training_art', 'gewicht_kg', 'stimmung', 'energie', 'stress', 'schlafqualitaet', 'haut', 'wassereinlagerung', 'krank', 'symptome', 'form', 'notiz', 'supplemente_vergessen', 'lebensmittel'];
   const rows = [head.join(';')], now = new Date();
   for (let i = days - 1; i >= 0; i--) {
     const ds = ymd(addDays(now, -i)), e = diary[name + '_' + ds], d = dayIntake(name, ds), r = {};
@@ -138,7 +177,7 @@ function analysisTable(days = 90, name = me()) {
     const sl = sleeps.find(x => x.who === name && x.date === ds), m = sleepMinutes(sl); if (m != null) Object.assign(r, { bett: sl.bed, aufgewacht: sl.wake, schlaf_h: num(m / 60, 2) });
     const tr = trainings.filter(x => x.who === name && x.date === ds); if (tr.length) Object.assign(r, { training_min: tr.reduce((a, x) => a + (+x.min || 0), 0), training_art: tr.map(x => typeof trainLbl === 'function' ? trainLbl(x.kind) : x.kind).join(', ') });
     const wg = weights.find(x => x.who === name && x.date === ds); if (wg) r.gewicht_kg = num(+wg.kg, 1);
-    const j = journalOf(ds, name); if (j) { for (const [k] of SCALE_ALL) if (j[k]) r[k === 'wasser' ? 'wassereinlagerung' : k === 'schlafq' ? 'schlafqualitaet' : k] = j[k]; if (typeof j.krank === 'boolean') r.krank = j.krank ? 1 : 0; r.symptome = (j.symptome || []).join(', '); r.notiz = j.notiz || ''; }
+    const j = journalOf(ds, name); if (j) { for (const [k] of SCALE_ALL) if (j[k]) r[k === 'wasser' ? 'wassereinlagerung' : k === 'schlafq' ? 'schlafqualitaet' : k] = j[k]; if (typeof j.krank === 'boolean') r.krank = j.krank ? 1 : 0; r.symptome = (j.symptome || []).join(', '); r.form = j.form || ''; r.notiz = j.notiz || ''; }
     const sk = (suppSkips.find(x => x.who === name && x.date === ds) || {}).skip || []; if (sk.length) r.supplemente_vergessen = sk.join(', ');
     rows.push(head.map(k => cell(r[k])).join(';'));
   }
@@ -170,7 +209,10 @@ async function runAction(a, notes, orig) {
     } else if (a.typ === 'befinden') {
       const part = {}; for (const [k] of SCALE_ALL) if (a[k] >= 1 && a[k] <= 5) part[k] = Math.round(a[k]);
       if (typeof a.krank === 'boolean') part.krank = a.krank; if ((a.symptome || []).length) part.symptome = a.symptome.map(String); if (a.notiz) part.notiz = String(a.notiz);
-      const j = await saveJournal(ds, part); notes.push({ text: `Befinden ${dl}: ${[befindenTxt(j), (j.symptome || []).join(', ')].filter(Boolean).join(', ') || 'gespeichert'}`, open: () => openBefinden(ds) });
+      // Die KI kennt nur „notiz“: Beschreibt die Notiz die Form („verwässert, aber prall“), gehört sie ins Form-Feld (trockene Haut nicht)
+      if (part.notiz && !a.form && /verwässert|\bprall|\bflach|definiert|\bform\b|\btrocken/i.test(part.notiz) && !/haut|lippen|husten|hals|augen/i.test(part.notiz)) { a.form = part.notiz; delete part.notiz; }
+      if (a.form) { const o = (journalOf(ds) || {}).form || '', n = String(a.form); part.form = o && !o.includes(n) ? o + '\n' + n : o || n; }
+      const j = await saveJournal(ds, part); notes.push({ text: `Befinden ${dl}: ${[befindenTxt(j), part.form ? 'Form: ' + part.form : '', (j.symptome || []).join(', ')].filter(Boolean).join(', ') || 'gespeichert'}`, open: () => openBefinden(ds) });
     } else if (a.typ === 'supplemente') {
       const pf = profiles[me()] || {}, all = (pf.supps || []).map(s => s.label);
       const want = (a.namen || []).some(n => /^alle?$/i.test(n)) ? all : all.filter(l => (a.namen || []).some(n => norm(l).includes(norm(n)) || norm(n).includes(norm(l))));
@@ -358,7 +400,7 @@ function openAssistant(prefill) {
         m.text && m.role === 'user' && m.text.length > 260 && !open_.has(m) ? [h('div', { class: 'cmt clamp' }, h('span', { text: m.text })), h('button', { class: 'cmmore', type: 'button', onclick: () => { open_.add(m); draw(true); } }, 'Mehr anzeigen')] : m.text ? h('div', { class: 'cmt', text: m.text }) : null,
         ...((m.sugg || []).length ? [h('div', { class: 'cmsug' }, h('div', { class: 'nbl', text: 'Für die Einkaufsliste' }), ...m.sugg.map(x => h('div', { class: 'lr' }, h('span', { class: 'tx' }, x.name, x.grund ? h('span', { class: 'why', text: x.grund }) : null), slAddBtn(x.name))))] : []),
         ...(m.notes || []).map(n => n.items && n.items.length ? foodCard(n, () => noteOpen(n)) : h('button', { class: 'cmn' + (n.open || n.ds ? ' tap' : ''), onclick: () => noteOpen(n) }, n.text + (n.open || n.ds ? ' ›' : ''))))]).filter(Boolean),
-      ...(chatBusy ? [h('div', { class: 'cm a' }, chAva(), h('div', { class: 'cmt typing', 'aria-label': busyTxt }, h('i'), h('i'), h('i'), busyTxt === 'Einen Moment …' ? null : h('span', { text: busyTxt })))] : []));
+      ...(chatBusy ? [h('div', { class: 'cm a' }, h('span', { class: 'chava' }, thinker()), h('div', { class: 'cmt typing', 'aria-label': busyTxt }, h('span', { class: 'shim', text: busyTxt === 'Einen Moment …' ? 'Denke nach …' : busyTxt })))] : []));
     if (!keep) scroll();
   };
   // Hinweise nach dem Neuladen wieder antippbar machen (Funktionen gehen beim Speichern verloren)

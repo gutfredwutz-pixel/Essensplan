@@ -32,7 +32,7 @@ SHEETS = [
   ('befinden', "openBefinden(today())"),
   ('supplemente', "openSuppCheck()"),
   ('eintragen', "openDiary(me(), today(), render)"),
-  ('eintragen_laden', "openDiary(me(), today(), render);setTimeout(()=>{const s=document.querySelector('.dystat');s.classList.remove('hidden');s.classList.add('busy');s.querySelector('.dyst').textContent='Denke nach …';const o=dotSphere(30);s.querySelector('.orb').replaceWith(o.el);o.start();},200)"),
+  ('eintragen_laden', "openDiary(me(), today(), render);setTimeout(()=>{const s=document.querySelector('.dystat');s.classList.remove('hidden');s.classList.add('busy');s.querySelector('.dyst').textContent='Denke nach …';s.querySelector('.dyst').classList.add('shim');},200)"),
   ('essen_detail', "openDiary(me(), today(), render);setTimeout(()=>document.querySelector('.dyt').click(),400)"),
   ('essen_detail_stift', "openDiary(me(), today(), render);setTimeout(()=>{document.querySelector('.dyt').click();setTimeout(()=>document.querySelector('.fdpen').click(),300)},400)"),
   ('assistent', "openAssistant()"),
@@ -119,6 +119,40 @@ async def main():
                   out.mine=findMine(['gebrannte','mandeln']) && findMine(['gebrannte','mandeln']).f.name;
                   return out;})()""")
                 print(json.dumps(r, ensure_ascii=False, indent=1)); print('Fehler:', errs or 'keine'); await b.close(); return
+            if sys.argv[1:2]==['--form']:
+                # Form: eintippen, nebenbei Stimmung antippen, Diktat (nachgebaut) über Tageswechsel und Schließen, Verlauf
+                r = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms)); const N=me(), D=n=>ymd(addDays(new Date(),-n));
+                  const nt=document.querySelector('#intro'); out.introWeg=!nt;
+                  for (const [n,f,k] of [[3,'Flach und trocken, nicht so prall',78.2],[9,'Verwässert, aber prall nach viel Pasta',79.4],[16,'Gut definiert, Adern an den Schultern',77.8]]) { await db.collection('journal').doc(jKey(N,D(n))).set({who:N,date:D(n),form:f}); await db.collection('weight').doc(slug(N)+'_'+D(n)).set({who:N,date:D(n),kg:k}); }
+                  const nv=Object.values(NUTRI)[0]; await db.collection('diary').doc(N+'_'+D(10)).set({foods:[{name:'Pasta',gr:400,v:nv}]}); await w(300);
+                  openBefinden(); await w(400); let t=document.querySelector('.dbar.inl textarea'); t.value='Verwässert, aber prall'; t.dispatchEvent(new Event('input'));
+                  document.querySelector('.bfsc button:nth-child(4)').click(); out.sofortSichtbar=!!document.querySelector('.bfsc button.on'); out.textBleibt=document.querySelector('.dbar.inl textarea').value; await w(1200);
+                  out.heute=journalOf(today());
+                  let lv, n=0; dictStart=async o=>{const i=setInterval(()=>o.onLevel(.5),50); return {stop:async()=>{clearInterval(i);await w(100);return 'Gesagt '+(++n)},cancel(){clearInterval(i);out.verworfen=true}}};
+                  document.querySelector('.dbar.inl .dbmic').click(); await w(200); document.querySelectorAll('.bfsc')[1].querySelector('button').click(); await w(200); out.laeuftWeiter=document.querySelector('.dbar.inl .dbmic').classList.contains('rec');
+                  closeSheet(); await w(600); out.nachSchliessen=journalOf(today()); render();
+                  openBefinden(D(1)); await w(300); document.querySelector('.dbar.inl .dbmic').click(); await w(200); const b=[...document.querySelectorAll('.dstrip button')]; b[b.length-1].click(); await w(600); out.gestern=journalOf(D(1)); out.feldHeute=document.querySelector('.dbar.inl textarea').value;
+                  await runAction({typ:'befinden',datum:D(1),notiz:'weich und verwässert'},out.notes=[],''); out.ki=journalOf(D(1)).form; out.notes=out.notes.map(x=>x.text);
+                  await runAction({typ:'befinden',datum:D(2),notiz:'trockene Haut'},[],''); out.haut=journalOf(D(2)); out.tags=['nicht so prall','Voll und hart','kein bisschen flach','vollkommen ok'].map(formTags); out.ctx=dayFacts(N,D(1)); return out;})()""")
+                print(json.dumps(r, ensure_ascii=False, indent=1))
+                sh = lambda n: pg.screenshot(path=str(OUT / ('form_' + n + '.png')))
+                await sh('eintragen'); await pg.click('.fmall'); await pg.wait_for_timeout(500); await sh('verlauf')
+                await pg.click('.fmtags button >> nth=0'); await pg.wait_for_timeout(300); await sh('gefiltert')
+                await pg.evaluate("closeSheet();goTab('stat')"); await pg.wait_for_timeout(500); await pg.evaluate("document.querySelector('.cut').scrollIntoView({block:'center'})"); await sh('statistik')
+                await pg.evaluate("goTab('start')"); await pg.wait_for_timeout(500); await sh('start')
+                print('Fehler:', errs or 'keine'); await b.close(); return
+            if sys.argv[1:2]==['--bewegung']:
+                # Öffnungs-Animation und Denk-Anzeige als Einzelbilder (Zeit wird gesetzt, nicht abgewartet)
+                await pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>{window.__in=document.querySelector('#intro')&&document.querySelector('#intro').getAnimations({subtree:true});(window.__in||[]).forEach(a=>a.pause())})")
+                await pg.reload(); await pg.wait_for_timeout(900)
+                for t in (120, 300, 450, 700, 940, 1100): await pg.evaluate("t=>window.__in.forEach(a=>a.currentTime=t)", t); await pg.screenshot(path=str(OUT / f'intro_{t:04d}.png'))
+                await pg.evaluate("window.__in.forEach(a=>a.play())"); await pg.wait_for_timeout(1600); print('Intro weg:', await pg.evaluate("!document.querySelector('#intro')"))
+                await pg.evaluate("sessionStorage.setItem('ep_nointro','1')"); await pg.reload(); await pg.wait_for_timeout(500); print('Beim stillen Neuladen kein Intro:', await pg.evaluate("!document.querySelector('#intro')"))
+                await pg.evaluate("openDiary(me(), today(), render)"); await pg.wait_for_timeout(400)
+                await pg.evaluate("(()=>{const s=document.querySelector('.dystat');s.classList.remove('hidden');s.classList.add('busy');const x=s.querySelector('.dyst');x.classList.add('shim');x.textContent='Denke nach …';window.__th=s.getAnimations({subtree:true});__th.forEach(a=>a.pause())})()")
+                for t in (0, 375, 750, 1125): await pg.evaluate("t=>window.__th.forEach(a=>a.currentTime=t)", t); await pg.locator('.dybox').screenshot(path=str(OUT / f'denken_{t:04d}.png'))
+                await pg.evaluate("closeSheet();chatBusy=true;openAssistant()"); await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / 'denken_chat.png'))
+                print('Fehler:', errs or 'keine'); await b.close(); return
             if sys.argv[1:2]==['--flow2']:
                 r = await pg.evaluate("""(async()=>{const out={};const w=ms=>new Promise(r=>setTimeout(r,ms));
                   openDiary(me(), today(), render); await w(500);

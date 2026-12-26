@@ -385,3 +385,10 @@ Gemeinsame App von Jakob und seiner Freundin Frieda. Sprache überall Deutsch (U
 - Deshalb kein seitliches Wischen mehr für Wochen/Tage auf den Hauptseiten: Wochenplan und Kalender über „Vorige/Nächste Woche“, Statistik-Tag über die Tagesleiste (`dayStrip`). In Fenstern bleibt alles wie es war. Ausnahmen, wo nicht gewischt wird: `.dstrip`, Textfelder, `[data-no-tab-swipe]`; To-do ziehen und Balken ablesen haben Vorrang (`defaultPrevented`).
 - Seitenaufbau muss schnell sein (Wischen baut die Nachbarseite sofort auf): `perDraw` merkt Rezept-Ergebnisse je Aufbau. Prüfen: `python3 dev/sheets.py --wisch` (echte Berührungen, Aufbauzeiten bei 4-fach gebremstem Gerät).
 - App-Symbol: Punkt in Türkis-Blau, `?v=3`. Auf dem iPhone erst nach neuem Hinzufügen zum Home-Bildschirm sichtbar.
+
+## Denk-Animation, Öffnen, Form (26. Dez. 2026)
+
+- **Denk-Anzeige**: keine drehende Kugel mehr (Jakob: gemeint war etwas wie bei Claude, Grok, Gemini). `thinker()` in `tagebuch.js`: das Logo denkt (Striche atmen, Punkt hüpft), der Text daneben hat einen Lichtstreifen (Klasse `.shim`). Im Chat bewegt sich das Logo-Bild links, solange die Antwort kommt.
+- **Öffnungs-Animation** (`#intro` in `index.html`, ca. 1,2 s, reines CSS, liegt nur darüber, die App lädt dahinter): Striche zeichnen sich, Punkt fällt an seinen Platz, dann blendet es auf. Nur beim echten Öffnen, nicht beim Zurückkommen und nicht beim stillen Neuladen (`quietReload`).
+- **Form** (Wellbeing ganz oben, Feld `form` im Tageseintrag `journal`): einsprechen oder tippen, z. B. „verwässert, aber prall“, speichert von selbst. Das Feld bleibt beim Neuzeichnen bestehen, Diktat läuft weiter, wird beim Schließen/Tageswechsel fertig gespeichert (`dictBar(…, true)`). „Verlauf“ (`openForms`) zeigt alle Tage mit Gewicht sowie Carbs und Salz vom Vortag; Stichwörter (`FORM_WORDS`, „nicht prall“ zählt nicht) als Filter. Auch in der Statistik unter Gewicht (`formBlock`). Der Assistent sieht die Form im Kontext und in der Tabelle; schickt er sie als `notiz`, sortiert `runAction` sie ins Form-Feld.
+- Prüfen: `python3 dev/sheets.py --form` und `--bewegung` (Einzelbilder).
